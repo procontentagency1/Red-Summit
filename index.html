@@ -1420,6 +1420,7 @@ for(const t of tufts) stamp(binAt(t.x,t.z).grass,t);
 const clumps=bins.map((b,i)=>({x:(i%BX+0.5)*44+X0, z:((i/BX|0)+0.5)*44-HALF, grass:b.grass.pos.length?still(b.grass,null,plantMat):null, rest:b.pos.length?still(b,null,plantMat):null}));
 
 /* ---------- physics ---------- */
+let raysStale=true, oldRays=false; // stale: a solid thing was moved, shown or taken away. old: for the speed test
 const world=new RAPIER.World({x:0,y:-17,z:0}) // heavier than on earth: games feel weightless at 9.81;
 {
   const pos=new Float32Array((NX+1)*(NZ+1)*3), idx=new Uint32Array(NX*NZ*6);
@@ -2289,7 +2290,13 @@ function ruts(){
   }
   if(!q) return;
   tgeo.setDrawRange(0,q*6); for(const k of ['position','across','amt']) tgeo.attributes[k].needsUpdate=true;
-  { const um=trackScene.children[0].material.uniforms; um.uC.value=zone==='swamp'?0:XC; um.uH.value=zone==='swamp'?220:XH; } R.setRenderTarget(zone==='swamp'?SW.trackRT:trackRT); R.autoClear=false; R.render(trackScene,flatCam); R.autoClear=true; R.setRenderTarget(null);
+  const um=trackScene.children[0].material.uniforms; um.uC.value=zone==='swamp'?0:XC; um.uH.value=zone==='swamp'?220:XH;
+  const rt=zone==='swamp'?SW.trackRT:trackRT;
+  { /* open only the little corner under the wheels: a phone otherwise fetches and stores the whole huge picture each time */
+    let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    for(let k=0;k<q*6;k++){ const x=((tpos[k*3]-um.uC.value)/um.uH.value+1)/2*rt.width, y=(tpos[k*3+1]/220+1)/2*rt.height; x0=Math.min(x0,x); x1=Math.max(x1,x); y0=Math.min(y0,y); y1=Math.max(y1,y); }
+    rt.scissor.set(Math.floor(x0)-2,Math.floor(y0)-2,Math.ceil(x1-x0)+5,Math.ceil(y1-y0)+5); rt.scissorTest=true; }
+  R.setRenderTarget(rt); R.autoClear=false; R.render(trackScene,flatCam); R.autoClear=true; R.setRenderTarget(null); rt.scissorTest=false;
 }
 
 /* ---------- picture size follows the phone's speed ---------- */
@@ -2524,6 +2531,7 @@ async function speedTest(){
   const tries=[
     ['As it is',()=>()=>{}],
     ['Half resolution',()=>{ const r=ratio; ratio=r*.5; resize(); return ()=>{ ratio=r; resize(); }; }],
+    ['Physics, old way',()=>{ oldRays=true; return ()=>{ oldRays=false; }; }],
     ['Ground, old way',()=>{ const all=[groundMat,groundFordMat,...patchGround.userData.mats], set=old=>{ for(const m of all){ m.defines=Object.assign({},m.defines); if(old) m.defines.OLDGRAD=''; else delete m.defines.OLDGRAD; m.needsUpdate=true; } }; set(true); return ()=>set(false); }],
     ['Without ground',()=>hide([patchGround,...chunks.flatMap(c=>[c.hi,c.lo])])],
     ['Without grass',()=>hide([debris.hold,...clumps.map(c=>c.grass).filter(Boolean),...flowerCells.map(c=>c.m)])],
@@ -3175,6 +3183,10 @@ let travelling=false, gateArmed=true;
 const SWAMPGATE={x:GATE.x,z:GATE.z};
 const winch={on:false,anchor:null,tow:false,rest:0,t:0};
 let truck=null, towed=false;
+/* the wheels look things up in a list of every solid thing. The physics library built it anew at every step, thousands of trees
+   and stones that never move included: build it only when something changed (and every two seconds, to be safe) */
+{ const q=world.queryPipeline, make=q.update.bind(q); let had=-1, age=0;
+  q.update=all=>{ if(oldRays||raysStale||all.len()!==had||(truck&&!truck.body.isSleeping())||++age>=120){ had=all.len(); age=0; raysStale=false; make(all); } }; }
 
 /* the rope: ten short pieces along a sagging curve */
 const rope=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.035,0.035,1,6),new THREE.MeshStandardMaterial({color:0x3b2f22,roughness:0.9}),10);
@@ -3373,7 +3385,7 @@ const fordRT=new THREE.WebGLCubeRenderTarget(256,{type:THREE.HalfFloatType,gener
 waterU.fordE.value=fordRT.texture;
 waterU.fordFlow.value.set(...(()=>{ let best=0, bd=1e9; RIVER.forEach((q,i)=>{ const d=Math.hypot(q.x-FORD.x,q.z-FORD.z); if(d<bd){ bd=d; best=i; } }); const a=RIVER[best-3], b=RIVER[best+3], l=Math.hypot(b.x-a.x,b.z-a.z); return [(b.x-a.x)/l*.55,(b.z-a.z)/l*.55]; })());
 let fordOn=true;
-function setFord(on){ fordOn=on; fordU.value.w=on?1:0; fordStones.mesh.visible=on; for(const c of fordColliders) c.setEnabled(on); $('demo').textContent=on?'Ford: new look':'Ford: old look'; }
+function setFord(on){ fordOn=on; fordU.value.w=on?1:0; fordStones.mesh.visible=on; for(const c of fordColliders) c.setEnabled(on); raysStale=true; $('demo').textContent=on?'Ford: new look':'Ford: old look'; }
 $('demo').onclick=()=>setFord(!fordOn);
 function photographMirrors(){ // one look around from each water, kept for as long as the game runs
   const hidden=[car,debris.hold,...waters.map(w=>w.mesh)].filter(o=>o.visible); for(const o of hidden) o.visible=false;
