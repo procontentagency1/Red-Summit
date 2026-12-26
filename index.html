@@ -145,6 +145,7 @@ body.travel #cap{bottom:45%}
 #mode{top:calc(168px + env(safe-area-inset-top))!important}#snd{top:calc(208px + env(safe-area-inset-top))!important}
 body:not(.more) #totravel{visibility:hidden}
 body:not(.play) :is(#winch,#totravel){visibility:hidden}
+#restart{right:calc(10px + env(safe-area-inset-right));width:124px;z-index:4;top:calc(248px + env(safe-area-inset-top));padding:0 4px}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","rapier":"https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js"}}</script>
 </head>
@@ -167,7 +168,7 @@ body:not(.play) :is(#winch,#totravel){visibility:hidden}
 <div id="menu">
   <h1>RED <b>SUMMIT</b></h1><p>Haul cargo through a red canyon, a river forest and a misty swamp. Roam anywhere, build your garage. <b class="purse">● <span id="mcoins">0</span></b></p>
   <button id="play">START ▶</button>
-  <div id="opts"><button id="garage">Garage</button><button id="howb">How to play</button><button id="qual"></button><button id="snd2"></button><button id="mode2"></button><button id="install" hidden>⤓ Install app</button></div>
+  <div id="opts"><button id="garage">Garage</button><button id="howb">How to play</button><button id="qual"></button><button id="snd2"></button><button id="mode2"></button><button id="restart2" hidden>Restart at village</button><button id="install" hidden>⤓ Install app</button></div>
   <p id="ihow" hidden></p>
   <div id="how">Drag the left knob to steer. ▲ gas, ▼ brake or reverse. Drag the screen to look around, pinch to move the camera. Yellow lines on the map are shortcuts. Flipped? Press ⟲ (twice to go back to the road). Stuck in mud or below a ledge? Tap Winch near a yellow post. Fell off a road? Yellow arrows on the ground show a way back. You start in River Village. The summit is ahead: follow the green trail and take any road up the mountain. Drive through the wooden gate near Canyon Camp to reach the swamp. In the Village, at Canyon Camp and at the Summit you can take a load: rough driving shakes it off, and you can stop next to a fallen piece to pick it up.</div>
 </div>
@@ -196,6 +197,7 @@ body:not(.play) :is(#winch,#totravel){visibility:hidden}
 <button class="top drop" id="togarage">Garage</button>
 <button class="top drop" id="tomenu">Main menu</button>
 <button class="top drop" id="totravel">Go to swamp</button>
+<button class="top drop" id="restart">Restart at village</button>
 <button id="winch" hidden>Winch</button>
 <button class="top" id="mode">Gears: auto</button>
 <button id="gu" aria-label="Gear up">+</button>
@@ -2314,12 +2316,12 @@ function follow(dt,x,y,z,yaw,speed){
 }
 $('up').onclick=()=>upright();
 $('more').onclick=()=>document.body.classList.toggle('more');
-addEventListener('pointerdown',e=>{ if(!e.target.closest('#more,#togarage,#tomenu,#totravel,#mode,#snd')) document.body.classList.remove('more'); });
+addEventListener('pointerdown',e=>{ if(!e.target.closest('#more,#togarage,#tomenu,#totravel,#mode,#snd,#restart')) document.body.classList.remove('more'); });
 
 /* ---------- menu and intro ---------- */
 let held=null, shown=0;
 const setStage=n=>{ stage=n; shown=0; document.body.className=(document.body.classList.contains('manual')?'manual ':'')+n; $('cap').textContent=''; };
-function paintMenu(){ $('play').textContent=started?'CONTINUE ▶':'START ▶'; $('qual').textContent='Graphics: '+quality; $('snd2').textContent=$('snd').textContent; $('mode2').textContent=$('mode').textContent; }
+function paintMenu(){ $('restart2').hidden=!started; $('play').textContent=started?'CONTINUE ▶':'START ▶'; $('qual').textContent='Graphics: '+quality; $('snd2').textContent=$('snd').textContent; $('mode2').textContent=$('mode').textContent; }
 function setQuality(q_){ quality=q_; try{ localStorage.setItem('pm-gambar',q_); }catch(e){} debris.hold.visible=q_==='sharp'; limits(); paintMenu(); }
 $('howb').onclick=()=>$('menu').classList.toggle('how');
 $('qual').onclick=()=>setQuality(quality==='sharp'?'smooth':'sharp');
@@ -2341,6 +2343,18 @@ function drive(){ // hand over to the player, from exactly the view the intro en
 }
 $('play').onclick=()=>{ SFX.start(); if(started) resume(); else setStage('intro'); };
 $('tomenu').onclick=mainMenu;
+let sure=0; // with a load on board the button must be tapped twice: the load cannot come along
+async function restart(btn){ // back to where the game first set the jeep down; coins and jeeps stay
+  if(travelling) return;
+  if(job&&performance.now()-sure>4000){ sure=performance.now(); btn.textContent='Tap again: load lost'; setTimeout(()=>btn.textContent='Restart at village',4000); return; }
+  sure=0; btn.textContent='Restart at village'; document.body.classList.remove('more');
+  dropAll(); offers=null; $('offers').hidden=true; winchOff();
+  if(zone==='swamp') await travel('canyon');
+  way=1; flips.length=0; Object.assign(lastAt,{s:FOREST.sa+VILLAGE.u/FOREST.len*FOREST.span,br:5,u:VILLAGE.u});
+  place(START[0],START[1],startYaw); car.position.copy(is.p); car.quaternion.copy(is.q); carryGrace=2; lastVel.set(0,0,0); acc3.set(0,0,0); smoothA.set(0,0,0);
+  started=true; resume();
+}
+$('restart').onclick=e=>restart(e.currentTarget); $('restart2').onclick=e=>restart(e.currentTarget);
 $('skip').onclick=drive;
 addEventListener('keydown',e=>{ if(stage==='shop'&&e.code==='Escape') closeShop(); if(stage==='menu'&&e.code==='Enter'){ $('play').click(); } else if(stage==='intro') drive(); });
 const fade=a=>{ $('fade').style.opacity=a; };
