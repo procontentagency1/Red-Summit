@@ -106,6 +106,10 @@ body.shop #shop{display:flex}
 /* the driving screen: small, at the edges, the middle left to the road */
 #fps,#alt{display:none}
 body.showfps #fps{display:block;left:calc(112px + env(safe-area-inset-left));top:calc(34px + env(safe-area-inset-top));font-size:11px;font-weight:700;background:rgba(20,16,12,.4);border-radius:8px;padding:2px 7px;text-shadow:none}
+#spdb{right:calc(270px + env(safe-area-inset-right));width:104px;z-index:4;top:calc(248px + env(safe-area-inset-top))}
+body:not(.more) #spdb,body:not(.play) #spdb{visibility:hidden}
+#spd{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9;background:rgba(20,16,12,.92);color:#fff;border-radius:14px;padding:12px 18px;font-size:14px;line-height:1.55;white-space:pre;text-align:left}
+#spd[hidden]{display:none}
 #fpsb{right:calc(140px + env(safe-area-inset-right));width:124px;z-index:4;top:calc(248px + env(safe-area-inset-top))}
 body:not(.more) #fpsb,body:not(.play) #fpsb{visibility:hidden}
 #map{width:94px;height:94px;top:calc(8px + env(safe-area-inset-top));border-radius:12px;opacity:.9}
@@ -204,6 +208,8 @@ body:not(.play) :is(#winch,#totravel,#restart,#demo){visibility:hidden}
 <button class="top drop" id="totravel">Go to swamp</button>
 <button class="top drop" id="restart">Restart at village</button>
 <button class="top drop" id="fpsb">Show FPS: off</button>
+<button class="top drop" id="spdb">Speed test</button>
+<div id="spd" hidden></div>
 <button id="winch" hidden>Winch</button>
 <button class="top" id="demo" hidden>Ford: new look</button>
 <button class="top" id="mode">Gears: auto</button>
@@ -1025,7 +1031,12 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
     float steep=smoothstep(.93,.74,G.y);
     float wide=vBroad.x;
     float md=0., damp=0., tr=0., hh=.5;
-    float fk=uFord.w*smoothstep(uFord.z,uFord.z-5.,max(abs(vW.x-uFord.x),abs(vW.z-uFord.y))), fwet=0., fpud=0., bake=1., under=uLevel-vW.y;
+    #ifdef FORD
+    float fk=uFord.w*smoothstep(uFord.z,uFord.z-5.,max(abs(vW.x-uFord.x),abs(vW.z-uFord.y)));
+#else
+    const float fk=0.;
+#endif
+    float fwet=0., fpud=0., bake=1., under=uLevel-vW.y;
     vec2 fslope=vec2(0.);
     float fo=smoothstep(-214.,-258.,vW.x); // out west the earth is dark and green
     fo=max(fo,.9*smoothstep(34.,11.,vW.y+(vBroad.x-.12)*120.)); // and so is the foot of the mountain
@@ -1148,6 +1159,8 @@ for(let j=0;j<=NZ;j++) for(let i=0;i<=NX;i++){ const k=(j*(NX+1)+i)*4, x=i*CELL+
   for(let a=0;a<8;a++) hid+=Math.min(1,Math.max(0,(height(x+Math.cos(a*.785)*3,z+Math.sin(a*.785)*3)-y)/4));
   nrm.set(height(x-CELL,z)-height(x+CELL,z),2*CELL,height(x,z-CELL)-height(x,z+CELL)).normalize();
   field[k]=y; field[k+1]=1-hid/8*0.85; field[k+2]=nrm.x; field[k+3]=nrm.z; }
+const groundFordMat=new THREE.ShaderMaterial({fog:true,uniforms:groundMat.uniforms,vertexShader:groundMat.vertexShader,fragmentShader:groundMat.fragmentShader,defines:{FORD:''}});
+const atFord=(x0,x1,z0,z1)=>x0<FORD.x+22&&x1>FORD.x-22&&z0<FORD.z+22&&z1>FORD.z-22;
 for(let cz=0;cz<CHZ;cz++) for(let cx=0;cx<CHX;cx++){
   const pos=[], no=[], ao=[], fine=[], rough_=[];
   const add=(i,j,drop)=>{ const gi=cx*PER+i, gj=cz*PER+j, k=(gj*(NX+1)+gi)*4; pos.push(gi*CELL+X0,field[k]-drop,gj*CELL-HALF); no.push(field[k+2],Math.sqrt(Math.max(0,1-field[k+2]**2-field[k+3]**2)),field[k+3]); ao.push(field[k+1]); return pos.length/3-1; };
@@ -1157,7 +1170,7 @@ for(let cz=0;cz<CHZ;cz++) for(let cx=0;cx<CHX;cx++){
   for(const [at,len] of [[t=>[t,0],PER],[t=>[PER,t],PER],[t=>[t,PER],PER],[t=>[0,t],PER]]) for(const [out,st] of [[fine,1],[rough_,2]]) // a short skirt hides the seam between them
     for(let t=0;t<len;t+=st){ const [i,j]=at(t), [i2,j2]=at(t+st), a=j*(PER+1)+i, b=j2*(PER+1)+i2, c=add(i,j,1.8), d=add(i2,j2,1.8); out.push(a,b,c, b,d,c, a,c,b, b,c,d); }
   const P=new THREE.Float32BufferAttribute(pos,3), Nn=new THREE.Float32BufferAttribute(no,3), A=new THREE.Float32BufferAttribute(ao,1);
-  const make=idx=>{ const g=new THREE.BufferGeometry(); g.setAttribute('position',P); g.setAttribute('normal',Nn); g.setAttribute('ao',A); g.setIndex(idx); g.computeBoundingSphere(); const m=new THREE.Mesh(g,groundMat); m.renderOrder=1; m.matrixAutoUpdate=false; scene.add(m); return m; };
+  const make=idx=>{ const g=new THREE.BufferGeometry(); g.setAttribute('position',P); g.setAttribute('normal',Nn); g.setAttribute('ao',A); g.setIndex(idx); g.computeBoundingSphere(); const S_=PER*CELL, m=new THREE.Mesh(g,atFord(cx*S_+X0,(cx+1)*S_+X0,cz*S_-HALF,(cz+1)*S_-HALF)?groundFordMat:groundMat); m.renderOrder=1; m.matrixAutoUpdate=false; scene.add(m); return m; };
   const hi=make(fine), lo=make(rough_); lo.visible=false;
   chunks.push({x:(cx+0.5)*PER*CELL+X0, z:(cz+0.5)*PER*CELL-HALF, hi, lo});
 }
@@ -1188,7 +1201,9 @@ const patchGround=(()=>{
       #include <fog_vertex>
     }`});
   mat_.uniforms=Object.assign({fieldT:{value:map}},groundMat.uniforms); // the same ground, the same paint
-  const m=new THREE.Mesh(g,mat_); m.frustumCulled=false; m.renderOrder=0; scene.add(m); return m;
+  const m=new THREE.Mesh(g,mat_); m.frustumCulled=false; m.renderOrder=0; scene.add(m);
+  m.userData.mats=[mat_,new THREE.ShaderMaterial({fog:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,uniforms:mat_.uniforms,vertexShader:mat_.vertexShader,fragmentShader:mat_.fragmentShader,defines:{FORD:''}})];
+  return m;
 })();
 await breathe('Scattering rocks and grass…',0.82);
 /* ---------- loose stones: a carpet of them that goes where the jeep goes ---------- */
@@ -1445,7 +1460,12 @@ const waterFS=`#include <common>
     vec3 V=normalize(vW-cameraPosition);
     vec3 a=texture2D(nT,p*.11+flow*uTime*.045+vec2(.006,.011)*uTime).xyz, b=texture2D(nT,p*.31+flow*uTime*.12-vec2(.015,.008)*uTime).xyz;
     vec2 slope=(a.xy-.5)*.15+(b.xy-.5)*.11;
-    float fk=uFord.w*smoothstep(uFord.z,uFord.z-6.,max(abs(p.x-uFord.x),abs(p.y-uFord.y))), rockFoam=0., ripple=0.;
+    #ifdef FORD
+    float fk=uFord.w*smoothstep(uFord.z,uFord.z-6.,max(abs(p.x-uFord.x),abs(p.y-uFord.y)));
+#else
+    const float fk=0.;
+#endif
+    float rockFoam=0., ripple=0.;
     if(fk>0.){ // water that goes somewhere: down the river, parting round each boulder
       vec2 U=fordFlow, v=U, Un=normalize(U);
       for(int i=0;i<6;i++){ vec2 d=p-uRocks[i].xy; float k=uRocks[i].z, r2=dot(d,d)+.001, rr=sqrt(r2);
@@ -1515,7 +1535,7 @@ function sheet(cols,rows,at,level,x,z,reach,round,flow,dome){ // a flat grid; ea
   if(typeof level==='function') level=level(.5,.5);
   const rt=new THREE.WebGLCubeRenderTarget(128,{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
   const uni=Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog),waterU,{envT:{value:rt.texture},probe:{value:new THREE.Vector3(x,level+1.5,z)},probeR:{value:dome},flow:{value:new THREE.Vector2(...flow)}});
-  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({fog:true,transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:uni,vertexShader:waterVS,fragmentShader:waterFS}));
+  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({fog:true,transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:uni,vertexShader:waterVS,fragmentShader:waterFS,defines:pos.some((v,i)=>i%3===0&&Math.abs(v-FORD.x)<30&&Math.abs(pos[i+2]-FORD.z)<30)?{FORD:''}:{}}));
   m.renderOrder=1; scene.add(m); waters.push({mesh:m,level,x,z,reach,rt,uni});
 }
 for(const f of FORDS){ const [ax_,az_]=onTrack(f.s,0), [bx,bz]=onTrack(f.s,-sideIn(f.s)*4);
@@ -2478,11 +2498,11 @@ function follow(dt,x,y,z,yaw,speed){
 }
 $('up').onclick=()=>upright();
 $('more').onclick=()=>document.body.classList.toggle('more');
-addEventListener('pointerdown',e=>{ if(!e.target.closest('#more,#togarage,#tomenu,#totravel,#mode,#snd,#restart,#fpsb')) document.body.classList.remove('more'); });
+addEventListener('pointerdown',e=>{ if(!e.target.closest('#more,#togarage,#tomenu,#totravel,#mode,#snd,#restart,#fpsb,#spdb')) document.body.classList.remove('more'); });
 
 /* ---------- menu and intro ---------- */
 let held=null, shown=0;
-const setStage=n=>{ stage=n; shown=0; document.body.className=(document.body.classList.contains('manual')?'manual ':'')+n; $('cap').textContent=''; };
+const setStage=n=>{ stage=n; shown=0; document.body.className=['manual','showfps'].filter(c=>document.body.classList.contains(c)).concat(n).join(' '); $('cap').textContent=''; };
 function paintMenu(){ $('restart2').hidden=!started; $('play').textContent=started?'CONTINUE ▶':'START ▶'; $('qual').textContent='Graphics: '+quality; $('snd2').textContent=$('snd').textContent; $('mode2').textContent=$('mode').textContent; }
 function setQuality(q_){ quality=q_; try{ localStorage.setItem('pm-gambar',q_); }catch(e){} debris.hold.visible=q_==='sharp'; limits(); paintMenu(); }
 $('howb').onclick=()=>$('menu').classList.toggle('how');
@@ -2490,6 +2510,26 @@ $('qual').onclick=()=>setQuality(quality==='sharp'?'smooth':'sharp');
 $('snd2').onclick=()=>{ $('snd').click(); paintMenu(); };
 $('mode2').onclick=()=>{ $('mode').click(); paintMenu(); };
 function setFps(on){ document.body.classList.toggle('showfps',on); $('fpsb').textContent=$('fps2').textContent='Show FPS: '+(on?'on':'off'); try{ localStorage.setItem('rs-fps',on?'1':''); }catch(e){} }
+let testing=false;
+async function speedTest(){
+  if(testing) return; testing=true; document.body.classList.remove('more');
+  const box_=$('spd'), next=()=>new Promise(requestAnimationFrame), wait=async ms=>{ const t=performance.now(); let n=0; while(performance.now()-t<ms){ await next(); n++; } return n*1000/(performance.now()-t); };
+  const hide=list=>{ for(const o of list) o.traverse(c=>c.layers.set(3)); return ()=>{ for(const o of list) o.traverse(c=>c.layers.set(0)); }; };
+  const tries=[
+    ['As it is',()=>()=>{}],
+    ['Half resolution',()=>{ const r=ratio; ratio=r*.5; resize(); return ()=>{ ratio=r; resize(); }; }],
+    ['Without ground',()=>hide([patchGround,...chunks.flatMap(c=>[c.hi,c.lo])])],
+    ['Without grass',()=>hide([debris.hold,...clumps.map(c=>c.grass).filter(Boolean),...flowerCells.map(c=>c.m)])],
+    ['Without trees',()=>hide(treeCells.flatMap(c=>[...c.near,...c.far]))],
+    ['Without water',()=>hide(waters.map(w=>w.mesh))],
+    ['As it is, again',()=>()=>{}]];
+  const out=['Screen '+R.domElement.width+'×'+R.domElement.height];
+  box_.hidden=false;
+  for(let i=0;i<tries.length;i++){ const [name,on]=tries[i]; box_.textContent='Speed test '+(i+1)+'/'+tries.length+'\nplease don’t touch';
+    const off=on(); box_.hidden=true; await wait(900); const f=await wait(2200); off(); box_.hidden=false; out.push(name+': '+Math.round(f)+' fps'); }
+  box_.textContent=out.join('\n')+'\n\nTake a screenshot, then tap here'; testing=false;
+}
+$('spdb').onclick=speedTest; $('spd').onclick=()=>{ if(!testing) $('spd').hidden=true; };
 $('fpsb').onclick=$('fps2').onclick=()=>setFps(!document.body.classList.contains('showfps'));
 try{ if(localStorage.getItem('rs-fps')) setFps(true); }catch(e){}
 let started=false, frozen=false;
@@ -3313,6 +3353,7 @@ function cull(ax,az,ayaw){ // only what is near is drawn in full
   if(ax>1000){ SW.cull(ax,az); return; }
   for(const c of clumps){ const far=Math.hypot(c.x-ax,c.z-az); if(c.grass) c.grass.visible=far<84; if(c.rest) c.rest.visible=far<190; }
   { const cx=Math.round((ax+Math.cos(ayaw)*0.6)/STEPP)*STEPP, cz=Math.round((az+Math.sin(ayaw)*0.6)/STEPP)*STEPP; // the fine patch sits where the new ruts are, just behind
+    patchGround.material=patchGround.userData.mats[atFord(cx-PATCH,cx+PATCH,cz-PATCH,cz+PATCH)?1:0];
     if(patchGround.visible) groundMat.uniforms.uPatch.value.set(cx,cz,PATCH); else groundMat.uniforms.uPatch.value.set(1e4,1e4,PATCH); }
   for(const c of chunks){ const near=Math.hypot(c.x-ax,c.z-az)<(c.hi.visible?98:88); c.hi.visible=near; c.lo.visible=!near; }
   debris.centre.value.set(ax+Math.cos(ayaw)*5,az-Math.sin(ayaw)*5);
@@ -3330,7 +3371,7 @@ $('demo').onclick=()=>setFord(!fordOn);
 function photographMirrors(){ // one look around from each water, kept for as long as the game runs
   const hidden=[car,debris.hold,...waters.map(w=>w.mesh)].filter(o=>o.visible); for(const o of hidden) o.visible=false;
   for(const w of waters){ cull(w.x,w.z,0); groundMat.uniforms.uPatch.value.set(1e4,1e4,PATCH); const eye=new THREE.CubeCamera(0.6,900,w.rt); eye.position.set(w.x,w.level+1.5,w.z); eye.update(R,scene); }
-  { cull(FORD.x,FORD.z,0); const eye=new THREE.CubeCamera(0.6,900,fordRT); eye.position.set(FORD.x,FORD.level+1.3,FORD.z); eye.update(R,scene); }
+  { cull(FORD.x,FORD.z,0); patchGround.material=patchGround.userData.mats[1]; const eye=new THREE.CubeCamera(0.6,900,fordRT); eye.position.set(FORD.x,FORD.level+1.3,FORD.z); eye.update(R,scene); }
   R.setRenderTarget(null); for(const o of hidden) o.visible=true;
 }
 
@@ -3477,7 +3518,7 @@ function frame(now){
   if(now-since>1000){
     const fps=Math.round(frames*1000/(now-since)); frames=0; since=now;
     $('fps').textContent=fps+' fps · '+R.domElement.width+'×'+R.domElement.height;
-    if(!window.sim.lock){
+    if(!window.sim.lock&&!testing){
       if(rest>0) rest--;
       if(fps<45&&groundMat.uniforms.uPOM.value&&++slow_>=2){ groundMat.uniforms.uPOM.value=0; slow_=0; }
       else if(fps<36&&patchGround.visible&&!groundMat.uniforms.uPOM.value&&++slow_>=3){ patchGround.visible=false; slow_=0; }
