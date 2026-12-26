@@ -143,8 +143,8 @@ body.travel #cap{bottom:45%}
 #winch{right:calc(148px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:70px;height:44px;font-size:13px;font-weight:800;border-radius:14px;background:rgba(214,130,40,.88)}
 #totravel{right:calc(10px + env(safe-area-inset-right));width:124px;z-index:4;top:calc(128px + env(safe-area-inset-top))}
 #mode{top:calc(168px + env(safe-area-inset-top))!important}#snd{top:calc(208px + env(safe-area-inset-top))!important}
-body:not(.more) #totravel{visibility:hidden}
-body:not(.play) :is(#winch,#totravel){visibility:hidden}
+body:not(.more) :is(#totravel,#restart){visibility:hidden}
+body:not(.play) :is(#winch,#totravel,#restart,#demo){visibility:hidden}
 #restart{right:calc(10px + env(safe-area-inset-right));width:124px;z-index:4;top:calc(248px + env(safe-area-inset-top));padding:0 4px}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","rapier":"https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js"}}</script>
