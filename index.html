@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Red Summit</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1c0f09">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <meta name="claude:search" content="A 3D off-road 4x4 racing playground in a red desert canyon with mud pits, dirt jumps, dust clouds, tyre ruts and a jeep that gets caked in mud. Steer with a thumb slider or arrow keys and drag to look around. Built with three.js and Rapier.">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#c99a72;font-family:system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -143,11 +150,25 @@ body:not(.play) :is(#winch,#totravel){visibility:hidden}
 </head>
 <body>
 <div id="vig"></div>
+<script>
+/* the game as an app: only on its own web site, never inside another page */
+(()=>{ if(window.claude||window.top!==window) return;
+  let ask=null; const app=matchMedia('(display-mode: fullscreen),(display-mode: standalone)'), ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  const $i=id=>document.getElementById(id), show=()=>{ const b=$i('install'); if(b) b.hidden=app.matches||!!navigator.standalone; };
+  addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); ask=e; show(); });
+  addEventListener('appinstalled',()=>{ ask=null; $i('install').hidden=true; $i('ihow').hidden=false; $i('ihow').textContent='Installed. Open Red Summit from your home screen.'; });
+  addEventListener('DOMContentLoaded',()=>{ show(); $i('install').onclick=async()=>{
+    if(ask){ const a=ask; ask=null; a.prompt(); return; }
+    const p=$i('ihow'); p.hidden=!p.hidden; p.textContent=ios?'In Safari: Share button, then “Add to Home Screen”.':'Open your browser menu ⋮, then “Add to Home screen” and choose Install.'; }; });
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script>
 <div id="load"><h1>RED <b>SUMMIT</b></h1><div id="bar"><i></i></div><div id="what">Getting ready…</div></div>
 <div id="menu">
   <h1>RED <b>SUMMIT</b></h1><p>Haul cargo through a red canyon, a river forest and a misty swamp. Roam anywhere, build your garage. <b class="purse">● <span id="mcoins">0</span></b></p>
   <button id="play">START ▶</button>
-  <div id="opts"><button id="garage">Garage</button><button id="howb">How to play</button><button id="qual"></button><button id="snd2"></button><button id="mode2"></button></div>
+  <div id="opts"><button id="garage">Garage</button><button id="howb">How to play</button><button id="qual"></button><button id="snd2"></button><button id="mode2"></button><button id="install" hidden>⤓ Install app</button></div>
+  <p id="ihow" hidden></p>
   <div id="how">Drag the left knob to steer. ▲ gas, ▼ brake or reverse. Drag the screen to look around, pinch to move the camera. Yellow lines on the map are shortcuts. Flipped? Press ⟲ (twice to go back to the road). Stuck in mud or below a ledge? Tap Winch near a yellow post. Fell off a road? Yellow arrows on the ground show a way back. You start in River Village. The summit is ahead: follow the green trail and take any road up the mountain. Drive through the wooden gate near Canyon Camp to reach the swamp. In the Village, at Canyon Camp and at the Summit you can take a load: rough driving shakes it off, and you can stop next to a fallen piece to pick it up.</div>
 </div>
 <div id="wallet">● <span id="coins">0</span></div>
