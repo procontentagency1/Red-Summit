@@ -3230,7 +3230,7 @@ function step(){
 }
 snap();
 const camAim=new THREE.Vector3();
-let last=performance.now(), frames=0, since=last, good=0, slow_=0, shownKmh=-1;
+let last=performance.now(), frames=0, since=last, good=0, rest=0, slow_=0, shownKmh=-1;
 camYaw=startYaw; aimY=startY; camY=startY+3.5; cam.position.set(START[0]-Math.cos(startYaw)*9,camY,START[1]+Math.sin(startYaw)*9);
 function frame(now){
   const dt=Math.max(0,Math.min((now-last)/1000,0.1)); last=now; // the first frame may be stamped before the start
@@ -3264,6 +3264,21 @@ function frame(now){
   const lv=body.linvel(); smear.value.set(lv.x,lv.z).multiplyScalar(0.0011);
   const fov=50+Math.min(6,Math.abs(speed)*0.25);
   if(Math.abs(fov-cam.fov)>0.05){ cam.fov+=(fov-cam.fov)*Math.min(1,dt*2); cam.updateProjectionMatrix(); }
+  // picture size is changed only BEFORE drawing: a change wipes the canvas, and done afterwards that showed as a blink
+  frames++;
+  if(now-since>1000){
+    const fps=Math.round(frames*1000/(now-since)); frames=0; since=now;
+    $('fps').textContent=fps+' fps · '+R.domElement.width+'×'+R.domElement.height;
+    if(!window.sim.lock){
+      if(rest>0) rest--;
+      if(fps<45&&groundMat.uniforms.uPOM.value&&++slow_>=2){ groundMat.uniforms.uPOM.value=0; slow_=0; }
+      else if(fps<36&&patchGround.visible&&!groundMat.uniforms.uPOM.value&&++slow_>=3){ patchGround.visible=false; slow_=0; }
+      if(fps<52&&ratio>floor){ ratio=Math.max(floor,ratio*0.88); resize(); good=0; rest=40; }
+      else if(fps<44&&ratio>hard){ ratio=Math.max(hard,ratio*0.9); resize(); good=0; rest=40; }
+      else if(fps>57&&ratio<cap&&!rest){ if(++good>=4){ ratio=Math.min(cap,ratio*1.08); resize(); good=0; } }
+      else good=0;
+    }
+  }
   clock.value=wind.value=now/1000; placeFlare();
   px.value=R.domElement.height/(2*Math.tan(cam.fov*Math.PI/360));
 
@@ -3271,19 +3286,6 @@ function frame(now){
   brakeMat.opacity+=((key.b?0.95:0.18)-brakeMat.opacity)*Math.min(1,dt*14);
   R.render(scene,cam);
 
-  frames++;
-  if(now-since>1000){
-    const fps=Math.round(frames*1000/(now-since)); frames=0; since=now;
-    $('fps').textContent=fps+' fps · '+R.domElement.width+'×'+R.domElement.height;
-    if(!window.sim.lock){
-      if(fps<45&&groundMat.uniforms.uPOM.value&&++slow_>=2){ groundMat.uniforms.uPOM.value=0; slow_=0; }
-      else if(fps<36&&patchGround.visible&&!groundMat.uniforms.uPOM.value&&++slow_>=3){ patchGround.visible=false; slow_=0; }
-      if(fps<52&&ratio>floor){ ratio=Math.max(floor,ratio*0.88); resize(); good=0; }
-      else if(fps<44&&ratio>hard){ ratio=Math.max(hard,ratio*0.9); resize(); good=0; }
-      else if(fps>57&&ratio<cap){ if(++good>=4){ ratio=Math.min(cap,ratio*1.08); resize(); good=0; } }
-      else good=0;
-    }
-  }
 }
 const go=(a,side=0)=>{const [x,z]=onTrack(a,side), yaw=yawAt(a); way=1; lastAt.s=a; lastAt.br=-1; place(x,z,yaw); camYaw=yaw; yawVel=0; camY=height(x,z)+4;};
 await breathe('Capturing water reflections…',0.94);
