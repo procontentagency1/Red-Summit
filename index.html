@@ -968,6 +968,39 @@ const trackScene=new THREE.Scene();
     fragmentShader:'varying float a,k;void main(){float e=smoothstep(1.,.35,abs(a));float tread=.8+.2*step(.5,fract(gl_FragCoord.x*.23+gl_FragCoord.y*.17));float lip=smoothstep(.55,.8,abs(a))*smoothstep(1.,.8,abs(a));gl_FragColor=vec4(e*k*tread,lip*k,0.,1.);}'}));
   m.frustumCulled=false; trackScene.add(m); }
 
+/* the jeep's own fresh tracks: a small sharp picture of the ground round it (3 cm a dot), wrapping round as it travels.
+   red: how deep the groove, green: the earth pushed up beside it, blue: the print of the lugs */
+const OWN=1024, OSPAN=32, OPX=OWN/OSPAN;
+const ownRT=new THREE.WebGLRenderTarget(OWN,OWN,{depthBuffer:false,generateMipmaps:false,minFilter:THREE.LinearFilter,wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping});
+const opos=new Float32Array(TQ*6*3), oinf=new Float32Array(TQ*6*3);
+const ogeo=new THREE.BufferGeometry(); ogeo.setAttribute('position',new THREE.BufferAttribute(opos,3)); ogeo.setAttribute('info',new THREE.BufferAttribute(oinf,3));
+const ownScene=new THREE.Scene();
+for(const ox of [0,-1]) for(const oz of [0,-1]){ // drawn four times over: a print that runs off one edge comes in at the other
+  const m=new THREE.Mesh(ogeo,new THREE.ShaderMaterial({side:THREE.DoubleSide,depthTest:false,depthWrite:false,transparent:true,blending:THREE.CustomBlending,blendEquation:THREE.MaxEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,
+    uniforms:{off:{value:new THREE.Vector2(ox,oz)}},
+    vertexShader:'uniform vec2 off;attribute vec3 info;varying vec3 v;void main(){v=info;gl_Position=vec4((position.xy+off)*2.-1.,0.,1.);}',
+    fragmentShader:`varying vec3 v; // across the tyre -1..1, metres rolled, how soft the ground
+      void main(){ float a=abs(v.x), groove=smoothstep(.84,.42,a)*v.z;
+        float t=fract((v.y+a*.13)/.24); // lugs set in a V, a plain rib down the middle
+        float lug=smoothstep(0.,.14,t)*smoothstep(.62,.46,t)*smoothstep(.05,.11,a);
+        float lip=smoothstep(.56,.76,a)*smoothstep(1.,.8,a)*v.z*(.8+.2*sin(v.y*11.+v.x*3.));
+        gl_FragColor=vec4(groove,lip,groove*lug*smoothstep(.56,.4,a),1.); }`}));
+  m.frustumCulled=false; ownScene.add(m); }
+let ownAt=null; // the middle of the picture, in whole dots
+function ownStrip(x,y,w,h){ ownRT.scissor.set(x,y,w,h); ownRT.scissorTest=true; R.setRenderTarget(ownRT); R.clear(); }
+function ownMove(x,z){ // follow the jeep, rubbing out only the band of ground newly come into the picture
+  const at=[Math.round(x*OPX/16)*16,Math.round(z*OPX/16)*16];
+  if(ownAt&&at[0]===ownAt[0]&&at[1]===ownAt[1]) return;
+  const was=new THREE.Color(), alpha=R.getClearAlpha(); R.getClearColor(was); R.setClearColor(0,0);
+  if(!ownAt||Math.abs(at[0]-ownAt[0])>=OWN/2||Math.abs(at[1]-ownAt[1])>=OWN/2){ ownRT.scissorTest=false; R.setRenderTarget(ownRT); R.clear(); }
+  else for(let k=0;k<2;k++){ const d=at[k]-ownAt[k]; if(!d) continue;
+    const from=(((d>0?ownAt[k]+OWN/2:at[k]-OWN/2)%OWN)+OWN)%OWN, len=Math.abs(d);
+    for(const [a,l] of [[from,Math.min(len,OWN-from)],[0,len-(OWN-from)]]) if(l>0) k?ownStrip(0,a,OWN,l):ownStrip(a,0,l,OWN); }
+  ownRT.scissorTest=false; R.setRenderTarget(null); R.setClearColor(was,alpha);
+  ownAt=at; groundOwn.set(at[0]/OPX,at[1]/OPX,14);
+}
+const groundOwn=new THREE.Vector3(1e4,1e4,14); // middle and reach, as the ground reads it
+
 { // the course is already cut up by those who drove it before
   const P=[],A=[],K=[];
   for(let lane=0;lane<6;lane++){
@@ -975,7 +1008,7 @@ const trackScene=new THREE.Scene();
     const at=(a,w)=>onTrack(a/6.283*LEN,base+Math.sin(a*freq*4+ph)*1.3+(noise(a*40,lane)-0.5)*1.6+w);
     for(const wheel of [-1.08,1.08]) for(let i=0;i<950;i++){
       const a=i/950*6.283, b=(i+1)/950*6.283; if(noise(a*55+lane*7,wheel)<0.36) continue; const [x,z]=at(a,wheel), [x2,z2]=at(b,wheel), dx=x2-x, dz=z2-z, l=Math.hypot(dx,dz)||1, w=0.34+0.14*noise(a*30,lane), nx=-dz/l*w, nz=dx/l*w;
-      const k=power*(0.55+0.6*noise(a*14+lane,wheel));
+      const k=0.7*power*(0.55+0.6*noise(a*14+lane,wheel));
       const Q=[[x+nx,z+nz,1],[x-nx,z-nz,-1],[x2-nx,z2-nz,-1],[x2+nx,z2+nz,1]];
       for(const j of [0,1,2,0,2,3]){ P.push(Q[j][0],Q[j][1],0); A.push(Q[j][2]); K.push(k); }
     }
@@ -983,7 +1016,7 @@ const trackScene=new THREE.Scene();
   for(const B of FORKS) for(const lane of [-1.7,0.4,1.9]) for(const wheel of [-1.08,1.08]) for(let u=4;u<B.len-4;u+=1.3){
     if(noise(u*0.3+lane*7,wheel)<0.3) continue; const [x,z]=B.side(u,lane+wheel+Math.sin(u*0.08+lane)*0.6), [x2,z2]=B.side(u+1.35,lane+wheel+Math.sin((u+1.35)*0.08+lane)*0.6), dx=x2-x, dz=z2-z, l=Math.hypot(dx,dz)||1, w=0.34, nx=-dz/l*w, nz=dx/l*w;
     const Q=[[x+nx,z+nz,1],[x-nx,z-nz,-1],[x2-nx,z2-nz,-1],[x2+nx,z2+nz,1]];
-    for(const j of [0,1,2,0,2,3]){ P.push(Q[j][0],Q[j][1],0); A.push(Q[j][2]); K.push(0.45+0.4*noise(u*0.1,lane)); } }
+    for(const j of [0,1,2,0,2,3]){ P.push(Q[j][0],Q[j][1],0); A.push(Q[j][2]); K.push(0.7*(0.45+0.4*noise(u*0.1,lane))); } }
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('across',new THREE.Float32BufferAttribute(A,1)); g.setAttribute('amt',new THREE.Float32BufferAttribute(K,1));
   const mesh=trackScene.children[0], mine=mesh.geometry; mesh.geometry=g;
@@ -1003,7 +1036,7 @@ const fordU={value:new THREE.Vector4(FORD.x,FORD.z,FORD.half,1)};
 const fordMap=(img,srgb)=>{ const t=new THREE.Texture(img); t.flipY=false; t.anisotropy=2; if(srgb) t.colorSpace=THREE.SRGBColorSpace; t.needsUpdate=true; return t; };
 const carU={uCar:{value:new THREE.Vector4(0,0,1,0)},uCarK:{value:0},uW1:{value:new THREE.Vector4(1e4,1e4,1e4,1e4)},uW2:{value:new THREE.Vector4(1e4,1e4,1e4,1e4)}};
 const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog),carU,
-  {hT:{value:tex.h},turfT:{value:tex.turf},uPOM:{value:1},uPatch:{value:new THREE.Vector3(1e4,1e4,9)},redT:{value:tex.red},dryT:{value:tex.dry},mudT:{value:tex.mud},rockT:{value:tex.rock},nDry:{value:tex.nDry},nMud:{value:tex.nMud},nRock:{value:tex.nRock},uSmear:smear,uTime:clock,maskT:{value:maskTex},lightT:{value:shadowRT.texture},trackT:{value:trackRT.texture},skyT:{value:sky},uFord:fordU,uLevel:{value:FORD.level},fordAB:{value:fordMap(IMG.ford_ab)},fordC:{value:fordMap(IMG.ford_c,true)}}),
+  {hT:{value:tex.h},turfT:{value:tex.turf},uPOM:{value:1},ownT:{value:ownRT.texture},uOwn:{value:groundOwn},uPatch:{value:new THREE.Vector3(1e4,1e4,9)},redT:{value:tex.red},dryT:{value:tex.dry},mudT:{value:tex.mud},rockT:{value:tex.rock},nDry:{value:tex.nDry},nMud:{value:tex.nMud},nRock:{value:tex.nRock},uSmear:smear,uTime:clock,maskT:{value:maskTex},lightT:{value:shadowRT.texture},trackT:{value:trackRT.texture},skyT:{value:sky},uFord:fordU,uLevel:{value:FORD.level},fordAB:{value:fordMap(IMG.ford_ab)},fordC:{value:fordMap(IMG.ford_c,true)}}),
   vertexShader:`#include <common>
   #include <fog_pars_vertex>
   attribute float ao; varying float vAo; uniform vec3 uPatch; uniform sampler2D dryT; uniform float uTime;
@@ -1021,7 +1054,7 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
   #endif
   #include <common>
   #include <fog_pars_fragment>
-  uniform float uPOM; uniform sampler2D turfT,hT,redT,dryT,mudT,rockT,nDry,nMud,nRock,maskT,lightT,trackT,skyT,fordAB,fordC;
+  uniform float uPOM; uniform sampler2D ownT; uniform vec3 uOwn; uniform sampler2D turfT,hT,redT,dryT,mudT,rockT,nDry,nMud,nRock,maskT,lightT,trackT,skyT,fordAB,fordC;
   uniform vec4 uFord; uniform float uLevel;
   uniform vec2 uSmear; uniform float uTime,uCarK; uniform vec4 uCar,uW1,uW2;
   varying vec3 vW,vN,vBroad; varying vec2 st; varying float vAo;
@@ -1035,7 +1068,7 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
     vec4 m=texture2D(maskT,st);
     float steep=smoothstep(.93,.74,G.y);
     float wide=vBroad.x;
-    float md=0., damp=0., tr=0., hh=.5;
+    float md=0., damp=0., tr=0., hh=.5, ownR=0.;
     #ifdef FORD
     float fk=uFord.w*smoothstep(uFord.z,uFord.z-5.,max(abs(vW.x-uFord.x),abs(vW.z-uFord.y)));
 #else
@@ -1075,7 +1108,14 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
         float grain=1.-smoothstep(9.,24.,dist); // small stones, only underfoot
         if(grain>0.) fine=(TEX(nDry,p*.93,gx*.93,gy*.93,-.95).xyz*2.-1.)*grain;
       }
-      alb*=(1.-tr*.48)*(1.+(fine.x-fine.y)*.1*(1.-md)); // grit: every small stone has a lit and a dark side
+      alb*=(1.-tr*.48)*(1.+(fine.x-fine.y)*.1*(1.-md));
+      vec2 ownN=vec2(0.);
+      if(close&&max(abs(p.x-uOwn.x),abs(p.y-uOwn.y))<uOwn.z){ // the jeep's own fresh marks, sharp enough to show every lug
+        vec3 o0=texture2D(ownT,p/32.).rgb, o1=texture2D(ownT,(p+vec2(.06,0.))/32.).rgb-o0, o2=texture2D(ownT,(p+vec2(0.,.06))/32.).rgb-o0;
+        ownN=vec2(o1.r+o1.b*.7-o1.g*.6, o2.r+o2.b*.7-o2.g*.6)*1.7; ownR=o0.r;
+        alb*=mix(vec3(1.),vec3(.58,.48,.40),smoothstep(.04,.5,o0.r)); // turned up wet earth
+        alb*=(1.+o0.g*(1.-o0.r)*.55)*(1.-o0.b*.3);                    // pale pushed-up edges, dark lug prints
+      } // grit: every small stone has a lit and a dark side
       if(fo>0.){
         float lum=dot(alb,vec3(.3,.55,.15)), tone=vBroad.y, road=max(smoothstep(.2,.75,m.g+(tone-.15)*.9),md);
         vec3 turf=TEX(turfT,p*.37,gx*.37,gy*.37,-.95).rgb*(.72+2.4*vBroad.x);
@@ -1097,7 +1137,7 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
         if(under>0.) alb*=mix(vec3(1.),vec3(.7,.62,.5),fk*smoothstep(0.,.2,under));
         fslope=(fa.xy-.5)*3.2*fk; bake=mix(1.,fa.z*1.25,fk);
       }
-      vec3 bump=vec3(nt.x*.75+fine.x*.9+tx*2.,0.,nt.y*.75+fine.y*.9+tz*2.)*(1.-.45*fk)-vec3(fslope.x,0.,fslope.y)*1.55;
+      vec3 bump=vec3(nt.x*.75+fine.x*.9+tx*2.+ownN.x,0.,nt.y*.75+fine.y*.9+tz*2.+ownN.y)*(1.-.45*fk)-vec3(fslope.x,0.,fslope.y)*1.55;
       n=normalize(G+bump*(1.-steep));
     }
     if(steep>.001){ // walls: the rock photo laid on from the two sides
@@ -1136,6 +1176,8 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
       near=(1.-.5*body*uCarK)*(1.-.45*tyre);
     }
     vec3 col=alb*(amb*vAo*lm.g+SUNC*max(dot(n,L),0.)*shade)*near*bake;
+    if(ownR>.05){ float wk=smoothstep(.15,.7,ownR)*clamp(md+damp*.6+.1,0.,1.); // wet mud in a fresh groove: a glint and a little sky
+      col+=wk*(SUNC*pow(max(dot(n,normalize(L-V)),0.),48.)*.3*shade+vec3(.40,.46,.62)*(.01+.2*pow(1.-clamp(dot(n,-V),0.,1.),4.)))*near; }
     if(fk>0.&&under>0.){ // the net of light the ripples throw on the bed
       float c1=texture2D(hT,p*.21+vec2(.031,.022)*uTime).g, c2=texture2D(hT,p*.29-vec2(.025,.034)*uTime).g;
       col+=SUNC*alb*pow(max(0.,1.-abs(c1-c2)*2.6),6.)*.6*shade*fk*smoothstep(0.,.08,under)*smoothstep(1.,.25,under); }
@@ -1183,15 +1225,15 @@ for(let cz=0;cz<CHZ;cz++) for(let cx=0;cx<CHX;cx++){
 const fieldTex=new THREE.DataTexture(field,NX+1,NZ+1,THREE.RGBAFormat,THREE.FloatType); fieldTex.needsUpdate=true;
 const PATCH=5, STEPP=0.3125;
 const patchGround=(()=>{
-  const n=Math.round(PATCH*2/STEPP), pos=[], idx=[];
-  for(let j=0;j<=n;j++) for(let i=0;i<=n;i++) pos.push(i*STEPP-PATCH,0,j*STEPP-PATCH);
+  const FINE=STEPP/2, n=Math.round(PATCH*2/FINE), pos=[], idx=[];
+  for(let j=0;j<=n;j++) for(let i=0;i<=n;i++) pos.push(i*FINE-PATCH,0,j*FINE-PATCH);
   for(let j=0;j<n;j++) for(let i=0;i<n;i++){ const a=j*(n+1)+i, b=a+n+1; idx.push(a,b,a+1, b,b+1,a+1); }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx);
   const map=fieldTex;
   const mat_=new THREE.ShaderMaterial({fog:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,fragmentShader:groundMat.fragmentShader,
     vertexShader:`#include <common>
     #include <fog_pars_vertex>
-    uniform sampler2D fieldT,trackT,hT,maskT,dryT; uniform vec3 uPatch; uniform float uTime;
+    uniform sampler2D fieldT,trackT,ownT,hT,maskT,dryT; uniform vec3 uPatch,uOwn; uniform float uTime;
     varying float vAo; varying vec3 vW,vN,vBroad; varying vec2 st;
     void main(){
       vec2 w=uPatch.xy+position.xz, g=(w-vec2(${X0}.,-220.))/${CELL.toFixed(6)}, f=fract(g); ivec2 c=ivec2(floor(g));
@@ -1201,13 +1243,15 @@ const patchGround=(()=>{
       float fade=smoothstep(uPatch.z,uPatch.z-1.5,max(abs(position.x),abs(position.z)));
       vec2 tk=textureLod(trackT,st,0.).rg; vec4 m=textureLod(maskT,st,0.);
       float stones=textureLod(hT,w*.23,0.).r, clods=textureLod(hT,w*.19,0.).g;
-      float y=v.x+fade*(-tk.r*.17+tk.g*.075*(1.-tk.r)+(clods-.45)*.12*m.r*(1.-tk.r*.6)+(stones-.5)*.045*max(m.g,.4));
+      vec2 ok=vec2(0.); // taken round each corner of the net, so that the walls of a groove come out smooth, not sawn
+      if(max(abs(w.x-uOwn.x),abs(w.y-uOwn.y))<uOwn.z) ok=.25*(textureLod(ownT,(w+vec2(.07,.03))/32.,0.).rg+textureLod(ownT,(w+vec2(-.03,.07))/32.,0.).rg+textureLod(ownT,(w+vec2(-.07,-.03))/32.,0.).rg+textureLod(ownT,(w+vec2(.03,-.07))/32.,0.).rg);
+      float y=v.x+fade*(-max(tk.r*.15,ok.r*.2)+max(tk.g*.06*(1.-tk.r),ok.g*.07*(1.-ok.r))+(clods-.45)*.12*m.r*(1.-tk.r*.6)+(stones-.5)*.045*max(m.g,.4));
       vW=vec3(w.x,y,w.y); { float cl=sin(vW.x*.043+uTime*.11+sin(vW.z*.031)*1.7)*sin(vW.z*.051-uTime*.08+sin(vW.x*.027)*1.9); vBroad=vec3(textureLod(dryT,vW.xz*.019+.37,3.5).r, textureLod(dryT,vW.xz*.047+.11,3.5).r, 1.-.45*smoothstep(.15,.6,cl)); } vAo=v.y; vN=vec3(v.z,sqrt(max(0.,1.-v.z*v.z-v.w*v.w)),v.w);
       vec4 mvPosition=viewMatrix*vec4(vW,1.); gl_Position=projectionMatrix*mvPosition;
       #include <fog_vertex>
     }`});
   mat_.uniforms=Object.assign({fieldT:{value:map}},groundMat.uniforms); // the same ground, the same paint
-  const m=new THREE.Mesh(g,mat_); m.frustumCulled=false; m.renderOrder=0; scene.add(m);
+  const m=new THREE.Mesh(g,mat_); m.frustumCulled=false; m.renderOrder=-1; scene.add(m); // first, so the ground hidden beneath it is never painted
   m.userData.mats=[mat_,new THREE.ShaderMaterial({fog:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,uniforms:mat_.uniforms,vertexShader:mat_.vertexShader,fragmentShader:mat_.fragmentShader,defines:{FORD:''}})];
   return m;
 })();
@@ -2270,10 +2314,17 @@ function splash(water){
   c.style.transition='opacity 2.4s ease-in .5s, transform 3s ease-in'; c.style.opacity=0; c.style.transform='translateY(26px)';
 }
 
+/* in mud the jeep sits down into its own grooves: only the picture moves, never the physics */
+let sunk=0;
+function settle(dt){ let m=0;
+  if(zone==='canyon'&&patchGround.visible) for(let i=0;i<4;i++) if(veh.wheelIsInContact(i)){ const c=veh.wheelContactPoint(i); m+=mudMask(c.x,c.z)/4; }
+  return sunk+=(Math.min(1,m*1.3)*.1-sunk)*Math.min(1,dt*6); }
+
 /* tyre ruts */
-const lastHit=[null,null,null,null];
+const lastHit=[null,null,null,null], rolled=[0,0,0,0];
 function ruts(){
-  let q=0;
+  let q=0, oq=0;
+  const own=zone!=='swamp'; if(own) ownMove(car.position.x,car.position.z);
   for(let i=0;i<4;i++){
     if(!veh.wheelIsInContact(i)){ lastHit[i]=null; continue; }
     const c=veh.wheelContactPoint(i), was=lastHit[i];
@@ -2285,9 +2336,16 @@ function ruts(){
       const P=[[was[0]-ex+nx,was[1]-ez+nz,1],[was[0]-ex-nx,was[1]-ez-nz,-1],[c.x+ex-nx,c.z+ez-nz,-1],[c.x+ex+nx,c.z+ez+nz,1]];
       [0,1,2,0,2,3].forEach((k,j)=>{ tpos.set([P[k][0]-(zone==='swamp'?SWX:0),P[k][1],0],(q*6+j)*3); tq[q*6+j]=P[k][2]; tamt[q*6+j]=0.6+0.4*m; });
       q++;
+      if(own){ const ux=dx/len, uz=dz/len, sx=-uz*.42, sz=ux*.42, soft=0.35+0.65*Math.min(1,m*1.4), a0=rolled[i]-.08, a1=rolled[i]+len+.08;
+        const Q=[[was[0]-ux*.08+sx,was[1]-uz*.08+sz,1,a0],[was[0]-ux*.08-sx,was[1]-uz*.08-sz,-1,a0],[c.x+ux*.08-sx,c.z+uz*.08-sz,-1,a1],[c.x+ux*.08+sx,c.z+uz*.08+sz,1,a1]];
+        const bx=Math.floor(Math.min(...Q.map(v=>v[0]))/OSPAN), bz=Math.floor(Math.min(...Q.map(v=>v[1]))/OSPAN);
+        [0,1,2,0,2,3].forEach((k,j)=>{ const v=Q[k]; opos.set([v[0]/OSPAN-bx,v[1]/OSPAN-bz,0],(oq*6+j)*3); oinf.set([v[2],v[3],soft],(oq*6+j)*3); });
+        oq++; rolled[i]=(rolled[i]+len)%240; }
     }
     lastHit[i]=[c.x,c.z];
   }
+  if(oq){ ogeo.setDrawRange(0,oq*6); ogeo.attributes.position.needsUpdate=ogeo.attributes.info.needsUpdate=true;
+    R.setRenderTarget(ownRT); R.autoClear=false; R.render(ownScene,flatCam); R.autoClear=true; R.setRenderTarget(null); }
   if(!q) return;
   tgeo.setDrawRange(0,q*6); for(const k of ['position','across','amt']) tgeo.attributes[k].needsUpdate=true;
   const um=trackScene.children[0].material.uniforms; um.uC.value=zone==='swamp'?0:XC; um.uH.value=zone==='swamp'?220:XH;
@@ -2533,6 +2591,7 @@ async function speedTest(){
     ['Half resolution',()=>{ const r=ratio; ratio=r*.5; resize(); return ()=>{ ratio=r; resize(); }; }],
     ['Physics, old way',()=>{ oldRays=true; return ()=>{ oldRays=false; }; }],
     ['Ground, old way',()=>{ const all=[groundMat,groundFordMat,...patchGround.userData.mats], set=old=>{ for(const m of all){ m.defines=Object.assign({},m.defines); if(old) m.defines.OLDGRAD=''; else delete m.defines.OLDGRAD; m.needsUpdate=true; } }; set(true); return ()=>set(false); }],
+    ['Without deep tracks',()=>{ patchGround.visible=false; return ()=>{ patchGround.visible=true; }; }],
     ['Without ground',()=>hide([patchGround,...chunks.flatMap(c=>[c.hi,c.lo])])],
     ['Without grass',()=>hide([debris.hold,...clumps.map(c=>c.grass).filter(Boolean),...flowerCells.map(c=>c.m)])],
     ['Without trees',()=>hide(treeCells.flatMap(c=>[...c.near,...c.far]))],
@@ -3510,6 +3569,7 @@ function frame(now){
   if(jammed>2.2&&!winch.on){ toast(bestAnchor()?'Stuck? Tap Winch.':'Stuck? Press ⟲.',1800); jammed=0.7; }
   if(zone==='canyon'?is.p.y<-32||is.p.x<X0+4||is.p.x>X1-4||Math.abs(is.p.z)>HALF-4:is.p.y<-8||Math.abs(is.p.x-SWX)>SW.half-3||Math.abs(is.p.z)>SW.half-3) toRoad();
   car.position.lerpVectors(was.p,is.p,frozen?1:acc/STEP); car.quaternion.slerpQuaternions(was.q,is.q,frozen?1:acc/STEP);
+  car.position.y-=settle(dt);
   placeWheels();
   sway(dt,veh.currentVehicleSpeed());
   placeDrums(false);
@@ -3540,7 +3600,6 @@ function frame(now){
     if(!window.sim.lock&&!testing){
       if(rest>0) rest--;
       if(fps<45&&groundMat.uniforms.uPOM.value&&++slow_>=2){ groundMat.uniforms.uPOM.value=0; slow_=0; }
-      else if(fps<36&&patchGround.visible&&!groundMat.uniforms.uPOM.value&&++slow_>=3){ patchGround.visible=false; slow_=0; }
       if(fps<52&&ratio>floor){ ratio=Math.max(floor,ratio*0.88); resize(); good=0; rest=40; }
       else if(fps<44&&ratio>hard){ ratio=Math.max(hard,ratio*0.9); resize(); good=0; rest=40; }
       else if(fps>57&&ratio<cap&&!rest){ if(++good>=4){ ratio=Math.min(cap,ratio*1.08); resize(); good=0; } }

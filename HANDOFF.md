@@ -18,6 +18,11 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 Sudah jalan: tiga jeep, misi antar, bengkel, derek, rawa, desa, hutan, sungai, puncak; tampilan sungai HD (hanya di satu tempat, dekat desa awal);
 cipratan air dan lumpur; penghitung fps dan "Speed test" di menu ☰.
 
+Jejak ban (dipasang 27 Desember): di sekitar jeep ada peta jejak tajam (`ownT`, 32×32 m, pola kembang ban), alur sedalam ±20 cm,
+jeep tampak ambles ±10 cm di lumpur (hanya tampilan). Alur dalam tidak lagi dimatikan di HP lambat, dan digambar lebih dulu.
+Bebannya di HP BELUM diukur: Speed test punya baris "Without deep tracks". Kalau bedanya besar, bicarakan dengan pemilik.
+Rawa belum dapat jejak baru ini.
+
 Performa (Speed test di HP pemilik, di jalur lumpur hutan):
 - Cara lama menggambar tanah 19-21 fps, cara baru 28-30 fps. Angka biasa naik-turun 3-4.
 - Setengah resolusi 38-41 fps. Mematikan pohon, rumput, atau air hampir tidak berpengaruh.
@@ -47,13 +52,15 @@ Cari komentar judul bagian `/* ---------- ... */`. Urutannya:
 
 ## 5. Jebakan yang sudah pernah kena
 - Satu modul dengan `await` di tingkat atas: urutan deklarasi penting. Memakai variabel sebelum dideklarasikan membuat game tidak mau jalan.
-- Shader tanah sudah memakai 15 tekstur buatan sendiri; batas di banyak HP adalah 16. Jangan tambah tekstur ke sana tanpa menggabungkan.
+- Shader tanah varian sungai sudah memakai 16 tekstur: PENUH, itu batas di banyak HP. Menambah satu saja harus menggabungkan yang ada.
 - Shader tanah dipakai tiga kali: `groundMat`, `groundFordMat` (varian `FORD`), dan petak halus dekat jeep. Ubah sumbernya, semua ikut.
 - Di shader tanah pakai makro `TEX`, jangan `textureGrad` (itu cara lama yang lambat; disisakan hanya untuk Speed test).
 - Memindah, menyembunyikan, atau membuang benda padat: set `raysStale=true`, supaya roda memakai daftar terbaru.
 - Ada sekitar 7.000 benda padat. Menambahnya menambah berat fisika.
 - Rawa berada di x+2000 (`SWX`) dan baru dibangun saat pertama dikunjungi.
 - Game menurunkan resolusi sendiri kalau lambat. Di tes, set `window.sim.lock=true`.
+- Jangan menaruh komentar `//` di belakang kode pada baris yang sama di dalam `index.html` yang baris-barisnya panjang:
+  sisa baris ikut jadi komentar (sudah dua kali terjadi).
 - Browser tes di server hanya 1-2 fps. Pakai untuk membandingkan, bukan sebagai angka fps HP.
 
 ## 6. Cara menguji
