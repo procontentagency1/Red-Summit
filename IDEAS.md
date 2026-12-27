@@ -43,3 +43,10 @@ Masing-masing punya desa, watak, penanda yang terlihat dari jauh, dan memberi se
 - Kalau jatuh dari rute, selalu ada jalan untuk naik kembali.
 - Fisika jeep tidak berubah kecuali diminta.
 - Tidak mengorbankan kualitas visual demi fps.
+
+## Cara kerja: grafis naik, performa ikut dijaga
+- Hemat dulu, baru dipakai: tiap peningkatan grafis dibayar dengan penghematan atau masuk dalam jatah berat.
+- Diukur sebelum dan sesudah dengan Speed test di HP, di tempat yang sama.
+- Kalau fps di HP turun, tidak dipasang sampai diakali.
+- Gambar sebelum dan sesudah disandingkan. Kalau tidak jelas lebih bagus, tidak dipasang.
+- Satu perubahan besar per rilis, supaya penyebabnya ketahuan kalau ada masalah, dan gampang dikembalikan.
