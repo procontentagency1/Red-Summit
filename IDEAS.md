@@ -13,7 +13,7 @@ Belum dikerjakan kecuali disebut lain. Urutan dari atas ke bawah.
 - Perbaikan fisika sudah dipasang, fisika tetap sama persis, tapi fps-nya belum terukur di HP.
 
 ## Tahap
-0. Simpan alat tes dan skrip pembuat aset ke repo (sekarang hanya ada di tempat kerja sementara).
+0. SELESAI: alat tes dan skrip pembuat aset ada di `tools/` (lihat tools/README.md).
 1. FPS: ukur perbaikan fisika di HP. Paksa game ambil versi terbaru (sekarang bisa telat 10 menit). Speed test lebih teliti: nomor versi, diulang bergantian, waktu hitung dipisah, sendatan dihitung, pindah otomatis ke sungai/desa/ngarai, tombol salin.
 2. Pecah kode jadi file kecil per urusan. Tampilan dan perilaku harus sama persis, dibuktikan dengan uji.
 3. Satu sudut contoh mutu tinggi (pohon, rumput, rumah, batu, jalan, air), dinilai dengan mata dan Speed test. Dipakai sebagai patokan.
