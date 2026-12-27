@@ -4,14 +4,13 @@ Game yang dimainkan ada di akar repo. Folder ini hanya alat; mengubahnya tidak m
 
 ## Menyiapkan
     sh tools/setup.sh          # membuat tools/web (salinan game) dan memasang pustaka tes
-    cd tools && sh build.sh    # membangun web/index.html dari index.pre-ford.html + ford/*.py
 Perlu: Python 3.13 (Pillow 13.0, numpy 2.5), Node 22, Playwright dengan Chromium, Blender sebagai modul Python (bpy 5.3.1), ffmpeg.
 
-Diuji pada 27 Desember 2026: build.sh menghasilkan index.html yang sama persis dengan game saat itu.
-Kalau nanti index.html di akar diubah langsung, index.pre-ford.html jadi ketinggalan; index.html yang berlaku.
+**Sumber asli game adalah `index.html` di akar repo.** `build.sh`, `index.pre-ford.html`, dan `ford/patch|splash|perf|lean.py` hanyalah arsip
+cara game disusun sampai 27 Desember 2026. Jangan dipakai untuk membuat game: perubahan yang lebih baru akan hilang.
 
 ## Isi
-- `build.sh`, `chk.sh`, `index.pre-ford.html`, `ford/patch|splash|perf|lean.py`: cara game dibangun sekarang.
+- `build.sh`, `chk.sh`, `index.pre-ford.html`, `ford/patch|splash|perf|lean.py`: arsip, jangan dipakai.
 - `test/`: `play.js` menjalankan game di Chromium, `mk.py` membuat halaman uji, `exact.js`+`cmp.py` membandingkan nyetir langkah demi langkah,
   `phys.js` dan `cpu.js` waktu fisika dan prosesor, `prof6.js`/`prof7.js` waktu per gambar, `deploy.js` cek muat, `shot_*.js` foto perbandingan.
   Banyak `r*.js` dan lainnya adalah uji sekali pakai; sebagian mungkin sudah tidak cocok dengan game sekarang.

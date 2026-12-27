@@ -4,6 +4,10 @@ A browser off-road 4x4 game: start in River Village, haul loads through forest, 
 
 It is a static page with no build step. Saves stay in the player's browser.
 
+## Developing
+
+Start with [HANDOFF.md](HANDOFF.md) (Indonesian).
+
 ## Credits
 
 - Textures, plants and sky: [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com), CC0
