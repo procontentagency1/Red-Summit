@@ -1,0 +1,6 @@
+web/
+test/node_modules/
+test/check.mjs
+test/*.png
+test/*.txt
+__pycache__/

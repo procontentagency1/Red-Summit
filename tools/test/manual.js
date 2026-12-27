@@ -1,0 +1,28 @@
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path');
+const web=path.resolve(__dirname,'../web'), nm=path.resolve(__dirname,'node_modules');
+(async()=>{
+ const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ const pg=await b.newPage({viewport:{width:844,height:390},hasTouch:true}); pg.setDefaultTimeout(500000); const errs=[]; pg.on('pageerror',e=>errs.push(e.message));
+ await pg.route('**/*',r=>{const u=r.request().url();
+   let f=u.includes('three@0.170.0')?nm+'/three'+u.split('three@0.170.0')[1]:u.includes('rapier3d')?nm+'/@dimforge/rapier3d-compat/rapier.es.js':web+new URL(u).pathname;
+   if(!fs.existsSync(f)) return r.fulfill({status:404,body:''});
+   const t={'.html':'text/html','.js':'text/javascript','.jpg':'image/jpeg','.mp3':'audio/mpeg'}[path.extname(f)]||'application/octet-stream';
+   r.fulfill({body:fs.readFileSync(f),contentType:t});});
+ await pg.goto('http://game.test/_pa.html'); await pg.waitForFunction('window.sim');
+ await pg.evaluate(()=>window.sim.lock=true); await pg.mouse.click(422,120); await pg.waitForTimeout(1500);
+ const state=()=>pg.evaluate(()=>[window.sim.box.auto?'auto':'manual', window.sim.box.gear, +(window.sim.veh.currentVehicleSpeed()*3.6).toFixed(0), document.getElementById('gear').textContent, localStorage.getItem('jeep-gear')].join(' '));
+ const frames=n=>pg.evaluate(async n=>{ for(let i=0;i<n;i++) await new Promise(requestAnimationFrame); },n);
+ await pg.evaluate(()=>window.sim.go(2)); await frames(20);
+ await pg.tap('#mode'); console.log('after mode tap', await state());
+ await pg.screenshot({path:'manual.png'});
+ await pg.evaluate(()=>window.sim.press('g',true)); await frames(130); console.log('held gas in 1st', await state());
+ await pg.tap('#gu'); await frames(100); console.log('after +', await state());
+ await pg.tap('#gd'); await frames(60); console.log('after -', await state());
+ await pg.evaluate(()=>{window.sim.press('g',false); window.sim.press('b',true);}); await frames(150); console.log('held brake', await state());
+ await pg.evaluate(()=>window.sim.press('b',false)); await frames(20);
+ await pg.tap('#gd'); await frames(5); await pg.tap('#gd'); await frames(30); console.log('two times -', await state());
+ await pg.evaluate(()=>window.sim.press('g',true)); await frames(100); console.log('gas in R', await state());
+ await pg.evaluate(()=>window.sim.press('g',false)); await pg.tap('#mode'); await frames(10); console.log('back to auto', await state());
+ console.log(errs);
+ await b.close();
+})();

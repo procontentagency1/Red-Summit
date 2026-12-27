@@ -1,0 +1,1 @@
+python3 -I -c "s=open('web/index.html').read(); a=s.index('<script type=\"module\">')+22; b=s.index('</script>',a); open('test/check.mjs','w').write(s[a:b])" && node --check test/check.mjs && echo SYNTAX-OK
