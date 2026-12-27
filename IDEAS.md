@@ -1,37 +1,45 @@
-# Catatan ide (belum dikerjakan)
+# Rencana Red Summit
 
-## Rute menuju puncak diperpanjang
-- Rute yang sekarang menuju puncak akhir dibuat jadi lebih panjang.
-- Berkelok-kelok, curam, dan bercabang banyak.
-- Semua jalannya sempit, sehingga makin dekat puncak makin menantang.
-- Syarat lama tetap berlaku: kalau jatuh dari rute, selalu ada jalan untuk naik kembali, dan performa tetap dijaga.
+Belum dikerjakan kecuali disebut lain. Urutan dari atas ke bawah.
 
-## Speed test yang lebih teliti
-- Nomor versi tampil di panel.
-- Tiap bagian diukur beberapa kali bergantian, diambil angka tengahnya.
-- Waktu hitung game (fisika dan logika) dipisah dari sisanya.
-- Sendatan ikut dihitung, bukan cuma rata-rata fps.
-- Pindah otomatis ke sungai, desa, dan ngarai.
-- Tombol salin hasil.
+## Tujuan
+- Di HP: grafis setara game PS3 yang bagus, stabil 30 fps. Di laptop/PC: setelan lebih tinggi.
+- Tetap jalan di browser.
+- Open world yang saling terhubung, tanpa gerbang dan tanpa layar loading.
+- Lebih seru dari sekadar simulasi lumpur: selalu ada alasan untuk jalan lagi.
 
-## Yang perlu diperbaiki
-- Versi baru bisa telat sampai 10 menit di HP (halaman lama tersimpan). Game perlu memaksa ambil yang terbaru.
+## Posisi sekarang
+- Cara baru menggambar tanah terukur di HP Android: 19-21 fps jadi 28-30 fps (di jalur lumpur hutan).
+- Perbaikan fisika sudah dipasang, fisika tetap sama persis, tapi fps-nya belum terukur di HP.
 
-## Arah open world (disetujui, belum dikerjakan)
-Urutan kerja:
-1. Bereskan fps dulu.
-2. Pemuatan bertahap di sekitar jeep, sambil menyambung rawa ke peta utama. Semua wilayah saling terhubung, tanpa gerbang dan tanpa layar loading.
-3. Rute puncak yang panjang, lalu wilayah baru.
+## Tahap
+0. Simpan alat tes dan skrip pembuat aset ke repo (sekarang hanya ada di tempat kerja sementara).
+1. FPS: ukur perbaikan fisika di HP. Paksa game ambil versi terbaru (sekarang bisa telat 10 menit). Speed test lebih teliti: nomor versi, diulang bergantian, waktu hitung dipisah, sendatan dihitung, pindah otomatis ke sungai/desa/ngarai, tombol salin.
+2. Pecah kode jadi file kecil per urusan. Tampilan dan perilaku harus sama persis, dibuktikan dengan uji.
+3. Satu sudut contoh mutu tinggi (pohon, rumput, rumah, batu, jalan, air), dinilai dengan mata dan Speed test. Dipakai sebagai patokan.
+   - Foto tekstur untuk rumah, jembatan, pagar, papan (mulai dari desa awal).
+   - Pohon dan semak jauh dari foto utuh; aset foto/pindaian yang gratis dan boleh dipakai; warna diseragamkan.
+   - Kompresi tekstur.
+4. Kotak balok aset dan resep wilayah, dengan jatah berat per daerah dan pemeriksa otomatis (nyangkut, jalan buntu, jatuh tanpa jalan naik).
+5. Pemuatan bertahap di sekitar jeep. Rawa jadi percobaan pertama resep dan disambung ke peta utama.
+6. Sebarkan mutu sudut contoh ke semua rute (termasuk tampilan sungai yang baru ada di satu titik).
+7. Rute menuju puncak diperpanjang: berkelok, curam, bercabang banyak, semua sempit; makin dekat puncak makin menantang.
+8. Wilayah baru: gunung salju (licin, badai), pesisir dan bukit pasir (amblas, pasang laut).
 
-Wilayah, masing-masing punya desa, watak, penanda yang terlihat dari jauh, dan memberi sesuatu yang dibutuhkan wilayah lain:
-- Ngarai merah: tebing sempit, puncak curam.
-- Rawa berkabut: mencari pulau tersembunyi.
-- Gunung salju (baru): jalan licin, badai di ketinggian.
-- Pesisir dan bukit pasir (baru): ban amblas, pasang laut menutup jalan.
+## Wilayah
+Masing-masing punya desa, watak, penanda yang terlihat dari jauh, dan memberi sesuatu yang dibutuhkan wilayah lain. Misi menyebar, bukan semua ke satu puncak.
 
-Alasan untuk terus bermain:
+## Alasan untuk terus bermain
 - Desa tumbuh karena antaran (jembatan diperbaiki, bengkel buka).
 - Panggilan radio minta tolong.
-- Cuaca mengubah rute.
+- Cuaca dan malam mengubah rute.
 - Peta dibuka sendiri, ada yang bisa ditemukan.
 - Puncak rahasia sebagai bonus setelah semua desa hidup.
+
+## Ditunda
+- Mode balapan.
+
+## Syarat tetap
+- Kalau jatuh dari rute, selalu ada jalan untuk naik kembali.
+- Fisika jeep tidak berubah kecuali diminta.
+- Tidak mengorbankan kualitas visual demi fps.
