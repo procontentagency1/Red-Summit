@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Red Summit</title>
-<meta name="rs-version" content="20261228.4">
+<meta name="rs-version" content="20261228.5">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1c0f09">
 <meta name="mobile-web-app-capable" content="yes">
@@ -3704,13 +3704,32 @@ function aboveLand(eye){
   return !splitEdges.some(([a,b])=>a.near!==b.near);
 }
 
-function ridgeHides(c,eye){
+// The same four bounds cover both detail levels. Split on shared grid
+// vertices so no triangle crosses a boundary. Include skirts and the
+// maximum 0.8 m dip under the tyre patch, with a little rounding room.
+const landView=new THREE.Frustum(), landMatrix=new THREE.Matrix4();
+for(const c of chunks){
+  const pos=c.hi.geometry.attributes.position;
+  c.parts=[];
+  for(let z=0;z<PER;z+=PER/2) for(let x=0;x<PER;x+=PER/2){
+    const bounds=new THREE.Box3(), point=new THREE.Vector3();
+    for(let j=z;j<=z+PER/2;j++) for(let i=x;i<=x+PER/2;i++)
+      bounds.expandByPoint(point.fromBufferAttribute(pos,j*(PER+1)+i));
+    bounds.min.y-=1.8+.8;
+    bounds.expandByScalar(.05);
+    const center=bounds.getCenter(point);
+    c.parts.push({bounds,x:center.x,z:center.z,high:bounds.max.y});
+  }
+  c.bounds=c.hi.geometry.boundingBox.clone().expandByScalar(.05);
+  c.bounds.min.y-=.8;
+}
+function ridgeHides(c,eye,half=tileHalf){
   const dx=c.x-eye.x, dz=c.z-eye.z, alongX=Math.abs(dx)>Math.abs(dz);
   const forward=alongX?dx:dz, side=alongX?dz:dx;
-  const near=Math.abs(forward)-tileHalf, far=near+2*tileHalf;
+  const near=Math.abs(forward)-half, far=near+2*half;
   if(near<40) return false;
-  const left=(side-tileHalf)/(side<tileHalf?near:far);
-  const right=(side+tileHalf)/(side>-tileHalf?near:far);
+  const left=(side-half)/(side<half?near:far);
+  const right=(side+half)/(side>-half?near:far);
   const slope=(c.high-eye.y)/(c.high>eye.y?near:far);
   const origin=alongX?(eye.x-X0)/CELL:(eye.z+HALF)/CELL;
   const cross=alongX?(eye.z+HALF)/CELL:(eye.x-X0)/CELL;
@@ -3728,6 +3747,15 @@ function ridgeHides(c,eye){
     if(j>b) return true;
   }
 }
+function terrainVisible(c,eye,check){
+  if(!landView.intersectsBox(c.bounds)) return false;
+  if(check&&ridgeHides(c,eye)) return false;
+  // A single visible part keeps the original whole mesh, including seams.
+  for(const part of c.parts){
+    if(landView.intersectsBox(part.bounds)&&(!check||!ridgeHides(part,eye,tileHalf/2))) return true;
+  }
+  return false;
+}
 function cull(ax,az,ayaw,eye){ // only what is near is drawn in full
   if(ax>1000){ SW.cull(ax,az); return; }
   for(const c of clumps){ const far=Math.hypot(c.x-ax,c.z-az); if(c.grass) c.grass.visible=far<84; if(c.rest) c.rest.visible=far<190; }
@@ -3740,9 +3768,11 @@ function cull(ax,az,ayaw,eye){ // only what is near is drawn in full
   }
   // The close-up patch lowers the base grid. Keep it entirely in front
   // of the first test section. Never cull mirror captures or distant cameras.
+  // placeFlare has updated the main camera. Mirror cameras pass no eye.
+  if(eye) landView.setFromProjectionMatrix(landMatrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
   const check=eye && Math.abs(eye.x-ax)<10 && Math.abs(eye.z-az)<10 && aboveLand(eye);
   for(const c of chunks){
-    const visible=!check||!ridgeHides(c,eye);
+    const visible=!eye||terrainVisible(c,eye,check);
     c.hi.visible=visible&&c.near; c.lo.visible=visible&&!c.near;
   }
   debris.centre.value.set(ax+Math.cos(ayaw)*5,az-Math.sin(ayaw)*5);
