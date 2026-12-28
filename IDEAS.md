@@ -281,10 +281,10 @@ Uji pertama setelah ada ruang performa adalah rekaman satu lintasan dari tanah k
 pelan lalu cepat, dari belakang dan samping. Cek apakah garis air mengikuti bodi dan busa lepas dari jeep.
 Catat FPS, 1% low dan sendatan di HP untuk tiap perubahan. Pertahankan detail lumpur yang disukai pemilik.
 
-### Kandidat lokal 20261228.4 dan contoh warna air
+### Rilis 20261228.4 dan warna air
 
-Game publik masih 20261228.3. Pemilik setuju urutan performa, air, lalu evaluasi sebelum atmosfer.
-Untuk sekarang hanya penghematan geometri yang masuk index.html lokal. Tunggu persetujuan sebelum push game.
+Game publik sudah 20261228.4. Pemilik setuju urutan performa, air, lalu evaluasi sebelum atmosfer.
+Atas persetujuan pemilik, rilis mencakup geometri (33c9151) dan visual air (6420454).
 
 - Di sheet(), setiap sudut punya kedalaman permukaan air terhadap tanah. Shader mengabaikan bagian dengan
   vD <= 0. Saat membuat indeks sekali, lewati segitiga jika ketiga sudutnya lebih dari 1 cm di sisi kering.
@@ -302,9 +302,9 @@ Untuk sekarang hanya penghematan geometri yang masuk index.html lokal. Tunggu pe
 - Contoh warna di halaman uji terpisah menggunakan shader khusus penyeberangan. Kurangi kemiringan riak
   arus dari 0,27 ke 0,18, pantulan lebih netral, kilau lebih lebar dan air dalam lebih keruh kecokelatan.
   Tidak ada perubahan percikan atau simulasi gelombang. Perhatikan apakah pantulan terlalu terang di tengah
-  dan apakah batu di bawah air tetap terbaca. Jangan gabungkan sebelum ada pengukuran performa dan ulasan.
+  dan apakah batu di bawah air tetap terbaca. Ukur ulang di Android untuk menilai hasil gabungan.
 - Lampiran percakapan Red-Summit-air.html memuat pembanding. Red-Summit-20261228.4.patch hanya berisi
   optimasi dan nomor versi, hasil git hash-object index.html 7d74c56d8e11c496906c2593ec70ae0c3332c5fa.
-  Red-Summit-konsep-air.patch hanya untuk mereproduksi contoh warna di salinan uji setelah optimasi.
+  Red-Summit-konsep-air.patch berisi perubahan warna. Kedua patch sudah diterapkan.
 - Fokus optimasi berikutnya tetap waktu gambar tanah. Ukur petak jejak dan detail dasar sungai terpisah
   sebelum menganggap pengurangan geometri air ini cukup untuk mencapai 30 FPS.
