@@ -1242,7 +1242,8 @@ for(let cz=0;cz<CHZ;cz++) for(let cx=0;cx<CHX;cx++){
   const P=new THREE.Float32BufferAttribute(pos,3), Nn=new THREE.Float32BufferAttribute(no,3), A=new THREE.Float32BufferAttribute(ao,1);
   const make=idx=>{ const g=new THREE.BufferGeometry(); g.setAttribute('position',P); g.setAttribute('normal',Nn); g.setAttribute('ao',A); g.setIndex(idx); g.computeBoundingSphere(); const S_=PER*CELL, m=new THREE.Mesh(g,atFord(cx*S_+X0,(cx+1)*S_+X0,cz*S_-HALF,(cz+1)*S_-HALF)?groundFordMat:groundMat); m.renderOrder=1; m.matrixAutoUpdate=false; scene.add(m); return m; };
   const hi=make(fine), lo=make(rough_); lo.visible=false;
-  chunks.push({x:(cx+0.5)*PER*CELL+X0, z:(cz+0.5)*PER*CELL-HALF, hi, lo});
+  hi.geometry.computeBoundingBox();
+  chunks.push({high:hi.geometry.boundingBox.max.y,near:true,x:(cx+0.5)*PER*CELL+X0, z:(cz+0.5)*PER*CELL-HALF, hi, lo});
 }
 const fieldTex=new THREE.DataTexture(field,NX+1,NZ+1,THREE.RGBAFormat,THREE.FloatType); fieldTex.needsUpdate=true;
 const PATCH=5, STEPP=0.3125;
@@ -3645,13 +3646,78 @@ $('winch').onclick=winchPress;
 $('totravel').onclick=()=>{ document.body.classList.remove('more'); travel(zone==='canyon'?'swamp':'canyon'); };
 addEventListener('keydown',e=>{ if(e.code==='KeyF'&&!e.repeat) winchPress(); });
 
-function cull(ax,az,ayaw){ // only what is near is drawn in full
+/* A ridge can hide a whole 40 m tile. Test the entire cone from the eye
+   to its bounding box, never just a few rays to the centre or corners.
+   All samples lie on grid lines shared by the fine and coarse terrain. */
+const tileHalf=PER*CELL/2;
+// Adjacent detail levels share every second vertex. At steep edges the
+// 1.8 m skirts may not span the remaining difference. In such a frame
+// the grid is not a continuous occluder, so use ordinary rendering.
+const splitEdges=[];
+for(let j=0;j<CHZ;j++) for(let i=0;i<CHX;i++){
+  const tile=j*CHX+i, start=(j*(NX+1)+i)*PER;
+  function inspect(stride,other){
+    for(let t=1;t<PER;t+=2){
+      const k=start+t*stride;
+      if(Math.abs(H[k]-(H[k-stride]+H[k+stride])*.5)>1.75){
+        splitEdges.push([chunks[tile],chunks[other]]); break;
+      }
+    }
+  }
+  if(i) inspect(NX+1,tile-1);
+  if(j) inspect(1,tile-CHX);
+}
+function aboveLand(eye){
+  // Even the edges of the near clip plane must be clear of the ground.
+  const x=(eye.x-X0)/CELL,z=(eye.z+HALF)/CELL;
+  if(x<2||x>NX-2||z<2||z>NZ-2||cam.aspect>4) return false;
+  for(let j=Math.floor(z-1);j<=Math.ceil(z+1);j++)
+    for(let i=Math.floor(x-1);i<=Math.ceil(x+1);i++)
+      if(eye.y<H[j*(NX+1)+i]+1.25) return false;
+  return !splitEdges.some(([a,b])=>a.near!==b.near);
+}
+
+function ridgeHides(c,eye){
+  const dx=c.x-eye.x, dz=c.z-eye.z, alongX=Math.abs(dx)>Math.abs(dz);
+  const forward=alongX?dx:dz, side=alongX?dz:dx;
+  const near=Math.abs(forward)-tileHalf, far=near+2*tileHalf;
+  if(near<40) return false;
+  const left=(side-tileHalf)/(side<tileHalf?near:far);
+  const right=(side+tileHalf)/(side>-tileHalf?near:far);
+  const slope=(c.high-eye.y)/(c.high>eye.y?near:far);
+  const origin=alongX?(eye.x-X0)/CELL:(eye.z+HALF)/CELL;
+  const cross=alongX?(eye.z+HALF)/CELL:(eye.x-X0)/CELL;
+  const sign=forward<0?-1:1, stride=alongX?NX+1:1, limit=alongX?NZ:NX;
+  // A height anywhere on either mesh is at least the lowest vertex
+  // along the cross section. Round out to the coarser grid on both sides.
+  for(let line=Math.round(origin/8)*8+sign*16;;line+=sign*8){
+    const d=sign*(line-origin);
+    if(d*CELL>=near-1) return false;
+    const a=Math.floor((cross+left*d)/2)*2, b=Math.ceil((cross+right*d)/2)*2;
+    if(a<0||b>limit) continue;
+    const base=alongX?line:line*(NX+1), top=eye.y+d*CELL*slope+.10;
+    let j=a;
+    for(;j<=b;j++) if(H[base+j*stride]<=top) break;
+    if(j>b) return true;
+  }
+}
+function cull(ax,az,ayaw,eye){ // only what is near is drawn in full
   if(ax>1000){ SW.cull(ax,az); return; }
   for(const c of clumps){ const far=Math.hypot(c.x-ax,c.z-az); if(c.grass) c.grass.visible=far<84; if(c.rest) c.rest.visible=far<190; }
   { const cx=Math.round((ax+Math.cos(ayaw)*0.6)/STEPP)*STEPP, cz=Math.round((az+Math.sin(ayaw)*0.6)/STEPP)*STEPP; // the fine patch sits where the new ruts are, just behind
     patchGround.material=patchGround.userData.mats[atFord(cx-PATCH,cx+PATCH,cz-PATCH,cz+PATCH)?1:0];
     if(patchGround.visible) groundMat.uniforms.uPatch.value.set(cx,cz,PATCH); else groundMat.uniforms.uPatch.value.set(1e4,1e4,PATCH); }
-  for(const c of chunks){ const near=Math.hypot(c.x-ax,c.z-az)<(c.hi.visible?98:88); c.hi.visible=near; c.lo.visible=!near; }
+  for(const c of chunks){
+    const dx=c.x-ax, dz=c.z-az, range=c.near?98:88;
+    c.near=dx*dx+dz*dz<range*range;
+  }
+  // The close-up patch lowers the base grid. Keep it entirely in front
+  // of the first test section. Never cull mirror captures or distant cameras.
+  const check=eye && Math.abs(eye.x-ax)<10 && Math.abs(eye.z-az)<10 && aboveLand(eye);
+  for(const c of chunks){
+    const visible=!check||!ridgeHides(c,eye);
+    c.hi.visible=visible&&c.near; c.lo.visible=visible&&!c.near;
+  }
   debris.centre.value.set(ax+Math.cos(ayaw)*5,az-Math.sin(ayaw)*5);
   for(const c of treeCells){ const d=Math.hypot(c.x-ax,c.z-az); for(const m of c.near) m.visible=d<72; for(const m of c.far) m.visible=(c.flat||d>=72)&&d<430; }
   for(const c of flowerCells) c.m.visible=Math.hypot(c.x-ax,c.z-az)<75;
@@ -3833,7 +3899,7 @@ function frame(now,sample){
   px.value=R.domElement.height/(2*Math.tan(cam.fov*Math.PI/360));
 
   { const show=!(stage==='play'&&zone==='canyon'&&Math.hypot(ax-FORD.x,az-FORD.z)<45); if($('demo').hidden!==show) $('demo').hidden=show; }
-  cull(ax,az,ayaw);
+  cull(ax,az,ayaw,cam.position);
   brakeMat.opacity+=((key.b?0.95:0.18)-brakeMat.opacity)*Math.min(1,dt*14);
   const beginDraw=sample?performance.now():0;
   R.render(scene,cam);
