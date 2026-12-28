@@ -28,9 +28,9 @@ Di server perbaikan fisika pernah terukur dari 4,8 ke 2,2 ms per langkah.
 Hasil HP pemilik, 27 Desember, jeep diam, SEBELUM commit 8f40782:
 - Fisika lama 21 fps, baru 34 fps. Tanpa tanah 47 fps, setengah resolusi 55 fps.
 - Pohon, rumput dan air hampir tidak berpengaruh di tes itu. Tanah paling berat di antara yang diuji.
-- Setelah jejak baru dipasang pemilik merasa lag bertambah. Penyebabnya belum terukur.
+- Setelah jejak baru dipasang pemilik merasa lag bertambah.
 
-Tahap 1, versi 20261228.1 (lokal, tunggu persetujuan pemilik sebelum push ke main):
+Tahap 1, versi 20261228.1 (sudah tayang, main a273c23):
 - sw.js meminta halaman baru saat navigasi online dan menyimpan satu salinan offline. rs-save tetap di localStorage.
   Saat online lagi atau kembali ke tab, menu awal bisa memuat ulang. Jika sudah bermain, pilih "Update & restart" di menu.
   Saat rilis berikutnya, naikkan angka di meta rs-version di index.html. Perangkat dengan sw.js lama bisa perlu dibuka ulang sekali.
@@ -48,13 +48,32 @@ Hasil Chromium, versi lokal dibanding a9cc1bf: deploy.js tanpa berkas hilang ata
 5.652 langkah di ketiga rekaman, old vs old dan old vs new sama-sama first difference at step None, selisih 0 m.
 r45.js lulus (hutan dua arah dan sungai pelan tanpa tersangkut). speed.js lulus untuk 15 kondisi × 2 putaran.
 Simulasi pembaruan di server lokal dengan cache 600 detik lulus, termasuk pembukaan offline dan rs-save.
-GitHub Pages dan HP pemilik belum diuji untuk versi ini.
+Halaman utama, index.html dan sw.js di GitHub Pages cocok dengan salinan lokal setelah push.
+
+Speed test di HP pemilik, 20261228.1, 1100×442 tetap, Rusty, Sharp, POM 0, tanpa muatan, dua putaran:
+
+| Kondisi | FPS normal | FPS tanpa jejak dalam | Selisih waktu per gambar | Jarak normal per putaran | Cetakan total normal |
+|---|---:|---:|---:|---:|---:|
+| Diam di lumpur | 29,7 | 32,3 | 2,7 ms | 0 m | 0 |
+| Melaju | 31,7 | 36,6 | 4,2 ms | 13,3 m | 168 |
+| Mulai gas di lumpur | 28,9 | 32,8 | 4,1 ms | 7,1 m | 124 |
+
+- Tanpa jejak dalam, semua baris mencatat nol cetakan tajam. Saat mulai gas, sendatan >50 ms turun dari 12 ke 8,
+  tetapi 1% low tetap 15 fps. Selisih waktu dihitung dari FPS rata-rata dan mencakup seluruh paket efek.
+- Diam di lumpur tanpa tanah 54,6 fps, tanpa rumput 29,9, tanpa pohon 30,9, tanah cara lama 29,0.
+  Menyembunyikan tanah juga menghilangkan petak jejak. Jangan menjumlahkan kedua selisih.
+- Fisika saat diam dari 10,00 ke 4,78 ms/langkah, 22,52 ke 9,66 ms/gambar. Sendatan >50 ms dari 37 ke 4.
+  Di enam kondisi normal fisika 4,76–5,64 ms/langkah, Prep 0,57–0,86 dan Draw 5,91–10,59 ms/gambar.
+- Sungai 24,2 fps (18 dari 131 gambar >50 ms), tanpa air 26,9 (7 dari 146). Desa 30,9, ngarai 29,7.
+  Tes tanpa tanah hanya di lumpur. Penyebab sisa beban di sungai belum dipisahkan.
 
 Uji tambahan setelah bagian 6: jalankan node speed.js dari tools/test dengan web/_t2.html yang sama.
 Jam disimulasikan dan gambar dimatikan untuk memeriksa rute, cetakan, pembatalan, muatan, salinan hasil dan simpanan.
 Jangan pakai angka kecepatannya untuk menilai HP.
 
-Selanjutnya: ukur beban jejak baru, fisika dan persiapan gambar di HP pemilik. Tunggu hasil sebelum mengoptimalkan.
+Optimasi tanah sedang diuji lokal. Lihat bagian terakhir IDEAS.md untuk eksperimen dan cara melanjutkan.
+Sebelum push kode game, tunjukkan gambar dan hasil pengukuran lalu tunggu persetujuan pemilik.
+Push dokumentasi selama investigasi sudah diizinkan.
 Jangan turunkan resolusi demi fps. Target pemilik di atas PS3. Papan petunjuk perlu ditinjau desain, posisi dan tabrakannya
 karena sering menghalangi jalur. Belum disentuh di tahap ini. Pohon, rumput, rumah dan batu masih sederhana. Kompresi tekstur belum dikerjakan.
 

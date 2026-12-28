@@ -66,3 +66,29 @@ Masing-masing punya desa, watak, penanda yang terlihat dari jauh, dan memberi se
 - Kalau fps di HP turun, tidak dipasang sampai diakali.
 - Gambar sebelum dan sesudah disandingkan. Kalau tidak jelas lebih bagus, tidak dipasang.
 - Satu perubahan besar per rilis, supaya penyebabnya ketahuan kalau ada masalah, dan gampang dikembalikan.
+
+## Catatan optimasi tanah, 28 Desember 2026
+
+Versi acuan a273c23 (20261228.1). Hasil HP lengkap ada di HANDOFF bagian 3. Fisika sudah diukur.
+Pemilik ingin beban tanah turun sampai 10× bila memungkinkan dengan tampilan tetap sama. Itu sasaran, belum hasil.
+Resolusi, tekstur, pola ban, kedalaman alur, lumpur, fisika dan cara menyetir harus tetap. Minta persetujuan sebelum kode game masuk main.
+Pemilik mengizinkan push dokumentasi selama investigasi supaya agen lain bisa melanjutkan.
+
+Eksperimen lokal 20261228.2, belum tayang:
+1. Di shader tanah, lewati warna dan normal kering saat md tepat 1 dan lumut saat road tepat 1.
+   Jangan ubah rumus campuran atau mengganti TEX. Awasi tepi transisi di GPU Android.
+2. Catat batas semua segi empat bekas ban pada peta ownRT, lebihkan 15 cm untuk filter dan sampel tetangga.
+   Di luar batas itu lewati pembacaan ownT di shader tanah dan petak detail. Pulihkan batas setelah Speed test.
+   Saat mencetak jejak, batasi area tulis dengan scissor dan gambar salinan hanya saat melintasi tepi peta.
+3. Di cull(), lewati petak tanah 40 m yang seluruhnya tertutup punggung bukit. Periksa seluruh lebar proyeksi petak
+   pada garis grid yang sama untuk dua tingkat detail. Simpan status detail secara terpisah dari visible.
+   Ada sembilan titik di sambungan grid dengan beda tinggi >1,8 m. Jika tingkat detail bersebelahan berbeda di sana,
+   atau kamera dekat tanah atau sedang mengambil pantulan, kembali ke cara biasa. Coba hilangkan sisi penutup sambungan
+   hanya jika keempat tetangga punya tingkat detail sama.
+4. Bandingkan dengan a273c23 pada kamera, waktu, posisi jeep dan resolusi yang sama. Periksa tujuh gambar 1100×442
+   (lumpur, jejak dekat, sungai, desa, ngarai, dinding batu, jalur bergerak). Bandingkan setiap piksel, lalu periksa dengan mata.
+   Percobaan awal di lumpur mengurangi panggilan gambar tanah 82 ke 37 dan di sungai 172 ke 91. Ini belum angka FPS HP.
+   Hasil waktu server awal terganggu tes lain, perlu uji bergantian tanpa beban lain.
+5. Jalankan HANDOFF bagian 6 dan node speed.js. Saat membandingkan fisika, jalankan dua exact.js lama saat
+   tools/web/index.html masih sama dengan versi lama. Jika index.html lebih baru, pengecekan versi bisa memuat ulang
+   halaman _o2 dan menghilangkan window.T. Periksa file keluaran benar-benar baru.
