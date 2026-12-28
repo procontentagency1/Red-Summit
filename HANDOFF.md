@@ -15,6 +15,10 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 - `IDEAS.md`: rencana bertahap yang sudah disetujui.
 
 ## 3. Kondisi sekarang
+Prioritas berikutnya adalah menaikkan FPS sungai dekat desa awal tanpa menurunkan kualitas gambar.
+Pemilik merasa 20261228.2 lebih lancar secara umum, tetapi sungai masih berat. Ukur ulang di HP dulu.
+Setelah performa membaik, lanjutkan interaksi ban, percikan dan tampilan air. Lihat [rencana sungai](IDEAS.md#sungai-dekat-desa-awal).
+
 Sudah jalan: tiga jeep, misi antar, bengkel, derek, rawa, desa, hutan, sungai, puncak; tampilan sungai HD (hanya di satu tempat, dekat desa awal);
 cipratan air dan lumpur; penghitung fps dan "Speed test" di menu ☰.
 

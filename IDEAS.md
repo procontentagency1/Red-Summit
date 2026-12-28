@@ -134,3 +134,63 @@ Langkah selanjutnya, ulang Speed test di HP yang sama
 pada 1100×442, Rusty, Sharp, POM 0, tanpa muatan. Bandingkan FPS, 1% low, sendatan dan Prep terhadap bagian 3.
 Periksa sambungan tanah saat kamera bergerak di bukit dan jejak saat melintasi batas peta. Jika hasil memburuk,
 uji tiga perubahan terpisah. Jika sungai tetap paling lambat, pisahkan biaya tanah di sungai sebelum mengubah air.
+
+## Sungai dekat desa awal
+
+**Prioritas pertama adalah menaikkan FPS dan mengurangi sendatan di HP dengan gambar sekarang tetap utuh.**
+Setelah terbukti lebih lancar, tingkatkan interaksi air dan tampilan sungai satu per satu. Pemilik merasa versi
+20261228.2 jauh lebih lancar secara umum, tetapi FPS masih turun di sungai. Air dan percikan terasa kurang nyata
+dibanding lumpur. Belum ada angka HP untuk versi ini. Bagian ini masih rencana.
+
+### Apa yang sudah diketahui
+
+Pada 20261228.1 saat jeep diam, sungai 24,2 FPS dan 18 dari 131 gambar terlambat lebih dari 50 ms.
+Tanpa permukaan air 26,9 FPS dan 7 dari 146 gambar terlambat. Di kedua tes, 1% low tetap 17,1 FPS.
+Di index.html, "Without water" menyembunyikan objek permukaan air. Tanah di bawahnya tetap digambar.
+Tes diam juga belum mengukur percikan saat menerobos air. Penyebab utama belum diketahui.
+
+### Urutan mencari penyebab dan memperbaiki performa
+
+1. Catat hasil 20261228.2 di HP dengan pengaturan yang sama seperti bagian 3 HANDOFF. Bandingkan saat
+   mendekati sungai, diam di tepi, menyeberang pelan, menyeberang cepat dan keluar ke darat. Ulangi rute
+   otomatis dengan kamera tetap, lalu coba arah lain. Balik urutan tes kedua agar panas HP tidak berat sebelah.
+2. **Dugaan tanah dan air digambar bertumpuk.** Uji empat kondisi di lokasi yang sama, yaitu normal,
+   tanah saja, air saja dan keduanya disembunyikan. Pertahankan objek lain. Bandingkan waktu per gambar.
+   Jangan menjumlahkan penghematan tiap tes. Jika tanah mahal, cari hitungan tekstur dasar sungai yang
+   hasilnya tertutup sepenuhnya. Pertahankan dasar yang terlihat melalui air dangkal.
+3. **Dugaan efek air HD atau pemandangan sekitar mahal.** Pisahkan uji arus, pembacaan tekstur pantulan,
+   bebatuan dan vegetasi. Ubah satu hal setiap kali, khusus mode tes. Bedakan biaya membuat peta pantulan
+   saat persiapan dari biaya membacanya saat bermain. Jika pantulan mahal, coba pakai ulang hasil hitungan.
+4. **Dugaan percikan saling menutupi saat bergerak.** Bandingkan penyeberangan identik dengan dan tanpa
+   percikan. Jika terbukti berat, batasi gambar transparan ke bagian yang berisi percikan dan gunakan ulang
+   objek tetesan. Jangan kurangi jumlah percikan yang terlihat atau mengubah efek lumpur.
+5. Pilih penyebab terbesar yang terukur. Uji satu perubahan per commit. Catat FPS, 1% low, sendatan
+   di atas 50 dan 100 ms, fisika per langkah, persiapan dan waktu panggilan gambar di CPU. Saat FPS turun,
+   bisa ada lebih banyak langkah fisika per gambar. Periksa biaya per langkah sebelum menarik kesimpulan.
+
+Lanjut ke visual setelah tes HP berulang menunjukkan FPS sungai naik di luar variasi antarputaran, 1% low
+dan sendatan tidak memburuk, serta rute lain tetap lancar. Pertahankan resolusi, detail, fisika dan rasa menyetir.
+Jalankan HANDOFF bagian 6. Bandingkan gambar dan rekaman pada posisi yang sama, terutama dasar sungai,
+tepi air, pantulan dan ban bergerak. Tunjukkan hasil dan tunggu izin sebelum push kode game.
+
+### Interaksi air setelah performa membaik
+
+- Saat masuk, mulai riak tepat di titik sentuh tiap ban. Pelan cukup riak kecil. Saat melaju cepat, dorong
+  lembaran air ke samping, pecah menjadi tetes besar yang jatuh melengkung dan kabut halus yang cepat hilang.
+  Sesuaikan dengan kedalaman, arah roda dan kecepatan relatif terhadap arus. Hindari semburan saat diam.
+- Saat menyeberang, buat gelombang V di belakang jeep, melebar dan memudar mengikuti arus. Tetes yang jatuh
+  kembali memicu riak kecil. Coba simulasikan hanya daerah sekitar jeep dengan peta riak lokal.
+- Saat keluar, hentikan semburan dari roda yang sudah di darat. Sisakan kilau basah pada ban dan bodi bawah
+  sesuai tinggi air, lalu tetesan yang makin jarang. Jaga pola lumpur dan jejak ban tetap terbaca.
+
+### Tampilan air setelah performa membaik
+
+- Buat dasar terlihat jelas di bagian dangkal. Tambah warna dan kurangi kejernihan secara bertahap sesuai
+  kedalaman. Hindari garis tegas di pertemuan air dan tanah.
+- Arahkan riak mengikuti aliran. Coba peta arah arus yang dihitung sekali, lalu gerakkan dua pola riak
+  dengan skala berbeda agar pengulangan sulit terlihat. Gunakan riak yang sama untuk membelokkan pantulan.
+- Tempatkan busa tipis di sisi batu yang dihantam arus dan pusaran kecil di belakangnya. Biarkan busa
+  hanyut dan menghilang. Pertahankan bagian tenang agar perbedaan kekuatan arus terasa.
+
+Bandingkan tiap tambahan dengan versi sungai yang sudah dipercepat. Periksa video gerak normal dan lambat
+serta waktu gambar di HP. Jika tambahan menghabiskan kenaikan performa, cari cara lebih ringan sebelum rilis.
