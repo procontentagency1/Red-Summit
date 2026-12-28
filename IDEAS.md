@@ -280,3 +280,31 @@ untuk tampilan dari kamera bermain di HP, dengan resolusi dan fisika tetap. Gamb
 Uji pertama setelah ada ruang performa adalah rekaman satu lintasan dari tanah kering sampai keluar air,
 pelan lalu cepat, dari belakang dan samping. Cek apakah garis air mengikuti bodi dan busa lepas dari jeep.
 Catat FPS, 1% low dan sendatan di HP untuk tiap perubahan. Pertahankan detail lumpur yang disukai pemilik.
+
+### Kandidat lokal 20261228.4 dan contoh warna air
+
+Game publik masih 20261228.3. Pemilik setuju urutan performa, air, lalu evaluasi sebelum atmosfer.
+Untuk sekarang hanya penghematan geometri yang masuk index.html lokal. Tunggu persetujuan sebelum push game.
+
+- Di sheet(), setiap sudut punya kedalaman permukaan air terhadap tanah. Shader mengabaikan bagian dengan
+  vD <= 0. Saat membuat indeks sekali, lewati segitiga jika ketiga sudutnya lebih dari 1 cm di sisi kering.
+  Jangan ganti tes ini dengan tinggi pusat segitiga. Pertahankan segitiga tepi, urutan gambar dan seluruh posisi.
+  Jika kelak ada ombak yang mengubah kedalaman di vertex shader atau muka air naik, periksa ulang batasnya.
+- Diperiksa dengan menyusun ulang daftar asli dalam halaman uji lalu mencocokkan urutannya. Semua segitiga
+  yang dilewati di tujuh permukaan memenuhi batas. Jumlah segitiga air 14.160 → 8.618 (turun 39,1%).
+  Di FOREST 664 jumlah segitiga seluruh adegan 503.055 → 497.513 (turun 1,1%). Tidak ada pengukuran
+  peningkatan FPS Android. Bagian kering sebelumnya juga dibuang saat menggambar piksel.
+- Chromium 1100×442, POM 0, dari kamera dan waktu sama. Ganti hanya indeks di halaman uji. Jumlah piksel
+  berubah di FOREST 655, 664, 667 dan 64 masing-masing 1, 4, 15 dan 1. Maksimum 2/255 per kanal.
+  Pada 667 pengadukan air disetel sama secara manual untuk perbandingan. Ini bukan rekaman gerak.
+- Eksperimen lain memindahkan urutan gambar petak detail setelah objek padat dan sebelum tanah utama.
+  Ada selisih sampai 4/255 pada lumpur. Manfaat waktu belum terukur, jangan sertakan di kandidat ini.
+- Contoh warna di halaman uji terpisah menggunakan shader khusus penyeberangan. Kurangi kemiringan riak
+  arus dari 0,27 ke 0,18, pantulan lebih netral, kilau lebih lebar dan air dalam lebih keruh kecokelatan.
+  Tidak ada perubahan percikan atau simulasi gelombang. Perhatikan apakah pantulan terlalu terang di tengah
+  dan apakah batu di bawah air tetap terbaca. Jangan gabungkan sebelum ada pengukuran performa dan ulasan.
+- Lampiran percakapan Red-Summit-air.html memuat pembanding. Red-Summit-20261228.4.patch hanya berisi
+  optimasi dan nomor versi, hasil git hash-object index.html 7d74c56d8e11c496906c2593ec70ae0c3332c5fa.
+  Red-Summit-konsep-air.patch hanya untuk mereproduksi contoh warna di salinan uji setelah optimasi.
+- Fokus optimasi berikutnya tetap waktu gambar tanah. Ukur petak jejak dan detail dasar sungai terpisah
+  sebelum menganggap pengurangan geometri air ini cukup untuk mencapai 30 FPS.

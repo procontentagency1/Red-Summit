@@ -15,6 +15,15 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 - `IDEAS.md`: rencana bertahap yang sudah disetujui.
 
 ## 3. Kondisi sekarang
+Kandidat lokal 20261228.4 belum tayang. Versi publik masih 20261228.3. Lihat akhir IDEAS.md.
+- Di luar rawa, bagian air yang seluruhnya kering dilewati saat membuat permukaan. Tujuh permukaan air
+  berkurang 5.542 segitiga, sekitar 1,1% seluruh adegan di FOREST 664. Belum ada hasil FPS HP untuk perubahan ini.
+- Empat gambar uji 1100×442 dibandingkan dengan indeks asli. 21 piksel berubah, paling jauh 2/255 per kanal.
+  Contoh warna air terpisah di lampiran percakapan, tidak dimasukkan ke kandidat.
+- Chromium lulus deploy.js, speed.js dan r45.js (tombol, hutan dua arah, sungai pelan). exact.js dan cmp.py
+  terhadap 20261228.3, lama vs lama dan lama vs baru identik selama 5.652 langkah, selisih posisi 0 m.
+  Tunggu persetujuan pemilik untuk push kode. Uji di HP sebelum menyimpulkan manfaat performa.
+
 Prioritas berikutnya adalah menaikkan FPS sungai dekat desa awal tanpa menurunkan kualitas gambar.
 Hasil Android 20261228.3 sudah masuk. Prioritaskan tanah dan petak jejak, lalu sisa beban pemandangan sungai.
 Jangan kurangi efek air, batu atau percikan berdasarkan tes ini. Lihat [diagnosis HP](IDEAS.md#diagnosis-hp-202612283).
