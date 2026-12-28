@@ -102,3 +102,39 @@ Eksperimen lokal 20261228.2, belum tayang:
   Uji lintasan menyerong yang melintasi kedua tepi peta 32 m. Bandingkan isi ownRT dengan semua salinan aktif, tanpa scissor.
 - Bandingkan waktu gambar tanah lama/baru bergantian di satu sesi Chromium. Pisahkan pemanasan dan jangan jalankan tes lain
   bersamaan. Angka server hanya untuk perbandingan. Pakai Speed test HP untuk keputusan akhir.
+
+### Hasil akhir di server untuk calon versi 20261228.2
+
+Tiga perubahan lokal di index.html mengikuti butir 1–3 di atas. Semua penutup sambungan dipertahankan.
+Versi game publik masih 20261228.1 selama menunggu persetujuan pemilik. Target 10× belum tercapai.
+
+| Tempat | Panggilan gambar tanah | Segitiga tanah | Waktu median lama → baru (ms) | Penghematan waktu |
+|---|---:|---:|---:|---:|
+| Lumpur | 82 → 37 | 85.772 → 51.212 | 1.934,2 → 1.475,6 | 23,7% |
+| Sungai | 172 → 91 | 154.892 → 92.684 | 2.495,0 → 2.094,1 | 16,1% |
+| Ngarai | 41 → 22 | 50.700 → 36.108 | 1.400,9 → 1.089,5 | 22,2% |
+
+Chromium dengan SwiftShader di server, tanpa tes lain. Kamera dan kondisi sama, selang-seling cara lama dan baru
+dengan urutan dibalik, pemanasan sekali lalu enam sampel per cara. Ukur gambar tanah dan petak detail saja sampai
+readPixels selesai. Waktu di lumpur cukup bervariasi. Biaya memilih petak di CPU dan bagian lain game belum termasuk.
+Jangan pakai angka ini untuk memprediksi FPS HP.
+
+- Bandingkan PNG langsung dari kanvas 1100×442 dengan waktu, kamera dan gerak yang sama. Piksel berbeda di lumpur 0,
+  jejak dekat 11, sungai 7, desa 7, ngarai 9, tebing 18, jalan 4. Total 56 dari 3.403.400. Maksimum 3/255 per kanal
+  di desa. Di tempat lain paling jauh 1/255. Tidak terlihat penurunan detail pada tujuh contoh ini.
+- Uji 180 kelompok cetakan termasuk 19 lintasan satu tepi dan 6 lintasan dua tepi. Bandingkan 12 salinan ownRT
+  terhadap cara lama yang menggambar semua salinan dua sisi tanpa scissor. Selisih 0 dari 50.331.648 byte.
+  Jumlah panggilan gambar cetakan tajam yang dihitung turun dari 1.440 ke 217. Luas total area tulis tinggal 12,44%.
+- Hasil tes bagian 6 dan speed.js ada di HANDOFF bagian 3. Jangan mengulang percobaan menghapus penutup petak.
+
+Untuk sesi berikutnya, periksa versi dan git status dulu. Bila index.html masih sama dengan a273c23,
+lampiran percakapan Red-Summit-20261228.2.patch memuat ketiga perubahan. Dari akar repo jalankan
+`git apply --check Red-Summit-20261228.2.patch` lalu `git apply Red-Summit-20261228.2.patch` jika cocok.
+Setelah itu `git hash-object index.html` harus menghasilkan `46838d53678307efb687c681a96c6128ff9cdafd`.
+Jika sudah cocok sejak awal, jangan pasang dua kali. Red-Summit-perbandingan.html berisi 14 PNG dan pembanding 2×.
+Kedua lampiran ada di ruang kerja percakapan, tidak ikut push dokumentasi.
+
+Tunggu izin pemilik untuk push kode. Sesudah rilis, periksa versi di Pages dan ulang Speed test di HP yang sama
+pada 1100×442, Rusty, Sharp, POM 0, tanpa muatan. Bandingkan FPS, 1% low, sendatan dan Prep terhadap bagian 3.
+Periksa sambungan tanah saat kamera bergerak di bukit dan jejak saat melintasi batas peta. Jika hasil memburuk,
+uji tiga perubahan terpisah. Jika sungai tetap paling lambat, pisahkan biaya tanah di sungai sebelum mengubah air.

@@ -71,7 +71,14 @@ Uji tambahan setelah bagian 6: jalankan node speed.js dari tools/test dengan web
 Jam disimulasikan dan gambar dimatikan untuk memeriksa rute, cetakan, pembatalan, muatan, salinan hasil dan simpanan.
 Jangan pakai angka kecepatannya untuk menilai HP.
 
-Optimasi tanah sedang diuji lokal. Lihat bagian terakhir IDEAS.md untuk eksperimen dan cara melanjutkan.
+Optimasi lokal 20261228.2 selesai diuji di Chromium, belum tayang. Acuan game di main tetap 20261228.1.
+Tanah yang tertutup bukit, lapisan yang tak terlihat dan salinan jejak berlebih bisa dilewati. Resolusi tetap.
+- Waktu menggambar tanah saja berkurang 16–24% di tiga lokasi di server. FPS Android versi baru belum diukur.
+- Tujuh pasang gambar 1100×442 dibandingkan. 56 dari 3.403.400 piksel berubah, maksimum 3/255 per kanal.
+  Tidak terlihat detail hilang. Semua penutup sambungan tanah tetap ada. Peta jejak lulus uji lintas tepi.
+- Bagian 6 dan speed.js lulus. deploy.js tanpa berkas hilang atau error. r45.js lulus dua arah dan sungai pelan.
+  exact.js + cmp.py melawan a273c23, 5.652 langkah, old vs old serta old vs new first difference at step None, 0 m.
+- Lihat akhir IDEAS.md untuk cara melanjutkan dari patch lokal, metode uji dan angka per lokasi.
 Sebelum push kode game, tunjukkan gambar dan hasil pengukuran lalu tunggu persetujuan pemilik.
 Push dokumentasi selama investigasi sudah diizinkan.
 Jangan turunkan resolusi demi fps. Target pemilik di atas PS3. Papan petunjuk perlu ditinjau desain, posisi dan tabrakannya
