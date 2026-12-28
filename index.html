@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Red Summit</title>
+<meta name="rs-version" content="20261228.1">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1c0f09">
 <meta name="mobile-web-app-capable" content="yes">
@@ -170,14 +171,14 @@ body:not(.play) :is(#winch,#totravel,#restart,#demo){visibility:hidden}
   addEventListener('DOMContentLoaded',()=>{ show(); $i('install').onclick=async()=>{
     if(ask){ const a=ask; ask=null; a.prompt(); return; }
     const p=$i('ihow'); p.hidden=!p.hidden; p.textContent=ios?'In Safari: Share button, then “Add to Home Screen”.':'Open your browser menu ⋮, then “Add to Home screen” and choose Install.'; }; });
-  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 })();
 </script>
 <div id="load"><h1>RED <b>SUMMIT</b></h1><div id="bar"><i></i></div><div id="what">Getting ready…</div></div>
 <div id="menu">
   <h1>RED <b>SUMMIT</b></h1><p>Haul cargo through a red canyon, a river forest and a misty swamp. Roam anywhere, build your garage. <b class="purse">● <span id="mcoins">0</span></b></p>
   <button id="play">START ▶</button>
-  <div id="opts"><button id="garage">Garage</button><button id="howb">How to play</button><button id="qual"></button><button id="snd2"></button><button id="mode2"></button><button id="fps2">Show FPS: off</button><button id="restart2" hidden>Restart at village</button><button id="install" hidden>⤓ Install app</button></div>
+  <div id="opts"><button id="updateGame" hidden>Update &amp; restart</button><button id="garage">Garage</button><button id="howb">How to play</button><button id="qual"></button><button id="snd2"></button><button id="mode2"></button><button id="fps2">Show FPS: off</button><button id="restart2" hidden>Restart at village</button><button id="install" hidden>⤓ Install app</button></div>
   <p id="ihow" hidden></p>
   <div id="how">Drag the left knob to steer. ▲ gas, ▼ brake or reverse. Drag the screen to look around, pinch to move the camera. Yellow lines on the map are shortcuts. Flipped? Press ⟲ (twice to go back to the road). Stuck in mud or below a ledge? Tap Winch near a yellow post. Fell off a road? Yellow arrows on the ground show a way back. You start in River Village. The summit is ahead: follow the green trail and take any road up the mountain. Drive through the wooden gate near Canyon Camp to reach the swamp. In the Village, at Canyon Camp and at the Summit you can take a load: rough driving shakes it off, and you can stop next to a fallen piece to pick it up.</div>
 </div>
@@ -3623,6 +3624,30 @@ for(const k in tex) R.initTexture(tex[k]);
 R.compile(scene,cam);
 setQuality(quality);
 setStage('menu');
+const version=document.querySelector('meta[name="rs-version"]').content;
+if(!window.claude && window.top===window && /^https?:$/.test(location.protocol)){
+  let checking=false;
+  async function checkVersion(){
+    if(checking||document.hidden||testing||!navigator.onLine) return;
+    checking=true;
+    try{
+      const url=new URL('index.html',location.href);
+      url.searchParams.set('rs',Date.now());
+      const response=await fetch(url,{cache:'no-store'});
+      if(!response.ok) return;
+      const found=/<meta name="rs-version" content="([0-9.]+)">/.exec(await response.text());
+      if(!found||found[1].localeCompare(version,'en',{numeric:true})<=0) return;
+      const update=()=>location.replace(url.href);
+      if(!started&&stage==='menu'&&!document.hidden) update();
+      else { $('updateGame').hidden=false; $('updateGame').onclick=update; }
+    }catch(e){ /* keep playing offline */ }
+    finally{ checking=false; }
+  }
+  addEventListener('online',checkVersion);
+  document.addEventListener('visibilitychange',checkVersion);
+  addEventListener('pageshow',e=>{ if(e.persisted) checkVersion(); });
+  if(!navigator.serviceWorker?.controller) checkVersion();
+}
 last=since=performance.now(); frames=0; slow_=0; good=0;
 R.setAnimationLoop(frame);
 window.sim={game:{CROSS,MILL,travel,winchPress,winch,anchors:()=>anchorsHere(),swamp:()=>SW,zone:()=>zone,truck:()=>truck,GATE,menu:mainMenu,stageOf:()=>stage,save:()=>save,job:()=>job,offers:()=>offers,loadUp,wear,openShop,closeShop,keep,wallet,SAFE,PLACES,ride:()=>ride,acc:()=>[acc3.x,acc3.y,acc3.z,smoothA.x,smoothA.y,smoothA.z,grav.x,grav.z]},peek:(l,t,z_)=>{look=l; tilt=t||0; zoom=z_||1; idle=-1e4;},waterSpots:()=>{ const lake=[]; for(let a=0;a<LEN;a+=4){ const [x,z]=onTrack(a); lake.push([Math.hypot(x-LAKE.x,z-LAKE.z),a]); } lake.sort((p,q)=>p[0]-q[0]);
