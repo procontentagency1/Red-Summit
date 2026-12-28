@@ -1551,7 +1551,7 @@ const waterFS=`#include <common>
       float t=uTime*.45, h0=fract(t), h1=fract(t+.5), w0=1.-abs(2.*h0-1.);
       vec3 f0=texture2D(nT,p*.27-v*(h0-.5)*.9).xyz, f1=texture2D(nT,p*.27-v*(h1-.5)*.9+.43).xyz, fl=mix(f1,f0,w0);
       ripple=fl.z;
-      slope=mix(slope,(a.xy-.5)*.1+(fl.xy-.5)*.27,fk);
+      slope=mix(slope,(a.xy-.5)*.1+(fl.xy-.5)*.18,fk);
     }
     vec2 off=p-carP.xz; float r=length(off)+.001, churn=0.;
     if(stir>.01){ // rings at the hull, two arms of a wake and foam behind
@@ -1570,7 +1570,7 @@ const waterFS=`#include <common>
     if(fk>0.){ // a sharper mirror taken right here: the mill, the trees, the sky
       vec3 o2=vW-vec3(uFord.x,vW.y+1.3,uFord.y); float b2=dot(o2,R), c2=dot(o2,o2)-46.*46.;
       vec3 sharp=min(textureCube(fordE,o2+R*(sqrt(max(b2*b2-c2,0.))-b2),churn*3.).rgb,vec3(1.6)); float l=dot(sharp,vec3(.3,.55,.15));
-      refl=mix(refl,max(mix(vec3(l),sharp,1.7),0.)*vec3(.93,.88,.76)*mix(.3,.64,smoothstep(.02,.45,R.y)),fk); }
+      refl=mix(refl,max(mix(vec3(l),sharp,1.7),0.)*vec3(.95,.95,.96)*mix(.38,.77,smoothstep(.02,.45,R.y)),fk); }
     if(r<12.){ // the jeep in the water: a few boxes standing where it stands
       vec3 lo=vec3(dot(off,carH), vW.y-carP.y, dot(off,vec2(-carH.y,carH.x))), ld=vec3(dot(R.xz,carH), R.y, dot(R.xz,vec2(-carH.y,carH.x)));
       float tyres=max(slab(lo,ld,vec3(.9,-.1,-1.33),vec3(2.1,1.1,1.33)),slab(lo,ld,vec3(-2.1,-.1,-1.33),vec3(-.9,1.1,1.33)));
@@ -1584,6 +1584,8 @@ const waterFS=`#include <common>
     float cover=smoothstep(0.,.11,vD)*max(.2+.72*deep, max(silt,churn)*.7);
     cover*=1.-.12*fk*(1.-max(silt,churn)); body=mix(body,body*vec3(.78,.86,.62),fk*.75); F*=1.-.2*fk; // clearer here: one sees the stones
     body+=vec3(.09,.075,.045)*pow(1.-min(1.,abs(a.z-b.z)*2.4),6.)*(1.-deep)*(1.-churn); // faint light dancing on a shallow bed
+    body=mix(body,vec3(.118,.096,.072)*(.78+.36*deep),fk*(.34+.38*deep)*(1.-churn*.45));
+    cover+=fk*(1.-cover)*smoothstep(.05,.65,vD)*.27;
     float alpha=cover+(1.-cover)*F;
     vec3 col=(body*cover*(1.-F)+refl*F)/max(alpha,.001);
     float glint=pow(max(dot(n,normalize(${S3}-V)),0.),380.)*smoothstep(0.,.08,vD);
@@ -1593,7 +1595,7 @@ const waterFS=`#include <common>
     col=mix(col,vec3(.62,.5,.4),foam); alpha=max(alpha,foam);
     if(fk>0.){ float white=rockFoam*smoothstep(.52,.82,ripple*.35+froth*.55+b.z*.2)*fk*smoothstep(0.,.05,vD)*.75;
       col=mix(col,vec3(.86,.85,.8),white); alpha=max(alpha,white*.95);
-      float sun=pow(max(dot(n,normalize(${S3}-V)),0.),160.)*fk*smoothstep(0.,.1,vD); col+=vec3(1.5,1.2,.8)*sun*.16; alpha=max(alpha,min(1.,sun*.16)); }
+      float sun=pow(max(dot(n,normalize(${S3}-V)),0.),95.)*fk*smoothstep(0.,.1,vD); col+=vec3(1.5,1.2,.8)*sun*.24; alpha=max(alpha,min(1.,sun*.16)); }
     gl_FragColor=vec4(col,alpha*vRim);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
