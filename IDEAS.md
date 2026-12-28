@@ -11,10 +11,12 @@ Belum dikerjakan kecuali disebut lain. Urutan dari atas ke bawah.
 ## Posisi sekarang
 - Cara baru menggambar tanah terukur di HP Android: 19-21 fps jadi 28-30 fps (di jalur lumpur hutan).
 - Perbaikan fisika sudah dipasang, fisika tetap sama persis, tapi fps-nya belum terukur di HP.
+- Jejak ban tajam (pola kembang, alur dalam, jeep ambles di lumpur) sudah dipasang; bebannya belum terukur di HP.
 
 ## Tahap
 0. SELESAI: alat tes dan skrip pembuat aset ada di `tools/` (lihat tools/README.md).
 1. FPS: ukur perbaikan fisika di HP. Paksa game ambil versi terbaru (sekarang bisa telat 10 menit). Speed test lebih teliti: nomor versi, diulang bergantian, waktu hitung dipisah, sendatan dihitung, pindah otomatis ke sungai/desa/ngarai, tombol salin.
+   - Ukur beban jejak ban di HP (baris "Without deep tracks"). Kalau berat, hemat dulu (petak lebih kecil atau lebih kasar), jangan langsung dimatikan.
    - Ukur di HP berapa lama fisika dan persiapan gambar makan waktu di prosesor. Kalau besar, pindahkan fisika ke inti lain (Web Worker); kalau kecil, lewati.
 2. Pecah kode jadi file kecil per urusan. Tampilan dan perilaku harus sama persis, dibuktikan dengan uji.
 3. Satu sudut contoh mutu tinggi (pohon, rumput, rumah, batu, jalan, air), dinilai dengan mata dan Speed test. Dipakai sebagai patokan.
@@ -34,6 +36,11 @@ Seperti PS3: prosesor mengurangi kerja chip grafis, bukan menggantikannya.
 - Mewarnai titik gambar tetap tugas chip grafis. Ringankan dengan shader sederhana dan cahaya yang dihitung sebelumnya di komputer.
 - HP berbagi panas antara prosesor dan chip grafis: ukur di HP setiap kali, batalkan kalau tidak lebih baik.
 - Fisika yang dipindah ke inti lain harus tetap terasa sama, dibuktikan dengan uji.
+
+## Jejak ban, lanjutan (setelah bebannya terukur)
+- Rawa ikut dapat jejak baru (sekalian saat rawa disambung, tahap 5).
+- Periksa dan rapikan jejak di tanah kering, sungai, dan jembatan.
+- Haluskan dinding alur yang masih bergaris kalau dilihat dekat.
 
 ## Wilayah
 Masing-masing punya desa, watak, penanda yang terlihat dari jauh, dan memberi sesuatu yang dibutuhkan wilayah lain. Misi menyebar, bukan semua ke satu puncak.
