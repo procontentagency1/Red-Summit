@@ -92,3 +92,13 @@ Eksperimen lokal 20261228.2, belum tayang:
 5. Jalankan HANDOFF bagian 6 dan node speed.js. Saat membandingkan fisika, jalankan dua exact.js lama saat
    tools/web/index.html masih sama dengan versi lama. Jika index.html lebih baru, pengecekan versi bisa memuat ulang
    halaman _o2 dan menghilangkan window.T. Periksa file keluaran benar-benar baru.
+
+### Hasil sementara setelah pemeriksaan piksel
+- BATALKAN penghilangan sisi penutup petak, termasuk bila empat tetangga memakai detail sama. Terlihat garis di perbandingan
+  piksel gambar lumpur. Ada 220 piksel berubah lebih dari 2 tingkat warna dan selisih maksimum 22/255. Pertahankan seluruh sisi.
+- Pertahankan pengaman sambungan lereng. Cek selisih tinggi antara titik tengah tepi detail tinggi dan interpolasi dua ujung
+  detail rendah. Jika >1,75 m dan dua tetangga berbeda detail, nonaktifkan penyaringan oleh bukit untuk frame tersebut.
+- Gunakan satu kali gambar per sisi ban (forceSinglePass pada bahan cap dengan MaxEquation dan tanpa uji kedalaman).
+  Uji lintasan menyerong yang melintasi kedua tepi peta 32 m. Bandingkan isi ownRT dengan semua salinan aktif, tanpa scissor.
+- Bandingkan waktu gambar tanah lama/baru bergantian di satu sesi Chromium. Pisahkan pemanasan dan jangan jalankan tes lain
+  bersamaan. Angka server hanya untuk perbandingan. Pakai Speed test HP untuk keputusan akhir.
