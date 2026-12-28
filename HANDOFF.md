@@ -1,6 +1,6 @@
 # Handoff Red Summit
 
-Terakhir diperbarui: 27 Desember 2026.
+Terakhir diperbarui: 28 Desember 2026.
 
 ## 1. Apa ini
 Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai puncak. Dimainkan di HP Android (layar mendatar) dan komputer.
@@ -20,22 +20,43 @@ cipratan air dan lumpur; penghitung fps dan "Speed test" di menu ☰.
 
 Jejak ban (dipasang 27 Desember): di sekitar jeep ada peta jejak tajam (`ownT`, 32×32 m, pola kembang ban), alur sedalam ±20 cm,
 jeep tampak ambles ±10 cm di lumpur (hanya tampilan). Alur dalam tidak lagi dimatikan di HP lambat, dan digambar lebih dulu.
-Bebannya di HP BELUM diukur: Speed test punya baris "Without deep tracks". Kalau bedanya besar, bicarakan dengan pemilik.
-Rawa belum dapat jejak baru ini.
+Pemilik sangat suka efek ini. Pertahankan kualitas jejak, lumpur dan ketajaman gambar. Rawa belum dapat jejak baru.
 
-Performa (Speed test di HP pemilik, di jalur lumpur hutan):
-- Cara lama menggambar tanah 19-21 fps, cara baru 28-30 fps. Angka biasa naik-turun 3-4.
-- Setengah resolusi 38-41 fps. Mematikan pohon, rumput, atau air hampir tidak berpengaruh.
-- Perbaikan fisika (di server: 4,8 ms jadi 2,2 ms per langkah) BELUM terukur di HP. Screenshot terakhir masih versi lama.
-  Versi baru ditandai adanya baris "Physics, old way" di Speed test.
+Pengukuran terdahulu di jalur lumpur hutan: cara lama menggambar tanah 19–21 fps dan cara baru 28–30 fps.
+Di server perbaikan fisika pernah terukur dari 4,8 ke 2,2 ms per langkah.
 
-Masalah yang masih ada:
-- Pemilik masih merasa lag.
-- HP bisa menampilkan versi lama sampai 10 menit: GitHub Pages menyuruh simpan 10 menit, dan `sw.js` tidak memaksa ambil baru.
-- Bentuk pohon, rumput, rumah, dan batu terlihat sederhana (dibuat lewat kode).
-- Kompresi tekstur belum dikerjakan.
+Hasil HP pemilik, 27 Desember, jeep diam, SEBELUM commit 8f40782:
+- Fisika lama 21 fps, baru 34 fps. Tanpa tanah 47 fps, setengah resolusi 55 fps.
+- Pohon, rumput dan air hampir tidak berpengaruh di tes itu. Tanah paling berat di antara yang diuji.
+- Setelah jejak baru dipasang pemilik merasa lag bertambah. Penyebabnya belum terukur.
 
-Langkah berikutnya: tahap 1 di `IDEAS.md` (ukur fps di HP, versi baru langsung masuk, Speed test lebih teliti). Tunggu pemilik bilang mulai.
+Tahap 1, versi 20261228.1 (lokal, tunggu persetujuan pemilik sebelum push ke main):
+- sw.js meminta halaman baru saat navigasi online dan menyimpan satu salinan offline. rs-save tetap di localStorage.
+  Saat online lagi atau kembali ke tab, menu awal bisa memuat ulang. Jika sudah bermain, pilih "Update & restart" di menu.
+  Saat rilis berikutnya, naikkan angka di meta rs-version di index.html. Perangkat dengan sw.js lama bisa perlu dibuka ulang sekali.
+- Di HP mendatar, buka ☰ → Speed test, biarkan sekitar 2 menit di latar depan tanpa mengubah ukuran layar, lalu "Copy results".
+  Tes mengunci resolusi yang sedang dipakai. Ada pemanasan, lalu 2 putaran dengan urutan dibalik. Rute di salinan dunia
+  fisika dan peta jejak sementara. Timer misi dan permainan berhenti sampai ditutup. Cancel untuk kembali lebih awal.
+- Bandingkan "As it is" dengan "Without deep tracks" saat diam, melaju, dan mulai gas di lumpur. Pembanding mematikan
+  petak detail, efek ambles, pencetakan dan pembacaan jejak tajam hanya saat tes. Jejak dasar tetap bekerja.
+  "Prints" menghitung cetakan tajam, bukan putaran roda. Cek juga jarak tempuh, variasi dua putaran dan resolusi.
+- Physics = ms per langkah dan per gambar, Prep = persiapan gambar di luar langkah fisika, Draw = waktu panggilan render
+  di prosesor (waktu GPU belum diukur). Hitches menghitung frame >50 dan >100 ms. 1% low dari rata-rata waktu 1% frame terlambat.
+  Perpindahan lokasi, pemanasan dan pembuatan salinan dunia tidak masuk angka ini.
+
+Hasil Chromium, versi lokal dibanding a9cc1bf: deploy.js tanpa berkas hilang atau error. exact.js dan cmp.py:
+5.652 langkah di ketiga rekaman, old vs old dan old vs new sama-sama first difference at step None, selisih 0 m.
+r45.js lulus (hutan dua arah dan sungai pelan tanpa tersangkut). speed.js lulus untuk 15 kondisi × 2 putaran.
+Simulasi pembaruan di server lokal dengan cache 600 detik lulus, termasuk pembukaan offline dan rs-save.
+GitHub Pages dan HP pemilik belum diuji untuk versi ini.
+
+Uji tambahan setelah bagian 6: jalankan node speed.js dari tools/test dengan web/_t2.html yang sama.
+Jam disimulasikan dan gambar dimatikan untuk memeriksa rute, cetakan, pembatalan, muatan, salinan hasil dan simpanan.
+Jangan pakai angka kecepatannya untuk menilai HP.
+
+Selanjutnya: ukur beban jejak baru, fisika dan persiapan gambar di HP pemilik. Tunggu hasil sebelum mengoptimalkan.
+Jangan turunkan resolusi demi fps. Target pemilik di atas PS3. Papan petunjuk perlu ditinjau desain, posisi dan tabrakannya
+karena sering menghalangi jalur. Belum disentuh di tahap ini. Pohon, rumput, rumah dan batu masih sederhana. Kompresi tekstur belum dikerjakan.
 
 ## 4. Peta kode `index.html`
 Cari komentar judul bagian `/* ---------- ... */`. Urutannya:
