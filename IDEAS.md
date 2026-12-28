@@ -254,3 +254,29 @@ Waktu per gambar sekitar 1000/FPS, mencakup seluruh game. Tidak ada gambar >100 
   Uji lokal dulu dengan kamera dan gerak yang sama. Pisahkan tanah dasar, petak jejak dan detail khusus
   penyeberangan tanpa mengubah collider. Periksa juga vegetasi dan objek desa dari arah sungai.
   Bandingkan gambar, fisika, FPS, 1% low dan sendatan sebelum memilih perubahan untuk rilis.
+
+### Tiga referensi visual PS4 dari pemilik
+
+Usulan setelah optimasi sungai. Tiga gambar diam menunjukkan bentuk dan pencahayaan. Gerakan, teknik asli
+dan biaya di Android belum bisa diketahui dari gambar. Skala 1–10 di bawah adalah perkiraan kesulitan
+untuk tampilan dari kamera bermain di HP, dengan resolusi dan fisika tetap. Gambar pribadi tidak masuk repo.
+
+1. Rawa dan alur ban (8/10). Punggung lumpur di samping alur menangkap cahaya, sementara cekungannya gelap
+   dan terisi air. Rawa saat ini membaca trackRT_ untuk warna dan tidak memakai jejak tajam ownT.
+   Coba bentuk tonjolan tak beraturan hanya dekat roda memakai riwayat lintasan. Pertahankan jejak lama
+   saat kamera berbalik. Uji saat dua alur bersilangan dan saat jeep mundur. Hindari perubahan tabrakan.
+2. Jalan yang tenggelam (5/10 untuk cahaya dan warna, 7/10 untuk sambungan alur). Mulai dari sini di satu
+   penyeberangan. Pertahankan garis alur melewati tepian. Biarkan dasar memudar mengikuti kedalaman dan
+   kekeruhan. Cocokkan kilau tepian dengan arah cahaya pada riak. Pakai ulang peta pantulan dan data kedalaman.
+   Periksa dari arah matahari dan arah sebaliknya. Batu, rumput dan ranting jadi penanda kedalaman di tepi.
+3. Kendaraan di air dalam (8/10). Bagian gelap di depan bisa berupa lumpur yang sudah menonjol.
+   Jangan menyimpulkan semua tonjolan adalah gelombang. Bedakan alur tanah yang tetap di tempat, air yang
+   terdorong bodi, dan busa yang tertinggal. Red Summit sudah punya dua lembar air depan dan dua belakang
+   di wash, serta riak dan busa di waterFS. Saat ini daya wash bersama terutama mengikuti kecepatan ketika
+   ada roda basah. Coba respons tiap sisi sesuai tinggi air dekat roda dan arah gerak. Di tepi miring,
+   sisi kering harus tetap tenang. Saat berhenti, biarkan busa memudar di belakang. Coba peta riak lokal
+   hanya jika bentuk yang ada belum cukup. Gunakan kedalaman yang ada, jangan ubah rute atau fisika.
+
+Uji pertama setelah ada ruang performa adalah rekaman satu lintasan dari tanah kering sampai keluar air,
+pelan lalu cepat, dari belakang dan samping. Cek apakah garis air mengikuti bodi dan busa lepas dari jeep.
+Catat FPS, 1% low dan sendatan di HP untuk tiap perubahan. Pertahankan detail lumpur yang disukai pemilik.

@@ -19,6 +19,7 @@ Prioritas berikutnya adalah menaikkan FPS sungai dekat desa awal tanpa menurunka
 Hasil Android 20261228.3 sudah masuk. Prioritaskan tanah dan petak jejak, lalu sisa beban pemandangan sungai.
 Jangan kurangi efek air, batu atau percikan berdasarkan tes ini. Lihat [diagnosis HP](IDEAS.md#diagnosis-hp-202612283).
 Setelah performa membaik, lanjutkan interaksi ban, percikan dan tampilan air. Lihat [rencana sungai](IDEAS.md#sungai-dekat-desa-awal).
+Usulan visual untuk tahap itu ada di [tiga referensi PS4](IDEAS.md#tiga-referensi-visual-ps4-dari-pemilik). Belum diterapkan.
 
 Versi 20261228.3 khusus diagnosis sungai sudah tayang (72c52b6). Halaman utama dan index.html di GitHub Pages cocok dengan berkas yang diuji.
 Tahap 1 utama sudah selesai. Tidak ada perubahan kualitas grafis atau mekanik untuk bermain biasa.
