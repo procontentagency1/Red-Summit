@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Red Summit</title>
-<meta name="rs-version" content="20261228.1">
+<meta name="rs-version" content="20261228.2">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1c0f09">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1098,15 +1098,17 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
       if(deepen>0.&&V.y<0.) p+=V.xz/max(-V.y,.35)*deepen*.2*(TEX(hT,p*.23,gx*.23,gy*.23,-.95).r-.62);
       float nearK=smoothstep(40.,14.,dist);
       if(nearK>0.) hh=mix(.5,TEX(hT,p*.23,gx*.23,gy*.23,-.95).r,nearK);
-      vec3 red=TEX(redT,p*.17,gx*.17,gy*.17,-.95).rgb, loose=TEX(dryT,p*.23,gx*.23,gy*.23,-.95).rgb;
       float patchy=vBroad.y;
-      alb=mix(red*vec3(1.08,1.12,1.14), loose*vec3(1.2,.93,.8), .25+m.g*.55);
-      alb*=clamp(.72+wide*2.7,.84,1.18);
       md=clamp((m.r*1.4-hh*.62-.04)*2.8,0.,1.)*step(.02,m.r); // mud fills the hollows first, the stones keep their heads out
       damp=max(m.g*smoothstep(.075,.15,patchy)*.7,m.b);
-      alb*=mix(vec3(1.),vec3(.62,.55,.55),damp*.8);
-      alb*=mix(1.,mix(.8,1.2,smoothstep(.1,.85,hh)),nearK);                        // dark between the stones, pale on top
-      alb*=mix(vec3(1.),vec3(.8,.68,.6),smoothstep(.04,.65,m.r)*(1.-md)*.7);        // smeared all over, round every puddle
+      if(md<1.){
+        vec3 red=TEX(redT,p*.17,gx*.17,gy*.17,-.95).rgb, loose=TEX(dryT,p*.23,gx*.23,gy*.23,-.95).rgb;
+        alb=mix(red*vec3(1.08,1.12,1.14), loose*vec3(1.2,.93,.8), .25+m.g*.55);
+        alb*=clamp(.72+wide*2.7,.84,1.18);
+        alb*=mix(vec3(1.),vec3(.62,.55,.55),damp*.8);
+        alb*=mix(1.,mix(.8,1.2,smoothstep(.1,.85,hh)),nearK);                        // dark between the stones, pale on top
+        alb*=mix(vec3(1.),vec3(.8,.68,.6),smoothstep(.04,.65,m.r)*(1.-md)*.7);        // smeared all over, round every puddle
+      }
       if(md>0.) alb=mix(alb,TEX(mudT,p*.19,gx*.19,gy*.19,-.95).rgb*vec3(1.08,.72,.5),md);
       tr=tk.r; float tx=0., tz=0.;
       if(close){
@@ -1114,7 +1116,7 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
           vec2 tk2=texture2D(trackT,st-uSmear*vec2(${(1/WIDE).toFixed(6)},.0022)).rg; tr=(tk.r+tk2.r)*.5;
           tx=texture2D(trackT,st+vec2(${(.22/WIDE).toFixed(6)},0.)).r-tk.r; tz=texture2D(trackT,st+vec2(0.,.0005)).r-tk.r;
           alb*=1.+(tk.g+tk2.g)*.22; }
-        vec3 n1=TEX(nDry,p*.23,gx*.23,gy*.23,-.95).xyz*2.-1.;
+        vec3 n1=vec3(0.); if(md<1.) n1=TEX(nDry,p*.23,gx*.23,gy*.23,-.95).xyz*2.-1.;
         nt=md>0. ? mix(n1*1.5,(TEX(nMud,p*.19,gx*.19,gy*.19,-.95).xyz*2.-1.)*1.7,md) : n1*1.5;
         float grain=1.-smoothstep(9.,24.,dist); // small stones, only underfoot
         if(grain>0.) fine=(TEX(nDry,p*.93,gx*.93,gy*.93,-.95).xyz*2.-1.)*grain;
@@ -1129,10 +1131,13 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
       } // grit: every small stone has a lit and a dark side
       if(fo>0.){
         float lum=dot(alb,vec3(.3,.55,.15)), tone=vBroad.y, road=max(smoothstep(.2,.75,m.g+(tone-.15)*.9),md);
-        vec3 turf=TEX(turfT,p*.37,gx*.37,gy*.37,-.95).rgb*(.72+2.4*vBroad.x);
-        vec3 moss=turf*mix(vec3(.6,.84,.46),vec3(1.28,1.08,.62),smoothstep(.06,.3,tone))*clamp(.8+lum*1.4,.8,1.3); // green in the hollows of the noise, sere on its backs
+        vec3 moss=vec3(0.);
+        if(road<1.){
+          vec3 turf=TEX(turfT,p*.37,gx*.37,gy*.37,-.95).rgb*(.72+2.4*vBroad.x);
+          moss=turf*mix(vec3(.6,.84,.46),vec3(1.28,1.08,.62),smoothstep(.06,.3,tone))*clamp(.8+lum*1.4,.8,1.3); // green in the hollows of the noise, sere on its backs
+          moss=mix(moss,vec3(lum)*vec3(1.05,.86,.6),smoothstep(.14,.23,vBroad.x)*.45); // bare brown patches
+        }
         vec3 loam=mix(alb,vec3(lum)*vec3(1.12,.88,.62),.7);
-        moss=mix(moss,vec3(lum)*vec3(1.05,.86,.6),smoothstep(.14,.23,vBroad.x)*.45); // bare brown patches
         alb=mix(alb,mix(moss,loam,road),fo);
       }
       if(fk>0.){ // the showpiece: what the baked maps say about this very spot
