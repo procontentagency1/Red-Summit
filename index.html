@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Red Summit</title>
-<meta name="rs-version" content="20261228.5">
+<meta name="rs-version" content="20261228.6">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1c0f09">
 <meta name="mobile-web-app-capable" content="yes">
@@ -106,7 +106,7 @@ body.shop #shop{display:flex}
 #shop .wide{width:100%}#shop .buy{background:linear-gradient(180deg,#f29a35,#c9651a)!important;font-weight:800}#shop .off{opacity:.55}
 /* the driving screen: small, at the edges, the middle left to the road */
 #fps,#alt{display:none}
-body.showfps #fps{display:block;left:calc(112px + env(safe-area-inset-left));top:calc(34px + env(safe-area-inset-top));font-size:11px;font-weight:700;background:rgba(20,16,12,.4);border-radius:8px;padding:2px 7px;text-shadow:none}
+body.showfps #fps{display:block;white-space:nowrap;left:calc(112px + env(safe-area-inset-left));top:calc(34px + env(safe-area-inset-top));font-size:11px;font-weight:700;background:rgba(20,16,12,.4);border-radius:8px;padding:2px 7px;text-shadow:none}
 #spdb{right:calc(270px + env(safe-area-inset-right));width:104px;z-index:4;top:calc(248px + env(safe-area-inset-top))}
 body:not(.more) #spdb,body:not(.play) #spdb{visibility:hidden}
 #spd{box-sizing:border-box;max-width:94vw;max-height:93vh;border:1px solid #ffffff42;background:rgba(28,18,12,.96);color:white;border-radius:14px;padding:12px 16px;font:600 14px system-ui}
@@ -3942,7 +3942,7 @@ function frame(now,sample){
   frames++;
   if(!testing&&now-since>1000){
     const fps=Math.round(frames*1000/(now-since)); frames=0; since=now;
-    $('fps').textContent=fps+' fps · '+R.domElement.width+'×'+R.domElement.height;
+    $('fps').textContent=fps+' fps · '+R.domElement.width+'×'+R.domElement.height+' · v'+version;
     if(!window.sim.lock){
       if(rest>0) rest--;
       if(fps<45&&groundMat.uniforms.uPOM.value&&++slow_>=2){ groundMat.uniforms.uPOM.value=0; slow_=0; }

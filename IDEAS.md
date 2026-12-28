@@ -349,14 +349,36 @@ termasuk petak halus di sekitar mobil. Pembanding percakapan Red-Summit-tanah-5.
 
 ## Evaluasi air setelah rilis tanah
 
-Pemilik menilai riak masih terlalu kasar dan merasakan penurunan FPS saat masuk air. Belum ada
-hasil HP yang memastikan versinya. Tampilan air .5 sama dengan .4. Belum ada perubahan setelah laporan ini.
+Hasil HP memastikan versi 20261228.5. Rusty, Sharp, POM 0, tanpa kargo, Ford HD aktif, 1100×494 tetap.
+Dua putaran dengan urutan terbalik. Resolusi tes sebelumnya 1100×442 pada .3. Tes baru menggambar
+11,8% lebih banyak piksel dan cakupan kamera bisa berbeda. Perbandingan lintas versi tidak mengisolasi
+optimasi tanah .5 atau perubahan air .4. Gunakan perbandingan dalam tes yang sama.
 
-1. Buka game saat online, pilih Update & restart jika muncul, lalu Speed test → Copy results.
-   Cek versi di baris pertama dan status Ford HD. Tidak perlu menghapus data situs atau rs-save.
-2. Bandingkan River dengan dan tanpa tanah, air, serta keduanya. Tes tanpa tanah menyembunyikan
-   seluruh medan, jadi belum membuktikan bahwa dasar sungai saja penyebabnya. Untuk Crossing,
-   cek juga sendatan, jarak dan jumlah percikan. Tes tanpa gambar percikan masih membuat partikelnya.
-3. Setelah pengukuran, uji riak arus lebih lebar dan lembut serta kilau yang lebih tenang.
-   Bandingkan dari kamera yang sama saat diam dan bergerak, termasuk video pendek untuk melihat kedipan.
-   Pertahankan detail lumpur, jejak ban, resolusi dan fisika. Uji gelombang akibat kendaraan secara terpisah.
+| Skenario | FPS | 1% low | Sendatan >50 / >100 ms |
+| --- | ---: | ---: | ---: |
+| Lumpur diam | 30,2 | 20 | 1 / 0 |
+| Berkendara | 31,2 | 15 | 4 / 0 |
+| Mulai di lumpur | 29,0 | 15 | 10 / 0 |
+| Sungai diam | 23,0 | 15 | 22 / 0 |
+| Tanpa air | 25,6 | 15 | 18 / 0 |
+| Tanpa tanah | 39,8 | 20 | 1 / 0 |
+| Tanpa keduanya | 45,7 | 22,5 | 0 / 0 |
+| Air sederhana | 23,7 | 15 | 19 / 0 |
+| Tanpa batu penyeberangan | 22,8 | 10,9 | 21 / 0 |
+| Menyeberang | 21,8 | 12 | 29 / 0 |
+| Menyeberang tanpa gambar percikan | 22,1 | 10 | 27 / 1 |
+| Desa | 29,7 | 20 | 1 / 0 |
+| Ngarai | 30,4 | 20 | 0 / 0 |
+
+- Sungai diam 23,0 FPS di kedua putaran. Waktu rata-rata per gambar sekitar 43,5 ms, tanpa tanah
+  25,1 ms dan tanpa air 39,1 ms. Selisih ini menggambarkan dampak pada keseluruhan gambar.
+  Tanah yang disembunyikan mencakup seluruh medan. Belum diketahui berapa bagian dari dasar sungai saja.
+- Menyeberang 21,8 FPS di kedua putaran, 29 dari 120 gambar melampaui 50 ms. Fisika 5,42 ms per langkah,
+  14,18 ms per gambar, persiapan 1,26 ms dan panggilan render 9,79 ms di CPU. Angka terakhir belum
+  mencakup seluruh waktu GPU. Tanpa gambar percikan 22,9 dan 21,3 FPS, masih membuat 4.110 partikel
+  dibanding 4.138 saat normal. Data belum mendukung pemotongan percikan, batu atau kualitas air.
+- Berikutnya ukur penyeberangan tanpa tanah dan tanpa air secara terpisah pada rute dan resolusi yang sama.
+  Pisahkan beban petak halus di dekat ban dan shader tanah sekitar sungai. Pertahankan fisika dan kualitas.
+- Pemilik masih melihat riak kasar. Setelah diagnosis, uji riak arus lebih lebar dan lembut serta kilau
+  lebih tenang. Bandingkan dari kamera yang sama saat diam dan bergerak, termasuk video untuk menilai
+  kedipan. Uji gelombang kendaraan terpisah. Tampilan air .6 tetap seperti .5.

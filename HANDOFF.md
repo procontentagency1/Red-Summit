@@ -15,9 +15,14 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 - `IDEAS.md`: rencana bertahap yang sudah disetujui.
 
 ## 3. Kondisi sekarang
-Pemilik masih melihat riak air yang terlalu kasar dan merasakan FPS turun saat masuk air.
-Versi yang berjalan di HP belum diketahui. Cek baris pertama hasil Speed test sebelum menilai rilis .5.
-Utamakan diagnosis performa, lalu uji riak lebih halus. [Langkah berikutnya](IDEAS.md#evaluasi-air-setelah-rilis-tanah).
+Versi 20261228.6 menampilkan versi aktif di baris FPS setelah resolusi. Buka ☰ lalu aktifkan Show FPS.
+Nomor memakai sumber yang sama dengan Speed test. Tidak ada perubahan gambar dunia, fisika atau simpanan.
+Chromium menguji tombol FPS, deploy.js, r45.js serta exact.js dan cmp.py terhadap .5 (5.652 langkah identik).
+Tampilan di Android belum diverifikasi.
+
+Tes HP .5 terkonfirmasi pada 1100×494. Sungai 23,0 FPS, menyeberang 21,8 FPS dan 29 sendatan
+di atas 50 ms. Tes .3 memakai 1100×442. Jangan menyimpulkan regresi dari dua resolusi berbeda.
+Ukur tanah dan air terpisah saat menyeberang, lalu tangani riak kasar. [Hasil dan rencana](IDEAS.md#evaluasi-air-setelah-rilis-tanah).
 
 Versi 20261228.5 sudah tayang (5f3c0cc). Halaman utama dan index.html cocok persis dengan berkas uji.
 - Kamera utama melewati petak tanah di luar layar atau tertutup bukit. Satu bagian yang mungkin terlihat
@@ -26,7 +31,6 @@ Versi 20261228.5 sudah tayang (5f3c0cc). Halaman utama dan index.html cocok pers
   60 piksel berbeda dengan selisih paling besar 2/255 per kanal. Lihat akhir IDEAS.md untuk metode dan batasnya.
 - deploy.js, speed.js dan r45.js lulus, termasuk hutan dua arah dan sungai pelan. exact.js dan cmp.py
   terhadap ee83059 identik untuk lama vs lama dan lama vs baru, 5.652 langkah dan selisih posisi 0 m.
-- Tunggu Speed test HP 20261228.5. Acuan HP terakhir 20261228.3 mendahului perubahan air dan tanah.
 
 Versi 20261228.4 sudah tayang (33c9151 dan 6420454). Halaman utama dan index.html cocok dengan berkas lokal. Lihat akhir IDEAS.md.
 - Di luar rawa, bagian air yang seluruhnya kering dilewati saat membuat permukaan. Tujuh permukaan air
@@ -38,7 +42,7 @@ Versi 20261228.4 sudah tayang (33c9151 dan 6420454). Halaman utama dan index.htm
   Tes lengkap dilakukan sebelum integrasi warna. Shader akhir cocok dengan contoh. Uji gabungan di HP masih diperlukan.
 
 Prioritas berikutnya adalah menaikkan FPS sungai dekat desa awal tanpa menurunkan kualitas gambar.
-Hasil Android 20261228.3 sudah masuk. Prioritaskan tanah dan petak jejak, lalu sisa beban pemandangan sungai.
+Hasil Android 20261228.5 sudah masuk. Prioritaskan tanah dan petak jejak, lalu sisa beban pemandangan sungai.
 Jangan kurangi efek air, batu atau percikan berdasarkan tes ini. Lihat [diagnosis HP](IDEAS.md#diagnosis-hp-202612283).
 Setelah performa membaik, lanjutkan interaksi ban, percikan dan tampilan air. Lihat [rencana sungai](IDEAS.md#sungai-dekat-desa-awal).
 Usulan visual untuk tahap itu ada di [tiga referensi PS4](IDEAS.md#tiga-referensi-visual-ps4-dari-pemilik). Baru sebagian tampilan air diterapkan.
@@ -177,6 +181,8 @@ Membuktikan fisika tidak berubah (dari folder `tools`, setelah `setup.sh`):
     python3 -I test/mk.py && python3 -I -c "${nb/NAMA/_t2}"                      # versi baru
     git show HEAD:index.html > web/index.html                                     # versi lama (sebelum perubahanmu)
     python3 -I test/mk.py && python3 -I -c "${nb/NAMA/_o2}"
+    cp ../index.html web/index.html                                            # pulihkan berkas baru
+    sed -i 's/if(!navigator.serviceWorker?.controller) checkVersion();//' web/_o2.html  # cegah versi lama memuat ulang saat tes
     cd test && PAGE=_o2 OUT=ex_o1.txt node exact.js && PAGE=_o2 OUT=ex_o2.txt node exact.js && PAGE=_t2 OUT=ex_t1.txt node exact.js && python3 -I cmp.py
 
 Hasil yang benar: `old vs old` dan `old vs new` sama-sama `first difference at step None`. Perintah ini perlu bash.
