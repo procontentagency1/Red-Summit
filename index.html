@@ -977,7 +977,7 @@ const trackScene=new THREE.Scene();
     uniforms:{uC:{value:XC},uH:{value:XH}},
     vertexShader:'uniform float uC,uH;attribute float across,amt;varying float a,k;void main(){a=across;k=amt;gl_Position=vec4((position.x-uC)/uH,position.y/220.,0.,1.);}',
     fragmentShader:'varying float a,k;void main(){float e=smoothstep(1.,.35,abs(a));float tread=.8+.2*step(.5,fract(gl_FragCoord.x*.23+gl_FragCoord.y*.17));float lip=smoothstep(.55,.8,abs(a))*smoothstep(1.,.8,abs(a));gl_FragColor=vec4(e*k*tread,lip*k,0.,1.);}'}));
-  m.frustumCulled=false; trackScene.add(m); }
+  m.material.forceSinglePass=true; m.frustumCulled=false; trackScene.add(m); }
 
 /* the jeep's own fresh tracks: a small sharp picture of the ground round it (3 cm a dot), wrapping round as it travels.
    red: how deep the groove, green: the earth pushed up beside it, blue: the print of the lugs */
@@ -996,20 +996,26 @@ for(const ox of [0,-1]) for(const oz of [0,-1]){ // drawn four times over: a pri
         float lug=smoothstep(0.,.14,t)*smoothstep(.62,.46,t)*smoothstep(.05,.11,a);
         float lip=smoothstep(.56,.76,a)*smoothstep(1.,.8,a)*v.z*(.8+.2*sin(v.y*11.+v.x*3.));
         gl_FragColor=vec4(groove,lip,groove*lug*smoothstep(.56,.4,a),1.); }`}));
-  m.frustumCulled=false; ownScene.add(m); }
+  m.material.forceSinglePass=true; m.frustumCulled=false; ownScene.add(m); }
 let ownAt=null; // the middle of the picture, in whole dots
 function ownStrip(x,y,w,h){ ownRT.scissor.set(x,y,w,h); ownRT.scissorTest=true; R.setRenderTarget(ownRT); R.clear(); }
 function ownMove(x,z){ // follow the jeep, rubbing out only the band of ground newly come into the picture
   const at=[Math.round(x*OPX/16)*16,Math.round(z*OPX/16)*16];
   if(ownAt&&at[0]===ownAt[0]&&at[1]===ownAt[1]) return;
   const was=new THREE.Color(), alpha=R.getClearAlpha(); R.getClearColor(was); R.setClearColor(0,0);
-  if(!ownAt||Math.abs(at[0]-ownAt[0])>=OWN/2||Math.abs(at[1]-ownAt[1])>=OWN/2){ ownRT.scissorTest=false; R.setRenderTarget(ownRT); R.clear(); }
+  if(!ownAt||Math.abs(at[0]-ownAt[0])>=OWN/2||Math.abs(at[1]-ownAt[1])>=OWN/2){ ink.set(1e4,1e4,-1e4,-1e4); ownRT.scissorTest=false; R.setRenderTarget(ownRT); R.clear(); }
   else for(let k=0;k<2;k++){ const d=at[k]-ownAt[k]; if(!d) continue;
     const from=(((d>0?ownAt[k]+OWN/2:at[k]-OWN/2)%OWN)+OWN)%OWN, len=Math.abs(d);
     for(const [a,l] of [[from,Math.min(len,OWN-from)],[0,len-(OWN-from)]]) if(l>0) k?ownStrip(0,a,OWN,l):ownStrip(a,0,l,OWN); }
   ownRT.scissorTest=false; R.setRenderTarget(null); R.setClearColor(was,alpha);
   ownAt=at; groundOwn.set(at[0]/OPX,at[1]/OPX,14);
+  const pad=OSPAN/2+.15;
+  ink.x=Math.max(ink.x,groundOwn.x-pad); ink.y=Math.max(ink.y,groundOwn.y-pad);
+  ink.z=Math.min(ink.z,groundOwn.x+pad); ink.w=Math.min(ink.w,groundOwn.y+pad);
 }
+// World-space bounds of the printed quads. Include linear filtering and the largest
+// offset used by either shader. A stale bound only causes extra lookups.
+const ink=new THREE.Vector4(1e4,1e4,-1e4,-1e4);
 const groundOwn=new THREE.Vector3(1e4,1e4,14); // middle and reach, as the ground reads it
 
 { // the course is already cut up by those who drove it before
@@ -1047,7 +1053,7 @@ const fordU={value:new THREE.Vector4(FORD.x,FORD.z,FORD.half,1)};
 const fordMap=(img,srgb)=>{ const t=new THREE.Texture(img); t.flipY=false; t.anisotropy=2; if(srgb) t.colorSpace=THREE.SRGBColorSpace; t.needsUpdate=true; return t; };
 const carU={uCar:{value:new THREE.Vector4(0,0,1,0)},uCarK:{value:0},uW1:{value:new THREE.Vector4(1e4,1e4,1e4,1e4)},uW2:{value:new THREE.Vector4(1e4,1e4,1e4,1e4)}};
 const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog),carU,
-  {hT:{value:tex.h},turfT:{value:tex.turf},uPOM:{value:1},ownT:{value:ownRT.texture},uOwn:{value:groundOwn},uPatch:{value:new THREE.Vector3(1e4,1e4,9)},redT:{value:tex.red},dryT:{value:tex.dry},mudT:{value:tex.mud},rockT:{value:tex.rock},nDry:{value:tex.nDry},nMud:{value:tex.nMud},nRock:{value:tex.nRock},uSmear:smear,uTime:clock,maskT:{value:maskTex},lightT:{value:shadowRT.texture},trackT:{value:trackRT.texture},skyT:{value:sky},uFord:fordU,uLevel:{value:FORD.level},fordAB:{value:fordMap(IMG.ford_ab)},fordC:{value:fordMap(IMG.ford_c,true)}}),
+  {hT:{value:tex.h},turfT:{value:tex.turf},uPOM:{value:1},ownT:{value:ownRT.texture},uOwn:{value:groundOwn},uInk:{value:ink},uPatch:{value:new THREE.Vector3(1e4,1e4,9)},redT:{value:tex.red},dryT:{value:tex.dry},mudT:{value:tex.mud},rockT:{value:tex.rock},nDry:{value:tex.nDry},nMud:{value:tex.nMud},nRock:{value:tex.nRock},uSmear:smear,uTime:clock,maskT:{value:maskTex},lightT:{value:shadowRT.texture},trackT:{value:trackRT.texture},skyT:{value:sky},uFord:fordU,uLevel:{value:FORD.level},fordAB:{value:fordMap(IMG.ford_ab)},fordC:{value:fordMap(IMG.ford_c,true)}}),
   vertexShader:`#include <common>
   #include <fog_pars_vertex>
   attribute float ao; varying float vAo; uniform vec3 uPatch; uniform sampler2D dryT; uniform float uTime;
@@ -1065,7 +1071,7 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
   #endif
   #include <common>
   #include <fog_pars_fragment>
-  uniform float uPOM; uniform sampler2D ownT; uniform vec3 uOwn; uniform sampler2D turfT,hT,redT,dryT,mudT,rockT,nDry,nMud,nRock,maskT,lightT,trackT,skyT,fordAB,fordC;
+  uniform vec4 uInk; uniform float uPOM; uniform sampler2D ownT; uniform vec3 uOwn; uniform sampler2D turfT,hT,redT,dryT,mudT,rockT,nDry,nMud,nRock,maskT,lightT,trackT,skyT,fordAB,fordC;
   uniform vec4 uFord; uniform float uLevel;
   uniform vec2 uSmear; uniform float uTime,uCarK; uniform vec4 uCar,uW1,uW2;
   varying vec3 vW,vN,vBroad; varying vec2 st; varying float vAo;
@@ -1123,7 +1129,7 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
       }
       alb*=(1.-tr*.48)*(1.+(fine.x-fine.y)*.1*(1.-md));
       vec2 ownN=vec2(0.);
-      if(close&&max(abs(p.x-uOwn.x),abs(p.y-uOwn.y))<uOwn.z){ // the jeep's own fresh marks, sharp enough to show every lug
+      if(close&&max(abs(p.x-uOwn.x),abs(p.y-uOwn.y))<uOwn.z&&all(greaterThanEqual(p,uInk.xy))&&all(lessThanEqual(p,uInk.zw))){ // the jeep's own fresh marks, sharp enough to show every lug
         vec3 o0=texture2D(ownT,p/32.).rgb, o1=texture2D(ownT,(p+vec2(.06,0.))/32.).rgb-o0, o2=texture2D(ownT,(p+vec2(0.,.06))/32.).rgb-o0;
         ownN=vec2(o1.r+o1.b*.7-o1.g*.6, o2.r+o2.b*.7-o2.g*.6)*1.7; ownR=o0.r;
         alb*=mix(vec3(1.),vec3(.58,.48,.40),smoothstep(.04,.5,o0.r)); // turned up wet earth
@@ -1249,7 +1255,7 @@ const patchGround=(()=>{
   const mat_=new THREE.ShaderMaterial({fog:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,fragmentShader:groundMat.fragmentShader,
     vertexShader:`#include <common>
     #include <fog_pars_vertex>
-    uniform sampler2D fieldT,trackT,ownT,hT,maskT,dryT; uniform vec3 uPatch,uOwn; uniform float uTime;
+    uniform sampler2D fieldT,trackT,ownT,hT,maskT,dryT; uniform vec4 uInk; uniform vec3 uPatch,uOwn; uniform float uTime;
     varying float vAo; varying vec3 vW,vN,vBroad; varying vec2 st;
     void main(){
       vec2 w=uPatch.xy+position.xz, g=(w-vec2(${X0}.,-220.))/${CELL.toFixed(6)}, f=fract(g); ivec2 c=ivec2(floor(g));
@@ -1260,7 +1266,7 @@ const patchGround=(()=>{
       vec2 tk=textureLod(trackT,st,0.).rg; vec4 m=textureLod(maskT,st,0.);
       float stones=textureLod(hT,w*.23,0.).r, clods=textureLod(hT,w*.19,0.).g;
       vec2 ok=vec2(0.); // taken round each corner of the net, so that the walls of a groove come out smooth, not sawn
-      if(max(abs(w.x-uOwn.x),abs(w.y-uOwn.y))<uOwn.z) ok=.25*(textureLod(ownT,(w+vec2(.07,.03))/32.,0.).rg+textureLod(ownT,(w+vec2(-.03,.07))/32.,0.).rg+textureLod(ownT,(w+vec2(-.07,-.03))/32.,0.).rg+textureLod(ownT,(w+vec2(.03,-.07))/32.,0.).rg);
+      if(max(abs(w.x-uOwn.x),abs(w.y-uOwn.y))<uOwn.z&&all(greaterThanEqual(w,uInk.xy))&&all(lessThanEqual(w,uInk.zw))) ok=.25*(textureLod(ownT,(w+vec2(.07,.03))/32.,0.).rg+textureLod(ownT,(w+vec2(-.03,.07))/32.,0.).rg+textureLod(ownT,(w+vec2(-.07,-.03))/32.,0.).rg+textureLod(ownT,(w+vec2(.03,-.07))/32.,0.).rg);
       float y=v.x+fade*(-max(tk.r*.15,ok.r*.2)+max(tk.g*.06*(1.-tk.r),ok.g*.07*(1.-ok.r))+(clods-.45)*.12*m.r*(1.-tk.r*.6)+(stones-.5)*.045*max(m.g,.4));
       vW=vec3(w.x,y,w.y); { float cl=sin(vW.x*.043+uTime*.11+sin(vW.z*.031)*1.7)*sin(vW.z*.051-uTime*.08+sin(vW.x*.027)*1.9); vBroad=vec3(textureLod(dryT,vW.xz*.019+.37,3.5).r, textureLod(dryT,vW.xz*.047+.11,3.5).r, 1.-.45*smoothstep(.15,.6,cl)); } vAo=v.y; vN=vec3(v.z,sqrt(max(0.,1.-v.z*v.z-v.w*v.w)),v.w);
       vec4 mvPosition=viewMatrix*vec4(vW,1.); gl_Position=projectionMatrix*mvPosition;
@@ -2359,15 +2365,38 @@ function ruts(sample){
       q++;
       if(own){ const ux=dx/len, uz=dz/len, sx=-uz*.42, sz=ux*.42, soft=0.35+0.65*Math.min(1,m*1.4), a0=rolled[i]-.08, a1=rolled[i]+len+.08;
         const Q=[[was[0]-ux*.08+sx,was[1]-uz*.08+sz,1,a0],[was[0]-ux*.08-sx,was[1]-uz*.08-sz,-1,a0],[c.x+ux*.08-sx,c.z+uz*.08-sz,-1,a1],[c.x+ux*.08+sx,c.z+uz*.08+sz,1,a1]];
-        const bx=Math.floor(Math.min(...Q.map(v=>v[0]))/OSPAN), bz=Math.floor(Math.min(...Q.map(v=>v[1]))/OSPAN);
+        let x0=Infinity,z0=Infinity;
+        for(const v of Q){
+          x0=Math.min(x0,v[0]); z0=Math.min(z0,v[1]);
+          ink.z=Math.max(ink.z,v[0]+.15); ink.w=Math.max(ink.w,v[1]+.15);
+        }
+        ink.x=Math.min(ink.x,x0-.15); ink.y=Math.min(ink.y,z0-.15);
+        const bx=Math.floor(x0/OSPAN), bz=Math.floor(z0/OSPAN);
         [0,1,2,0,2,3].forEach((k,j)=>{ const v=Q[k]; opos.set([v[0]/OSPAN-bx,v[1]/OSPAN-bz,0],(oq*6+j)*3); oinf.set([v[2],v[3],soft],(oq*6+j)*3); });
         oq++; rolled[i]=(rolled[i]+len)%240; }
     }
     lastHit[i]=[c.x,c.z];
   }
   if(sample) sample.prints+=oq;
-  if(oq){ ogeo.setDrawRange(0,oq*6); ogeo.attributes.position.needsUpdate=ogeo.attributes.info.needsUpdate=true;
-    R.setRenderTarget(ownRT); R.autoClear=false; R.render(ownScene,flatCam); R.autoClear=true; R.setRenderTarget(null); }
+  if(oq){
+    // Restrict the update to the changed pixels. Only submit wrapped
+    // copies when a tyre really crosses a texture edge.
+    let x0=1,y0=1,x1=0,y1=0;
+    for(let i=0;i<oq*18;i+=3){
+      x0=Math.min(x0,opos[i]); x1=Math.max(x1,opos[i]);
+      y0=Math.min(y0,opos[i+1]); y1=Math.max(y1,opos[i+1]);
+    }
+    const wrapX=x1>=1, wrapY=y1>=1;
+    for(const m of ownScene.children){
+      const off=m.material.uniforms.off.value;
+      m.visible=(!off.x||wrapX)&&(!off.y||wrapY);
+    }
+    const left=wrapX?0:Math.max(0,Math.floor(x0*OWN)-1), bottom=wrapY?0:Math.max(0,Math.floor(y0*OWN)-1);
+    const right=wrapX?OWN:Math.min(OWN,Math.ceil(x1*OWN)+1), top=wrapY?OWN:Math.min(OWN,Math.ceil(y1*OWN)+1);
+    ownRT.scissor.set(left,bottom,right-left,top-bottom); ownRT.scissorTest=true;
+    ogeo.setDrawRange(0,oq*6); ogeo.attributes.position.needsUpdate=ogeo.attributes.info.needsUpdate=true;
+    R.setRenderTarget(ownRT); R.autoClear=false; R.render(ownScene,flatCam); R.autoClear=true; R.setRenderTarget(null); ownRT.scissorTest=false;
+  }
   if(!q) return;
   tgeo.setDrawRange(0,q*6); for(const k of ['position','across','amt']) tgeo.attributes[k].needsUpdate=true;
   const um=trackScene.children[0].material.uniforms; um.uC.value=zone==='swamp'?0:XC; um.uH.value=zone==='swamp'?220:XH;
@@ -2609,7 +2638,7 @@ const speedPanel=$('spd');
 let testing=false, stopTest=false, skipPrints=false;
 function testDrive(){
   const player={world,body,veh,zone,ownRT,trackRT,ownAt,patch:patchGround.visible,rope:rope.visible,
-    ground:groundOwn.clone(),hits:lastHit.slice(),roll:rolled.slice(),box:{...box},road:{...lastAt},
+    bounds:ink.clone(),ground:groundOwn.clone(),hits:lastHit.slice(),roll:rolled.slice(),box:{...box},road:{...lastAt},
     p:was.p.clone(),q:was.q.clone(),lean:{...lean},vel:lastVel.clone(),acc3:acc3.clone(),
     mud:dirty.mud.value,dust:dirty.dust.value,fov:cam.fov,winch:winch.on};
   const state=[acc,steer,sunk,spinExtra,frameNo,offRoad,bogNow,raysStale,camYaw,yawVel,camBack,camY,aimY,
@@ -2624,7 +2653,7 @@ function testDrive(){
     if(ownRT!==player.ownRT) ownRT.dispose();
     if(trackRT!==player.trackRT) trackRT.dispose();
     ({world,body,veh,ownRT,trackRT,ownAt}=player);
-    bindMaps(); groundOwn.copy(player.ground);
+    bindMaps(); ink.copy(player.bounds); groundOwn.copy(player.ground);
     Object.assign(lastHit,player.hits); Object.assign(rolled,player.roll);
     Object.assign(box,player.box); Object.assign(lastAt,player.road); Object.assign(lean,player.lean);
     lastVel.copy(player.vel); acc3.copy(player.acc3);
