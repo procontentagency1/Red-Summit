@@ -209,7 +209,7 @@ serta waktu gambar di HP. Jika tambahan menghabiskan kenaikan performa, cari car
 - Bila batu mahal, uji pengelompokan batu per bagian sungai agar bagian di luar kamera bisa dilewati.
   Bandingkan biaya tambahan panggilan gambar dengan penghematan segitiga. Pertahankan semua collider.
 
-### Calon 20261228.3 untuk mengukur penyebab di HP
+### Versi 20261228.3 untuk mengukur penyebab di HP
 
 - Speed test diperluas dari 15 ke 21 kondisi saat Ford HD aktif. Rincian di HANDOFF bagian 3.
   Ini alat diagnosis. Tampilan bermain biasa belum dioptimalkan lagi.
@@ -222,5 +222,4 @@ serta waktu gambar di HP. Jika tambahan menghabiskan kenaikan performa, cari car
   Utamakan selisih yang konsisten di kedua putaran. Jika hasil bercampur, ulang saat HP sudah dingin.
   Crossing mengukur biaya menggambar percikan saat melaju. Simulasi partikel dan kabut tetap aktif.
   Belum ada uji terpisah untuk setiap kecepatan, pantulan, vegetasi dan arah kamera.
-- Patch percakapan Red-Summit-20261228.3.patch berisi index.html dan tools/test/speed.js.
-  Hanya gunakan pada versi 20261228.2 yang belum mendapat perubahan tersebut. Tunggu persetujuan sebelum push kode.
+- Versi 20261228.3 sudah tayang dari commit 72c52b6. Tidak perlu memasang patch lagi. Tunggu hasil tes HP.

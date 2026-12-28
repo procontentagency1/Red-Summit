@@ -19,7 +19,7 @@ Prioritas berikutnya adalah menaikkan FPS sungai dekat desa awal tanpa menurunka
 Pemilik merasa 20261228.2 lebih lancar secara umum, tetapi sungai masih berat. Ukur ulang di HP dulu.
 Setelah performa membaik, lanjutkan interaksi ban, percikan dan tampilan air. Lihat [rencana sungai](IDEAS.md#sungai-dekat-desa-awal).
 
-Calon versi 20261228.3 khusus diagnosis sungai, belum tayang. Game publik masih 20261228.2.
+Versi 20261228.3 khusus diagnosis sungai sudah tayang (72c52b6). Halaman utama dan index.html di GitHub Pages cocok dengan berkas yang diuji.
 Tahap 1 utama sudah selesai. Tidak ada perubahan kualitas grafis atau mekanik untuk bermain biasa.
 - Saat siap diuji di Android, gunakan Rusty, Sharp, POM 0, 1100×442, tanpa muatan seperti tes sebelumnya.
   Aktifkan "Ford: new look" (bawaan), lalu ☰ → Speed test. Biarkan otomatis sekitar 2½–3 menit dan pilih Copy results.
