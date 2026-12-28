@@ -346,3 +346,17 @@ termasuk petak halus di sekitar mobil. Pembanding percakapan Red-Summit-tanah-5.
   Bandingkan River dan Crossing, termasuk 1% low dan sendatan, dengan 25,1 dan 23,7 FPS pada .3.
   Selisih mencakup perubahan air .4. Untuk mengisolasi optimasi ini perlu tes .4 dan .5 pada HP yang sama.
   Jika masih berat, ukur terpisah kerja shader dasar sungai dan petak halus di sekitar ban.
+
+## Evaluasi air setelah rilis tanah
+
+Pemilik menilai riak masih terlalu kasar dan merasakan penurunan FPS saat masuk air. Belum ada
+hasil HP yang memastikan versinya. Tampilan air .5 sama dengan .4. Belum ada perubahan setelah laporan ini.
+
+1. Buka game saat online, pilih Update & restart jika muncul, lalu Speed test → Copy results.
+   Cek versi di baris pertama dan status Ford HD. Tidak perlu menghapus data situs atau rs-save.
+2. Bandingkan River dengan dan tanpa tanah, air, serta keduanya. Tes tanpa tanah menyembunyikan
+   seluruh medan, jadi belum membuktikan bahwa dasar sungai saja penyebabnya. Untuk Crossing,
+   cek juga sendatan, jarak dan jumlah percikan. Tes tanpa gambar percikan masih membuat partikelnya.
+3. Setelah pengukuran, uji riak arus lebih lebar dan lembut serta kilau yang lebih tenang.
+   Bandingkan dari kamera yang sama saat diam dan bergerak, termasuk video pendek untuk melihat kedipan.
+   Pertahankan detail lumpur, jejak ban, resolusi dan fisika. Uji gelombang akibat kendaraan secara terpisah.

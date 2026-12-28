@@ -15,6 +15,10 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 - `IDEAS.md`: rencana bertahap yang sudah disetujui.
 
 ## 3. Kondisi sekarang
+Pemilik masih melihat riak air yang terlalu kasar dan merasakan FPS turun saat masuk air.
+Versi yang berjalan di HP belum diketahui. Cek baris pertama hasil Speed test sebelum menilai rilis .5.
+Utamakan diagnosis performa, lalu uji riak lebih halus. [Langkah berikutnya](IDEAS.md#evaluasi-air-setelah-rilis-tanah).
+
 Versi 20261228.5 sudah tayang (5f3c0cc). Halaman utama dan index.html cocok persis dengan berkas uji.
 - Kamera utama melewati petak tanah di luar layar atau tertutup bukit. Satu bagian yang mungkin terlihat
   membuat seluruh petak tetap digambar. Resolusi, detail, jejak, air dan fisika tetap seperti 20261228.4.
