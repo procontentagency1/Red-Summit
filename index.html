@@ -109,8 +109,15 @@ body.shop #shop{display:flex}
 body.showfps #fps{display:block;left:calc(112px + env(safe-area-inset-left));top:calc(34px + env(safe-area-inset-top));font-size:11px;font-weight:700;background:rgba(20,16,12,.4);border-radius:8px;padding:2px 7px;text-shadow:none}
 #spdb{right:calc(270px + env(safe-area-inset-right));width:104px;z-index:4;top:calc(248px + env(safe-area-inset-top))}
 body:not(.more) #spdb,body:not(.play) #spdb{visibility:hidden}
-#spd{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9;background:rgba(20,16,12,.92);color:#fff;border-radius:14px;padding:12px 18px;font-size:14px;line-height:1.55;white-space:pre;text-align:left}
-#spd[hidden]{display:none}
+#spd{box-sizing:border-box;max-width:94vw;max-height:93vh;border:1px solid #ffffff42;background:rgba(28,18,12,.96);color:white;border-radius:14px;padding:12px 16px;font:600 14px system-ui}
+#spd::backdrop{background:#170d0824}
+#spd[open]{display:flex;flex-direction:column;gap:10px}
+#spd:has(#spdOut[hidden]){margin:12px auto auto}
+#spd header{display:flex;gap:10px;align-items:center}
+#spdLabel{flex:1}
+#spd button{position:static;width:auto;height:38px;padding:0 14px;font:bold 14px system-ui;background:#ffffff24}
+#spd #spdCopy{background:#ffb054;color:#271709}
+#spdOut{box-sizing:border-box;width:min(540px,84vw);height:60vh;min-height:0;border:0;padding:10px;border-radius:6px;background:#150f0b;color:#ffe9cb;font:13px/1.4 monospace;resize:none;touch-action:pan-y;user-select:text;-webkit-user-select:text}
 #fpsb{right:calc(140px + env(safe-area-inset-right));width:124px;z-index:4;top:calc(248px + env(safe-area-inset-top))}
 body:not(.more) #fpsb,body:not(.play) #fpsb{visibility:hidden}
 #map{width:94px;height:94px;top:calc(8px + env(safe-area-inset-top));border-radius:12px;opacity:.9}
@@ -210,7 +217,10 @@ body:not(.play) :is(#winch,#totravel,#restart,#demo){visibility:hidden}
 <button class="top drop" id="restart">Restart at village</button>
 <button class="top drop" id="fpsb">Show FPS: off</button>
 <button class="top drop" id="spdb">Speed test</button>
-<div id="spd" hidden></div>
+<dialog id="spd" aria-labelledby="spdLabel">
+  <header><span id="spdLabel"></span><button id="spdCopy" hidden>Copy results</button><button id="spdClose">Cancel</button></header>
+  <textarea id="spdOut" aria-label="Speed test results" readonly hidden></textarea>
+</dialog>
 <button id="winch" hidden>Winch</button>
 <button class="top" id="demo" hidden>Ford: new look</button>
 <button class="top" id="mode">Gears: auto</button>
@@ -958,7 +968,7 @@ const sunAt=(x,z)=>{ if(x>1000) return 0.8; const u=(x-X0)/WIDE, w=(z+HALF)/SIZE
   return lightmap[(j*SMX+i)*4]/255*mask[(l*MSX+k)*4+3]/255;};
 
 /* tyre ruts: the wheels paint into a picture of the whole land, which the ground then reads */
-const trackRT=new THREE.WebGLRenderTarget(3072,1536,{format:THREE.RGFormat,depthBuffer:false,generateMipmaps:false,minFilter:THREE.LinearFilter});
+let trackRT=new THREE.WebGLRenderTarget(3072,1536,{format:THREE.RGFormat,depthBuffer:false,generateMipmaps:false,minFilter:THREE.LinearFilter});
 R.setRenderTarget(trackRT); R.clear(); R.setRenderTarget(null);
 const TQ=4, tpos=new Float32Array(TQ*6*3), tq=new Float32Array(TQ*6), tamt=new Float32Array(TQ*6);
 const tgeo=new THREE.BufferGeometry(); tgeo.setAttribute('position',new THREE.BufferAttribute(tpos,3)); tgeo.setAttribute('across',new THREE.BufferAttribute(tq,1)); tgeo.setAttribute('amt',new THREE.BufferAttribute(tamt,1));
@@ -972,7 +982,7 @@ const trackScene=new THREE.Scene();
 /* the jeep's own fresh tracks: a small sharp picture of the ground round it (3 cm a dot), wrapping round as it travels.
    red: how deep the groove, green: the earth pushed up beside it, blue: the print of the lugs */
 const OWN=1024, OSPAN=32, OPX=OWN/OSPAN;
-const ownRT=new THREE.WebGLRenderTarget(OWN,OWN,{depthBuffer:false,generateMipmaps:false,minFilter:THREE.LinearFilter,wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping});
+let ownRT=new THREE.WebGLRenderTarget(OWN,OWN,{depthBuffer:false,generateMipmaps:false,minFilter:THREE.LinearFilter,wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping});
 const opos=new Float32Array(TQ*6*3), oinf=new Float32Array(TQ*6*3);
 const ogeo=new THREE.BufferGeometry(); ogeo.setAttribute('position',new THREE.BufferAttribute(opos,3)); ogeo.setAttribute('info',new THREE.BufferAttribute(oinf,3));
 const ownScene=new THREE.Scene();
@@ -1466,7 +1476,7 @@ const clumps=bins.map((b,i)=>({x:(i%BX+0.5)*44+X0, z:((i/BX|0)+0.5)*44-HALF, gra
 
 /* ---------- physics ---------- */
 let raysStale=true, oldRays=false; // stale: a solid thing was moved, shown or taken away. old: for the speed test
-const world=new RAPIER.World({x:0,y:-17,z:0}) // heavier than on earth: games feel weightless at 9.81;
+let world=new RAPIER.World({x:0,y:-17,z:0}) // heavier than on earth: games feel weightless at 9.81;
 {
   const pos=new Float32Array((NX+1)*(NZ+1)*3), idx=new Uint32Array(NX*NZ*6);
   for(let j=0;j<=NZ;j++) for(let i=0;i<=NX;i++) pos.set([i*CELL+X0,H[j*(NX+1)+i],j*CELL-HALF],(j*(NX+1)+i)*3);
@@ -2037,18 +2047,23 @@ function placeWheels(){
 }
 const startY=height(...START);
 const startYaw=(([x,z])=>Math.atan2(-z,x))(FOREST.dir(VILLAGE.u));
-const body=world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(START[0],startY+0.15,START[1]).setRotation({x:0,y:Math.sin(startYaw/2),z:0,w:Math.cos(startYaw/2)}).setCanSleep(false).setAngularDamping(0.45)
+let body=world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(START[0],startY+0.15,START[1]).setRotation({x:0,y:Math.sin(startYaw/2),z:0,w:Math.cos(startYaw/2)}).setCanSleep(false).setAngularDamping(0.45)
   .setAdditionalMassProperties(2200,{x:0,y:0.55,z:0},{x:2700,y:5000,z:6000},{x:0,y:0,z:0,w:1}));
 world.createCollider(RAPIER.ColliderDesc.cuboid(2.2,0.4,0.85).setTranslation(0,1.25,0).setDensity(0).setFriction(0.4),body);
 world.createCollider(RAPIER.ColliderDesc.cuboid(1.2,0.4,0.8).setTranslation(-0.7,2.15,0).setDensity(0).setFriction(0.4),body);
-const veh=world.createVehicleController(body);
-veh.indexUpAxis=1; veh.setIndexForwardAxis=0;
 const REST=0.45, TOP=0.92;
-HUB.forEach(([x,z],i)=>{
-  veh.addWheel({x,y:TOP,z},{x:0,y:-1,z:0},{x:0,y:0,z:1},REST,0.6);
-  veh.setWheelSuspensionStiffness(i,32); veh.setWheelSuspensionCompression(i,2.7); veh.setWheelSuspensionRelaxation(i,3.5); veh.setWheelMaxSuspensionForce(i,130000);
-  veh.setWheelMaxSuspensionTravel(i,0.4); veh.setWheelFrictionSlip(i,2.6); veh.setWheelSideFrictionStiffness(i,1);
-});
+let veh=makeVehicle();
+function makeVehicle(){
+  const veh=world.createVehicleController(body);
+  veh.indexUpAxis=1; veh.setIndexForwardAxis=0;
+  HUB.forEach(([x,z],i)=>{
+    veh.addWheel({x,y:TOP,z},{x:0,y:-1,z:0},{x:0,y:0,z:1},REST,0.6);
+    veh.setWheelSuspensionStiffness(i,32); veh.setWheelSuspensionCompression(i,2.7); veh.setWheelSuspensionRelaxation(i,3.5); veh.setWheelMaxSuspensionForce(i,130000);
+    veh.setWheelMaxSuspensionTravel(i,0.4); veh.setWheelFrictionSlip(i,2.6); veh.setWheelSideFrictionStiffness(i,1);
+  });
+
+  return veh;
+}
 
 /* shadow of the jeep (and drums near it) on the bumps, plus the dark right under its belly */
 function drape(size,w,h,sw,sh,material){
@@ -2323,9 +2338,9 @@ function settle(dt){ let m=0;
 
 /* tyre ruts */
 const lastHit=[null,null,null,null], rolled=[0,0,0,0];
-function ruts(){
+function ruts(sample){
   let q=0, oq=0;
-  const own=zone!=='swamp'; if(own) ownMove(car.position.x,car.position.z);
+  const own=zone!=='swamp'&&!skipPrints; if(own) ownMove(car.position.x,car.position.z);
   for(let i=0;i<4;i++){
     if(!veh.wheelIsInContact(i)){ lastHit[i]=null; continue; }
     const c=veh.wheelContactPoint(i), was=lastHit[i];
@@ -2345,6 +2360,7 @@ function ruts(){
     }
     lastHit[i]=[c.x,c.z];
   }
+  if(sample) sample.prints+=oq;
   if(oq){ ogeo.setDrawRange(0,oq*6); ogeo.attributes.position.needsUpdate=ogeo.attributes.info.needsUpdate=true;
     R.setRenderTarget(ownRT); R.autoClear=false; R.render(ownScene,flatCam); R.autoClear=true; R.setRenderTarget(null); }
   if(!q) return;
@@ -2582,29 +2598,190 @@ $('qual').onclick=()=>setQuality(quality==='sharp'?'smooth':'sharp');
 $('snd2').onclick=()=>{ $('snd').click(); paintMenu(); };
 $('mode2').onclick=()=>{ $('mode').click(); paintMenu(); };
 function setFps(on){ document.body.classList.toggle('showfps',on); $('fpsb').textContent=$('fps2').textContent='Show FPS: '+(on?'on':'off'); try{ localStorage.setItem('rs-fps',on?'1':''); }catch(e){} }
-let testing=false;
-async function speedTest(){
-  if(testing) return; testing=true; document.body.classList.remove('more');
-  const box_=$('spd'), next=()=>new Promise(requestAnimationFrame), wait=async ms=>{ const t=performance.now(); let n=0; while(performance.now()-t<ms){ await next(); n++; } return n*1000/(performance.now()-t); };
-  const hide=list=>{ for(const o of list) o.traverse(c=>c.layers.set(3)); return ()=>{ for(const o of list) o.traverse(c=>c.layers.set(0)); }; };
-  const tries=[
-    ['As it is',()=>()=>{}],
-    ['Half resolution',()=>{ const r=ratio; ratio=r*.5; resize(); return ()=>{ ratio=r; resize(); }; }],
-    ['Physics, old way',()=>{ oldRays=true; return ()=>{ oldRays=false; }; }],
-    ['Ground, old way',()=>{ const all=[groundMat,groundFordMat,...patchGround.userData.mats], set=old=>{ for(const m of all){ m.defines=Object.assign({},m.defines); if(old) m.defines.OLDGRAD=''; else delete m.defines.OLDGRAD; m.needsUpdate=true; } }; set(true); return ()=>set(false); }],
-    ['Without deep tracks',()=>{ patchGround.visible=false; return ()=>{ patchGround.visible=true; }; }],
-    ['Without ground',()=>hide([patchGround,...chunks.flatMap(c=>[c.hi,c.lo])])],
-    ['Without grass',()=>hide([debris.hold,...clumps.map(c=>c.grass).filter(Boolean),...flowerCells.map(c=>c.m)])],
-    ['Without trees',()=>hide(treeCells.flatMap(c=>[...c.near,...c.far]))],
-    ['Without water',()=>hide(waters.map(w=>w.mesh))],
-    ['As it is, again',()=>()=>{}]];
-  const out=['Screen '+R.domElement.width+'×'+R.domElement.height];
-  box_.hidden=false;
-  for(let i=0;i<tries.length;i++){ const [name,on]=tries[i]; box_.textContent='Speed test '+(i+1)+'/'+tries.length+'\nplease don’t touch';
-    const off=on(); box_.hidden=true; await wait(900); const f=await wait(2200); off(); box_.hidden=false; out.push(name+': '+Math.round(f)+' fps'); }
-  box_.textContent=out.join('\n')+'\n\nTake a screenshot, then tap here'; testing=false;
+/* Run the route in a disposable copy. The player's rigid bodies, wheel controller,
+   loose cargo and two tyre maps stay untouched, even when a run is cancelled. */
+const speedPanel=$('spd');
+let testing=false, stopTest=false, skipPrints=false;
+function testDrive(){
+  const player={world,body,veh,zone,ownRT,trackRT,ownAt,patch:patchGround.visible,rope:rope.visible,
+    ground:groundOwn.clone(),hits:lastHit.slice(),roll:rolled.slice(),box:{...box},road:{...lastAt},
+    p:was.p.clone(),q:was.q.clone(),lean:{...lean},vel:lastVel.clone(),acc3:acc3.clone(),
+    mud:dirty.mud.value,dust:dirty.dust.value,fov:cam.fov,winch:winch.on};
+  const state=[acc,steer,sunk,spinExtra,frameNo,offRoad,bogNow,raysStale,camYaw,yawVel,camBack,camY,aimY,
+    look,tilt,zoom,idle,camSnap,way,kick,kickV,airTime,fallSpeed,lastSpeed,atTop,wading];
+  function bindMaps(){
+    groundMat.uniforms.ownT.value=ownRT.texture;
+    groundMat.uniforms.trackT.value=waterU.trackT.value=trackRT.texture;
+  }
+  function restore(){
+    R.setRenderTarget(null);
+    if(world!==player.world) world.free();
+    if(ownRT!==player.ownRT) ownRT.dispose();
+    if(trackRT!==player.trackRT) trackRT.dispose();
+    ({world,body,veh,ownRT,trackRT,ownAt}=player);
+    bindMaps(); groundOwn.copy(player.ground);
+    Object.assign(lastHit,player.hits); Object.assign(rolled,player.roll);
+    Object.assign(box,player.box); Object.assign(lastAt,player.road); Object.assign(lean,player.lean);
+    lastVel.copy(player.vel); acc3.copy(player.acc3);
+    dirty.mud.value=player.mud; dirty.dust.value=player.dust;
+    winch.on=player.winch; rope.visible=player.rope; patchGround.visible=player.patch;
+    cam.fov=player.fov; cam.updateProjectionMatrix();
+    [acc,steer,sunk,spinExtra,frameNo,offRoad,bogNow,raysStale,camYaw,yawVel,camBack,camY,aimY,
+      look,tilt,zoom,idle,camSnap,way,kick,kickV,airTime,fallSpeed,lastSpeed,atTop,wading]=state;
+    oldRays=skipPrints=false;
+    setZone(player.zone); snap(); was.p.copy(player.p); was.q.copy(player.q);
+    car.position.copy(is.p); car.quaternion.copy(is.q);
+    for(const k of ['g','b','l','r']) press(k,false);
+    stick=0; knob.style.transform='';
+  }
+  try{
+    world=RAPIER.World.restoreSnapshot(world.takeSnapshot());
+    body=world.getRigidBody(player.body.handle);
+    veh=null; cacheWheelQueries(world);
+    ownRT=ownRT.clone(); trackRT=trackRT.clone(); bindMaps();
+    winch.on=rope.visible=false; setZone('canyon');
+    for(const k of ['g','b','l','r']) press(k,false);
+    stick=0;
+    return restore;
+  }catch(err){ restore(); throw err; }
 }
-$('spdb').onclick=speedTest; $('spd').onclick=()=>{ if(!testing) $('spd').hidden=true; };
+function prepareRun(site,mode){
+  const [x,z]=site.at;
+  if(veh) world.removeVehicleController(veh);
+  veh=makeVehicle();
+  configureWheels();
+  Object.assign(box,{gear:1,auto:true,shift:0,cool:0,thr:0,r:0,hold:0,grunt:0,clunk:false});
+  key.g=false; stick=steer=acc=sunk=spinExtra=frameNo=kick=kickV=airTime=fallSpeed=lastSpeed=0;
+  lastVel.set(0,0,0); zoom=1; cam.fov=50; cam.updateProjectionMatrix();
+  rolled.fill(0); ownAt=null; groundOwn.set(1e4,1e4,0);
+  trackRT.scissorTest=false; R.setRenderTarget(trackRT); R.clear(); R.setRenderTarget(null);
+  skipPrints=mode==='Without deep tracks';
+  patchGround.visible=!skipPrints; oldRays=mode==='Physics, old way';
+  place(x,z,site.yaw); raysStale=true;
+  for(let i=0;i<55;i++) step();
+  snap();
+  if(mode==='Ground, old way'){
+    const mats=[groundMat,groundFordMat,...patchGround.userData.mats];
+    const saved=mats.map(m=>m.defines);
+    for(const m of mats){ m.defines={...m.defines,OLDGRAD:''}; m.needsUpdate=true; }
+    return ()=>mats.forEach((m,i)=>{ m.defines=saved[i]; m.needsUpdate=true; });
+  }
+  let hide=[];
+  if(mode==='Without ground') hide=[patchGround,...chunks.flatMap(c=>[c.hi,c.lo])];
+  if(mode==='Without grass') hide=[debris.hold,...clumps.map(c=>c.grass).filter(Boolean),...flowerCells.map(c=>c.m)];
+  if(mode==='Without trees') hide=treeCells.flatMap(c=>[...c.near,...c.far]);
+  if(mode==='Without water') hide=waters.map(w=>w.mesh);
+  const hidden=[];
+  for(const o of hide){
+    o.traverse(m=>{ hidden.push([m,m.layers.mask]); m.layers.set(3); });
+  }
+  return ()=>{ for(const [m,mask] of hidden) m.layers.mask=mask; };
+}
+function speedReport(rows){
+  const lines=['Red Summit '+version+' | '+R.domElement.width+'×'+R.domElement.height+' fixed',
+    ride.id+' | '+quality+' | POM '+groundMat.uniforms.uPOM.value+' | cargo '+(job?'yes':'no'),
+    '2 passes, reverse order on pass 2',
+    'Low = slowest 1% mean converted to FPS',
+    'Hitches = frames over 50 / 100 ms',
+    'CPU times in ms. Draw measures the render call.',
+    'Prints = new sharp tyre marks across both runs.'];
+  const fmt=n=>n.toFixed(1), ms=n=>n.toFixed(2);
+  for(const [name,runs] of rows){
+    const times=runs.flatMap(r=>r.times).sort((a,b)=>b-a), n=times.length;
+    const sum=a=>a.reduce((x,y)=>x+y,0), total=k=>sum(runs.map(r=>r[k]));
+    const fps=a=>fmt(1000*a.length/sum(a)), slow=times.slice(0,Math.ceil(n*.01));
+    const over=t=>times.filter(v=>v>t).length;
+    lines.push('',name,'FPS '+fps(times)+' ('+runs.map(r=>fps(r.times)).join(' / ')+') | 1% low '+fps(slow),
+      'Hitches '+over(50)+' / '+over(100)+' | '+n+' frames | worst '+Math.round(times[0])+' ms',
+      'Physics '+ms(total('physics')/total('steps'))+'/step | '+ms(total('physics')/n)+'/frame',
+      'Prep '+ms(total('prep')/n)+'/frame | Draw '+ms(total('draw')/n)+'/frame',
+      total('steps')+' steps | '+fmt(total('distance')/runs.length)+' m/run | '+total('prints')+' prints');
+  }
+  return lines.join('\n');
+}
+async function speedTest(){
+  if(testing||stage!=='play'||travelling) return;
+  testing=true; stopTest=false; document.body.classList.remove('more');
+  const panel=speedPanel, label=$('spdLabel'), output=$('spdOut'), copy=$('spdCopy'), close=$('spdClose');
+  output.hidden=copy.hidden=true; close.textContent='Cancel'; label.textContent='Preparing speed test…';
+  panel.showModal();
+  const forest=u=>{ const [dx,dz]=FOREST.dir(u); return {at:FOREST.at(u),yaw:Math.atan2(-dz,dx)}; };
+  const normal='As it is', tracks='Without deep tracks', runs=[], rows=new Map();
+  function add(name,site,modes=[normal]){
+    for(const mode of modes) runs.push({name:name+' · '+mode,site,mode});
+  }
+  add('Mud idle',forest(64),[normal,tracks,'Without ground','Physics, old way','Ground, old way','Without grass','Without trees']);
+  add('Driving',{...forest(92),rolling:true},[normal,tracks]);
+  add('Mud launch',{...forest(64),launch:true},[normal,tracks]);
+  add('River',forest(664),[normal,'Without water']); add('Village',forest(VILLAGE.u));
+  add('Canyon',{at:onTrack(300),yaw:yawAt(300)});
+  const order=[...runs,...runs.slice().reverse()];
+  const next=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+  let restore, report;
+  const cancel=()=>{ stopTest=true; };
+  const visibility=()=>{ if(document.hidden) cancel(); };
+  document.addEventListener('visibilitychange',visibility);
+  addEventListener('resize',cancel);
+  try{
+    await next();
+    if(stopTest) return;
+    restore=testDrive();
+    for(const [i,{name,site,mode}] of order.entries()){
+      if(stopTest) break;
+      label.textContent='Speed test '+(i+1)+'/'+order.length+' · '+name;
+      const reset=prepareRun(site,mode);
+      try{
+        const counters=()=>({steps:0,physics:0,prep:0,draw:0,prints:0});
+        const warmup=counters();
+        last=await next();
+        const warm=last;
+        do{ frame(await next(),warmup); }while(!stopTest&&last-warm<850);
+        if(stopTest) break;
+        const sample={times:[],...counters()};
+        if(site.rolling) body.setLinvel({x:5*Math.cos(site.yaw),y:0,z:-5*Math.sin(site.yaw)},true);
+        const start=body.translation();
+        let now=await next();
+        const begin=now;
+        do{
+          key.g=!!site.launch||!!site.rolling&&veh.currentVehicleSpeed()<5;
+          frame(now,sample);
+          const end=await next();
+          if(end>now) sample.times.push(end-now);
+          now=end;
+        }while(!stopTest&&now-begin<2700);
+        const finish=body.translation();
+        sample.distance=Math.hypot(finish.x-start.x,finish.z-start.z);
+        if(!rows.has(name)) rows.set(name,[]);
+        rows.get(name).push(sample);
+      }finally{ reset(); }
+    }
+    if(!stopTest) report=speedReport(rows);
+  }catch(err){ console.error(err); report='Speed test interrupted. Please try again.'; }
+  finally{
+    document.removeEventListener('visibilitychange',visibility);
+    removeEventListener('resize',cancel);
+    restore?.(); testing=false;
+    last=since=performance.now(); frames=0;
+    if(!report) panel.close();
+    else {
+      label.textContent='Speed test · '+version;
+      output.value=report; output.hidden=copy.hidden=false;
+      copy.textContent='Copy results'; close.textContent='Close'; output.scrollTop=0;
+    }
+  }
+}
+$('spdb').onclick=speedTest;
+$('spdClose').onclick=()=>{ if(testing) stopTest=true; else $('spd').close(); };
+$('spd').oncancel=e=>{ if(testing){ e.preventDefault(); stopTest=true; } };
+$('spd').onclose=()=>{ last=since=performance.now(); frames=0; };
+$('spdCopy').onclick=async()=>{
+  const out=$('spdOut');
+  try{ await navigator.clipboard.writeText(out.value); $('spdCopy').textContent='Copied'; }
+  catch(e){ out.focus(); out.select(); $('spdCopy').textContent=document.execCommand('copy')?'Copied':'Select & copy'; }
+};
+addEventListener('keydown',e=>{
+  if($('spd').open && e.code!=='Escape' && (keys[e.code]||['KeyF','KeyM','KeyE','KeyQ'].includes(e.code))) e.stopImmediatePropagation();
+},true);
 $('fpsb').onclick=$('fps2').onclick=()=>setFps(!document.body.classList.contains('showfps'));
 try{ if(localStorage.getItem('rs-fps')) setFps(true); }catch(e){}
 let started=false, frozen=false;
@@ -2754,13 +2931,17 @@ function wear(id,look){ // put on a jeep: its shape, its wheels, its weight and 
   rearBed.visible=k>0;
   for(const g_ of glows) g_.o.position.x=g_.x<-1?stretched(g_.x,k):g_.x;
   gear.flag.position.x=gear.canopy.position.x=k?-0.35:0;
-  HUB.forEach(([x,z],i)=>{ const hx=stretched(x,k*0.9), hz=z*(1+(ride.wheel-1)*0.45); hubs[i][0]=hx; hubs[i][1]=hz;
-    veh.setWheelChassisConnectionPointCs(i,{x:hx,y:TOP,z:hz}); veh.setWheelRadius(i,0.6*ride.wheel);
-    veh.setWheelSuspensionCompression(i,2.7*Math.sqrt(ride.soft)); veh.setWheelSuspensionRelaxation(i,3.5*Math.sqrt(ride.soft)); });
+  configureWheels();
   weigh();
   if(!save.look[ride.id]&&ride.paint) look_(ride.id).paint=ride.paint; // each new jeep leaves the factory in its own colour
   sport.visible=ride.id==='falcon';
   paintOn(look||look_(ride.id));
+}
+function configureWheels(){
+  const k=ride.stretch;
+  HUB.forEach(([x,z],i)=>{ const hx=stretched(x,k*0.9), hz=z*(1+(ride.wheel-1)*0.45); hubs[i][0]=hx; hubs[i][1]=hz;
+    veh.setWheelChassisConnectionPointCs(i,{x:hx,y:TOP,z:hz}); veh.setWheelRadius(i,0.6*ride.wheel);
+    veh.setWheelSuspensionCompression(i,2.7*Math.sqrt(ride.soft)); veh.setWheelSuspensionRelaxation(i,3.5*Math.sqrt(ride.soft)); });
 }
 function weigh(){ const m=ride.mass+(job?job.items.filter(i=>i.state==='on').length*LOADS[job.type].mass:0), f=m/2200;
   body.setAdditionalMassProperties(m,{x:0,y:0.55,z:0},{x:2700*f,y:5000*f*(1+ride.stretch*0.5),z:6000*f*(1+ride.stretch*0.5)},{x:0,y:0,z:0,w:1},true); }
@@ -3245,7 +3426,8 @@ const winch={on:false,anchor:null,tow:false,rest:0,t:0};
 let truck=null, towed=false;
 /* the wheels look things up in a list of every solid thing. The physics library built it anew at every step, thousands of trees
    and stones that never move included: build it only when something changed (and every two seconds, to be safe) */
-{ const q=world.queryPipeline, make=q.update.bind(q); let had=-1, age=0;
+cacheWheelQueries(world);
+function cacheWheelQueries(world){ const q=world.queryPipeline, make=q.update.bind(q); let had=-1, age=0;
   q.update=all=>{ if(oldRays||raysStale||all.len()!==had||(truck&&!truck.body.isSleeping())||++age>=120){ had=all.len(); age=0; raysStale=false; make(all); } }; }
 
 /* the rope: ten short pieces along a sagging curve */
@@ -3402,15 +3584,16 @@ let green=0, seenForest=false; const hazeA=new THREE.Color(0xc4ada8), hazeB=new 
 function worldTick(dt,time){
   const t=body.translation();
   wheelSpin.rotation.x=-time*0.9*MILL.wheel.spin;
-  guide(dt,time);
+  if(!testing) guide(dt,time);
   if(zone==='canyon'){ green=smooth(-188,-266,car.position.x); scene.fog.color.copy(hazeA).lerp(hazeB,green); sun.color.setRGB(1,0.74+0.14*green,0.48+0.22*green);
-    if(stage==='play'&&!seenForest&&t.x<-255){ seenForest=true; toast('Forest & River',3000); } }
+    if(!testing&&stage==='play'&&!seenForest&&t.x<-255){ seenForest=true; toast('Forest & River',3000); } }
   if(winch.on&&stage==='play'){
     hookAt.set(winch.tow?-2.55:2.55,0.8,0).applyQuaternion(car.quaternion).add(car.position);
     if(winch.tow) endAt.set(2.35,0.9,0).applyQuaternion(truck.group.quaternion).add(truck.group.position); else endAt.set(winch.anchor.x,winch.anchor.y,winch.anchor.z);
     drawRope(hookAt,endAt,winch.tow?Math.max(0.05,(winch.rest-hookAt.distanceTo(endAt))*0.4):0.05);
   }
   if(zone==='swamp'){ SW.tick(time,car.position.x,car.position.z); }
+  if(testing) return;
   truckTick(time);
   if(stage!=='play') return;
   // the gates
@@ -3559,23 +3742,28 @@ snap();
 const camAim=new THREE.Vector3();
 let last=performance.now(), frames=0, since=last, good=0, rest=0, slow_=0, shownKmh=-1;
 camYaw=startYaw; aimY=startY; camY=startY+3.5; cam.position.set(START[0]-Math.cos(startYaw)*9,camY,START[1]+Math.sin(startYaw)*9);
-function frame(now){
+function frame(now,sample){
+  if(!sample && speedPanel.open) return;
+  const beginPhysics=sample?performance.now():0;
   const dt=Math.max(0,Math.min((now-last)/1000,0.1)); last=now; // the first frame may be stamped before the start
   acc=frozen?0:Math.min(acc+dt,STEP*4);
-  while(acc>=STEP){step();acc-=STEP;}
-  stuck=top.set(0,1,0).applyQuaternion(is.q).y<0.35?stuck+dt:0;
-  if(stuck>1.6){ stuck=0; upright(true); }
-  jammed=(key.g||key.b)&&Math.abs(veh.currentVehicleSpeed())<0.7 ? jammed+dt : 0; // foot down and going nowhere
-  stuckFor=jammed;
-  if(jammed>2.2&&!winch.on){ toast(bestAnchor()?'Stuck? Tap Winch.':'Stuck? Press ⟲.',1800); jammed=0.7; }
-  if(zone==='canyon'?is.p.y<-32||is.p.x<X0+4||is.p.x>X1-4||Math.abs(is.p.z)>HALF-4:is.p.y<-8||Math.abs(is.p.x-SWX)>SW.half-3||Math.abs(is.p.z)>SW.half-3) toRoad();
+  while(acc>=STEP){step();acc-=STEP;if(sample) sample.steps++;}
+  const beginPrep=sample?performance.now():0;
+  if(!testing){
+    stuck=top.set(0,1,0).applyQuaternion(is.q).y<0.35?stuck+dt:0;
+    if(stuck>1.6){ stuck=0; upright(true); }
+    jammed=(key.g||key.b)&&Math.abs(veh.currentVehicleSpeed())<0.7 ? jammed+dt : 0; // foot down and going nowhere
+    stuckFor=jammed;
+    if(jammed>2.2&&!winch.on){ toast(bestAnchor()?'Stuck? Tap Winch.':'Stuck? Press ⟲.',1800); jammed=0.7; }
+    if(zone==='canyon'?is.p.y<-32||is.p.x<X0+4||is.p.x>X1-4||Math.abs(is.p.z)>HALF-4:is.p.y<-8||Math.abs(is.p.x-SWX)>SW.half-3||Math.abs(is.p.z)>SW.half-3) toRoad();
+  }
   car.position.lerpVectors(was.p,is.p,frozen?1:acc/STEP); car.quaternion.slerpQuaternions(was.q,is.q,frozen?1:acc/STEP);
   car.position.y-=settle(dt);
   placeWheels();
   sway(dt,veh.currentVehicleSpeed());
   placeDrums(false);
   worldTick(dt,now/1000);
-  if(stage==='play'){ cargo(dt); if((frameNo&7)===0) jobs(); }
+  if(!testing&&stage==='play'){ cargo(dt); if((frameNo&7)===0) jobs(); }
   const x=car.position.x, y=car.position.y, z=car.position.z, yaw=yawOf(car.quaternion);
   placeShadow(x,y,z,yaw,dt);
   const speed=veh.currentVehicleSpeed(), kmh=Math.round(Math.abs(speed)*3.6);
@@ -3584,7 +3772,7 @@ function frame(now){
   feel(dt);
   dust.tick(dt,-0.15,0.9); clods.tick(dt,11,0.2);
   spray.tick(dt); surge.tick(dt); muck.tick(dt); slop.tick(dt);
-  if((frameNo++&3)===0){ ruts(); mapDial(x,z,yaw,job&&(PLACES[job.to].zone===zone?PLACES[job.to]:zone==='swamp'?SW.gate:SWAMPGATE)); } // ruts and map are redrawn only now and then
+  if((frameNo++&3)===0){ ruts(sample); mapDial(x,z,yaw,job&&(PLACES[job.to].zone===zone?PLACES[job.to]:zone==='swamp'?SW.gate:SWAMPGATE)); } // ruts and map are redrawn only now and then
 
   let at=car.position;
   if(stage==='play') follow(dt,x,y,z,yaw,speed); else at=cine(dt);
@@ -3595,10 +3783,10 @@ function frame(now){
   if(Math.abs(fov-cam.fov)>0.05){ cam.fov+=(fov-cam.fov)*Math.min(1,dt*2); cam.updateProjectionMatrix(); }
   // picture size is changed only BEFORE drawing: a change wipes the canvas, and done afterwards that showed as a blink
   frames++;
-  if(now-since>1000){
+  if(!testing&&now-since>1000){
     const fps=Math.round(frames*1000/(now-since)); frames=0; since=now;
     $('fps').textContent=fps+' fps · '+R.domElement.width+'×'+R.domElement.height;
-    if(!window.sim.lock&&!testing){
+    if(!window.sim.lock){
       if(rest>0) rest--;
       if(fps<45&&groundMat.uniforms.uPOM.value&&++slow_>=2){ groundMat.uniforms.uPOM.value=0; slow_=0; }
       if(fps<52&&ratio>floor){ ratio=Math.max(floor,ratio*0.88); resize(); good=0; rest=40; }
@@ -3613,7 +3801,13 @@ function frame(now){
   { const show=!(stage==='play'&&zone==='canyon'&&Math.hypot(ax-FORD.x,az-FORD.z)<45); if($('demo').hidden!==show) $('demo').hidden=show; }
   cull(ax,az,ayaw);
   brakeMat.opacity+=((key.b?0.95:0.18)-brakeMat.opacity)*Math.min(1,dt*14);
+  const beginDraw=sample?performance.now():0;
   R.render(scene,cam);
+  if(sample){
+    sample.draw+=performance.now()-beginDraw;
+    sample.physics+=beginPrep-beginPhysics;
+    sample.prep+=beginDraw-beginPrep;
+  }
 
 }
 const go=(a,side=0)=>{const [x,z]=onTrack(a,side), yaw=yawAt(a); way=1; lastAt.s=a; lastAt.br=-1; place(x,z,yaw); camYaw=yaw; yawVel=0; camY=height(x,z)+4;};
