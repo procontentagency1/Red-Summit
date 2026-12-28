@@ -37,6 +37,16 @@ require('./play.js')(async pg=>{
   for(const name of ['Mud idle','Driving','Mud launch','River','Village','Canyon']){
     assert(rows.some(row=>row.startsWith(name+' · As it is')));
   }
+  for(const mode of ['Without water','Without ground','Without ground and water','Basic water','Without ford stones']){
+    assert(rows.some(row=>row.startsWith('River · '+mode+'\n')),mode);
+  }
+  for(const mode of ['As it is','Without spray drawing']){
+    const row=rows.find(r=>r.startsWith('Crossing · '+mode+'\n'));
+    assert(row,mode);
+    const run=row.match(/Spray (\d+) \| ([\d.]+) \/ ([\d.]+) m/);
+    assert(run&&+run[1]>0&&+run[2]>5&&+run[3]>5,row);
+    console.log(mode,run[0]);
+  }
   for(const name of ['Driving','Mud launch']){
     const normal=rows.find(row=>row.startsWith(name+' · As it is'));
     const off=rows.find(row=>row.startsWith(name+' · Without deep tracks'));

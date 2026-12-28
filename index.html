@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Red Summit</title>
-<meta name="rs-version" content="20261228.2">
+<meta name="rs-version" content="20261228.3">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1c0f09">
 <meta name="mobile-web-app-capable" content="yes">
@@ -2248,6 +2248,7 @@ function flung(count,torn,mud){ // torn: a whole clump per point; mud: opaque an
   const life=new Float32Array(count).fill(99), span=new Float32Array(count).fill(1), floor=new Float32Array(count), s0=new Float32Array(count), s1=new Float32Array(count), a0=new Float32Array(count);
   let next=0, alive=false;
   return {
+    points:pts, get emitted(){ return next; },
     add(x,y,z,vx,vy,vz,from,to,time,strength,ground){ const k=next++%count; pos.set([x,y,z],k*3); vel.set([vx,vy,vz],k*3); ds[k*3+2]=Math.random(); life[k]=0; span[k]=time; s0[k]=from; s1[k]=to; a0[k]=strength; floor[k]=ground; alive=true; },
     tick(dt){
       if(!alive) return; alive=false;
@@ -2641,7 +2642,7 @@ function testDrive(){
   const player={world,body,veh,zone,ownRT,trackRT,ownAt,patch:patchGround.visible,rope:rope.visible,
     bounds:ink.clone(),ground:groundOwn.clone(),hits:lastHit.slice(),roll:rolled.slice(),box:{...box},road:{...lastAt},
     p:was.p.clone(),q:was.q.clone(),lean:{...lean},vel:lastVel.clone(),acc3:acc3.clone(),
-    mud:dirty.mud.value,dust:dirty.dust.value,fov:cam.fov,winch:winch.on};
+    mud:dirty.mud.value,dust:dirty.dust.value,fov:cam.fov,winch:winch.on,stir:waterU.stir.value,wash: washU.power.value,mudWait};
   const state=[acc,steer,sunk,spinExtra,frameNo,offRoad,bogNow,raysStale,camYaw,yawVel,camBack,camY,aimY,
     look,tilt,zoom,idle,camSnap,way,kick,kickV,airTime,fallSpeed,lastSpeed,atTop,wading];
   function bindMaps(){
@@ -2659,6 +2660,7 @@ function testDrive(){
     Object.assign(box,player.box); Object.assign(lastAt,player.road); Object.assign(lean,player.lean);
     lastVel.copy(player.vel); acc3.copy(player.acc3);
     dirty.mud.value=player.mud; dirty.dust.value=player.dust;
+    waterU.stir.value=player.stir; washU.power.value=player.wash; mudWait=player.mudWait;
     winch.on=player.winch; rope.visible=player.rope; patchGround.visible=player.patch;
     cam.fov=player.fov; cam.updateProjectionMatrix();
     [acc,steer,sunk,spinExtra,frameNo,offRoad,bogNow,raysStale,camYaw,yawVel,camBack,camY,aimY,
@@ -2690,6 +2692,7 @@ function prepareRun(site,mode){
   lastVel.set(0,0,0); zoom=1; cam.fov=50; cam.updateProjectionMatrix();
   rolled.fill(0); ownAt=null; groundOwn.set(1e4,1e4,0);
   trackRT.scissorTest=false; R.setRenderTarget(trackRT); R.clear(); R.setRenderTarget(null);
+  wading=mudWait=waterU.stir.value=washU.power.value=0;
   skipPrints=mode==='Without deep tracks';
   patchGround.visible=!skipPrints; oldRays=mode==='Physics, old way';
   place(x,z,site.yaw); raysStale=true;
@@ -2702,10 +2705,19 @@ function prepareRun(site,mode){
     return ()=>mats.forEach((m,i)=>{ m.defines=saved[i]; m.needsUpdate=true; });
   }
   let hide=[];
-  if(mode==='Without ground') hide=[patchGround,...chunks.flatMap(c=>[c.hi,c.lo])];
+  // Keep the same colliders and driving inputs in every river comparison.
+  if(mode==='Basic water'){
+    const basic=fordU.value.clone(); basic.w=0;
+    const saved=waters.map(w=>w.uni.uFord);
+    for(const w of waters) w.uni.uFord={value:basic};
+    return ()=>waters.forEach((w,i)=>{ w.uni.uFord=saved[i]; });
+  }
+  if(mode==='Without ground'||mode==='Without ground and water') hide=[patchGround,...chunks.flatMap(c=>[c.hi,c.lo])];
   if(mode==='Without grass') hide=[debris.hold,...clumps.map(c=>c.grass).filter(Boolean),...flowerCells.map(c=>c.m)];
   if(mode==='Without trees') hide=treeCells.flatMap(c=>[...c.near,...c.far]);
-  if(mode==='Without water') hide=waters.map(w=>w.mesh);
+  if(mode==='Without water'||mode==='Without ground and water') hide.push(...waters.map(w=>w.mesh));
+  if(mode==='Without ford stones') hide=[fordStones.mesh];
+  if(mode==='Without spray drawing') hide=[spray.points,surge.points];
   const hidden=[];
   for(const o of hide){
     o.traverse(m=>{ hidden.push([m,m.layers.mask]); m.layers.set(3); });
@@ -2719,7 +2731,9 @@ function speedReport(rows){
     'Low = slowest 1% mean converted to FPS',
     'Hitches = frames over 50 / 100 ms',
     'CPU times in ms. Draw measures the render call.',
-    'Prints = new sharp tyre marks across both runs.'];
+    'Prints = new sharp tyre marks across both runs.',
+    'Ford HD '+(fordOn?'on':'off')+'. Basic water skips local HD water effects only.',
+    'Spray = particles created across both runs, even when hidden.'];
   const fmt=n=>n.toFixed(1), ms=n=>n.toFixed(2);
   for(const [name,runs] of rows){
     const times=runs.flatMap(r=>r.times).sort((a,b)=>b-a), n=times.length;
@@ -2731,6 +2745,7 @@ function speedReport(rows){
       'Physics '+ms(total('physics')/total('steps'))+'/step | '+ms(total('physics')/n)+'/frame',
       'Prep '+ms(total('prep')/n)+'/frame | Draw '+ms(total('draw')/n)+'/frame',
       total('steps')+' steps | '+fmt(total('distance')/runs.length)+' m/run | '+total('prints')+' prints');
+    if(name.startsWith('Crossing ')) lines.push('Spray '+total('spray')+' | '+runs.map(r=>r.distance.toFixed(1)).join(' / ')+' m');
   }
   return lines.join('\n');
 }
@@ -2748,7 +2763,10 @@ async function speedTest(){
   add('Mud idle',forest(64),[normal,tracks,'Without ground','Physics, old way','Ground, old way','Without grass','Without trees']);
   add('Driving',{...forest(92),rolling:true},[normal,tracks]);
   add('Mud launch',{...forest(64),launch:true},[normal,tracks]);
-  add('River',forest(664),[normal,'Without water']); add('Village',forest(VILLAGE.u));
+  add('River',forest(664),[normal,'Without water','Without ground','Without ground and water',
+    ...(fordOn?['Basic water','Without ford stones']:[])]);
+  add('Crossing',{...forest(660),rolling:true},[normal,'Without spray drawing']);
+  add('Village',forest(VILLAGE.u));
   add('Canyon',{at:onTrack(300),yaw:yawAt(300)});
   const order=[...runs,...runs.slice().reverse()];
   const next=()=>new Promise(resolve=>requestAnimationFrame(resolve));
@@ -2774,7 +2792,7 @@ async function speedTest(){
         if(stopTest) break;
         const sample={times:[],...counters()};
         if(site.rolling) body.setLinvel({x:5*Math.cos(site.yaw),y:0,z:-5*Math.sin(site.yaw)},true);
-        const start=body.translation();
+        const start=body.translation(), emitted=spray.emitted+surge.emitted;
         let now=await next();
         const begin=now;
         do{
@@ -2785,6 +2803,7 @@ async function speedTest(){
           now=end;
         }while(!stopTest&&now-begin<2700);
         const finish=body.translation();
+        sample.spray=spray.emitted+surge.emitted-emitted;
         sample.distance=Math.hypot(finish.x-start.x,finish.z-start.z);
         if(!rows.has(name)) rows.set(name,[]);
         rows.get(name).push(sample);
