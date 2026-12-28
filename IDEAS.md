@@ -72,7 +72,7 @@ Masing-masing punya desa, watak, penanda yang terlihat dari jauh, dan memberi se
 
 Versi acuan a273c23 (20261228.1). Hasil HP lengkap ada di HANDOFF bagian 3. Fisika sudah diukur.
 Pemilik ingin beban tanah turun sampai 10× bila memungkinkan dengan tampilan tetap sama. Itu sasaran, belum hasil.
-Resolusi, tekstur, pola ban, kedalaman alur, lumpur, fisika dan cara menyetir harus tetap. Minta persetujuan sebelum kode game masuk main.
+Resolusi, tekstur, pola ban, kedalaman alur, lumpur, fisika dan cara menyetir harus tetap. Langsung push ke main setelah pengujian sesuai instruksi terbaru pemilik.
 Pemilik mengizinkan push dokumentasi selama investigasi supaya agen lain bisa melanjutkan.
 
 Rencana awal eksperimen 20261228.2 sebelum pengujian (lihat keputusan akhir di bawah)
@@ -172,7 +172,7 @@ Tes diam juga belum mengukur percikan saat menerobos air. Penyebab utama belum d
 Lanjut ke visual setelah tes HP berulang menunjukkan FPS sungai naik di luar variasi antarputaran, 1% low
 dan sendatan tidak memburuk, serta rute lain tetap lancar. Pertahankan resolusi, detail, fisika dan rasa menyetir.
 Jalankan HANDOFF bagian 6. Bandingkan gambar dan rekaman pada posisi yang sama, terutama dasar sungai,
-tepi air, pantulan dan ban bergerak. Tunjukkan hasil dan tunggu izin sebelum push kode game.
+tepi air, pantulan dan ban bergerak. Setelah diuji, langsung push ke main dan tunjukkan hasilnya.
 
 ### Interaksi air setelah performa membaik
 
@@ -308,3 +308,41 @@ Atas persetujuan pemilik, rilis mencakup geometri (33c9151) dan visual air (6420
   Red-Summit-konsep-air.patch berisi perubahan warna. Kedua patch sudah diterapkan.
 - Fokus optimasi berikutnya tetap waktu gambar tanah. Ukur petak jejak dan detail dasar sungai terpisah
   sebelum menganggap pengurangan geometri air ini cukup untuk mencapai 30 FPS.
+
+## Optimasi lanjutan tanah 20261228.5
+
+Commit 5f3c0cc dibandingkan dengan ee83059. Kamera utama memeriksa batas petak 40 m lalu empat bagian
+20 m. Bagian yang masih mungkin terlihat mempertahankan seluruh petak. Batas mencakup penutup tepi 1,8 m,
+penurunan tanah 0,8 m dan cadangan 5 cm. Pemeriksaan bukit tetap memakai syarat keamanan lama.
+Tidak mengubah geometri, shader, resolusi, jarak detail, air, jejak atau simulasi. Kamera cermin tetap memakai jalur lama.
+
+Pengukuran Chromium di server, kamera dan keadaan permainan sama. Panggilan dan segitiga hanya untuk tanah
+termasuk petak halus di sekitar mobil. Pembanding percakapan Red-Summit-tanah-5.html memuat gambar asli.
+
+| Lokasi | Panggilan lama → baru | Segitiga lama → baru | Piksel berbeda dari 486.200 |
+| --- | --- | --- | --- |
+| Sungai | 90 → 78 | 92.672 → 83.456 | 5 |
+| Tepi | 92 → 82 | 94.208 → 84.736 | 5 |
+| Tengah | 87 → 75 | 90.368 → 81.152 | 13 |
+| Lumpur | 36 → 35 | 51.200 → 50.432 | 2 |
+| Ngarai | 21 → 18 | 36.096 → 32.000 | 6 |
+| Alur ban | 74 → 74 | 76.800 → 76.800 | 3 |
+| Desa | 95 → 88 | 101.888 → 94.720 | 2 |
+| Jalur | 37 → 35 | 50.176 → 46.848 | 0 |
+| Tebing | 39 → 35 | 53.504 → 50.432 | 24 |
+
+- Total 60 dari 4.375.800 piksel berbeda, maksimum 2/255 per kanal. Uji tambahan menandai petak
+  yang dilewati dengan warna merah pada peta kedalaman tanah 288×128. Tidak ada piksel merah pada
+  48 lokasi × 4 arah, termasuk 104 sudut dengan pemeriksaan bukit aktif. Sebanyak 1.081 dari 8.152
+  panggilan dilewati. Uji ini belum mencakup semua kemungkinan posisi kamera.
+- Biaya CPU fungsi cull pada 30 kamera, rata-rata median 8 putaran × 80 panggilan setelah pemanasan,
+  urutan dibalik bergantian, naik dari 0,074 ke 0,095 ms. Pada kamera sungai dari 0,096 ke 0,176 ms.
+- Waktu pemeriksaan dan gambar lapisan tanah 1100×442 di SwiftShader, tanpa pembaruan bayangan,
+  memakai readPixels agar gambar selesai. Median 6 sampel per versi bergantian setelah pemanasan.
+  Sungai 2.454 → 2.307 ms (turun 6,0%), tengah 2.798 → 2.692 ms (3,8%), lumpur 1.895 → 1.737 ms
+  (8,4%), ngarai 1.819 → 1.476 ms (18,9%). Waktu di server berfluktuasi, terutama untuk lumpur
+  yang hanya melewati satu petak. Jangan mengubah angka ini menjadi perkiraan FPS HP.
+- Berikutnya ukur Android dengan Rusty, Sharp, POM 0, tanpa kargo, Ford HD aktif, 1100×442 tetap.
+  Bandingkan River dan Crossing, termasuk 1% low dan sendatan, dengan 25,1 dan 23,7 FPS pada .3.
+  Selisih mencakup perubahan air .4. Untuk mengisolasi optimasi ini perlu tes .4 dan .5 pada HP yang sama.
+  Jika masih berat, ukur terpisah kerja shader dasar sungai dan petak halus di sekitar ban.

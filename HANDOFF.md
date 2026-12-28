@@ -15,6 +15,15 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 - `IDEAS.md`: rencana bertahap yang sudah disetujui.
 
 ## 3. Kondisi sekarang
+Versi 20261228.5 sudah tayang (5f3c0cc). Halaman utama dan index.html cocok persis dengan berkas uji.
+- Kamera utama melewati petak tanah di luar layar atau tertutup bukit. Satu bagian yang mungkin terlihat
+  membuat seluruh petak tetap digambar. Resolusi, detail, jejak, air dan fisika tetap seperti 20261228.4.
+- Di sungai, panggilan gambar tanah turun dari 90 ke 78. Uji 192 sudut lulus. Dari sembilan pasang gambar,
+  60 piksel berbeda dengan selisih paling besar 2/255 per kanal. Lihat akhir IDEAS.md untuk metode dan batasnya.
+- deploy.js, speed.js dan r45.js lulus, termasuk hutan dua arah dan sungai pelan. exact.js dan cmp.py
+  terhadap ee83059 identik untuk lama vs lama dan lama vs baru, 5.652 langkah dan selisih posisi 0 m.
+- Tunggu Speed test HP 20261228.5. Acuan HP terakhir 20261228.3 mendahului perubahan air dan tanah.
+
 Versi 20261228.4 sudah tayang (33c9151 dan 6420454). Halaman utama dan index.html cocok dengan berkas lokal. Lihat akhir IDEAS.md.
 - Di luar rawa, bagian air yang seluruhnya kering dilewati saat membuat permukaan. Tujuh permukaan air
   berkurang 5.542 segitiga, sekitar 1,1% seluruh adegan di FOREST 664. Belum ada hasil FPS HP untuk perubahan ini.
@@ -115,8 +124,8 @@ Tanah yang tertutup bukit, lapisan yang tak terlihat dan salinan jejak berlebih 
 - Bagian 6 dan speed.js lulus. deploy.js tanpa berkas hilang atau error. r45.js lulus dua arah dan sungai pelan.
   exact.js + cmp.py melawan a273c23, 5.652 langkah, old vs old serta old vs new first difference at step None, 0 m.
 - Lihat akhir IDEAS.md untuk langkah tes HP, metode uji dan angka per lokasi.
-Sebelum push kode game, tunjukkan gambar dan hasil pengukuran lalu tunggu persetujuan pemilik.
-Push dokumentasi selama investigasi sudah diizinkan.
+Instruksi terbaru pemilik menggantikan permintaan izin lama. Setelah diuji, langsung push setiap perubahan ke main.
+Satu perubahan besar per commit. Laporkan hasil, gambar pembanding dan batas pengujian.
 Jangan turunkan resolusi demi fps. Target pemilik di atas PS3. Papan petunjuk perlu ditinjau desain, posisi dan tabrakannya
 karena sering menghalangi jalur. Belum disentuh di tahap ini. Pohon, rumput, rumah dan batu masih sederhana. Kompresi tekstur belum dikerjakan.
 
