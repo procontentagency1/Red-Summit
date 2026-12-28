@@ -74,7 +74,7 @@ Pemilik ingin beban tanah turun sampai 10× bila memungkinkan dengan tampilan te
 Resolusi, tekstur, pola ban, kedalaman alur, lumpur, fisika dan cara menyetir harus tetap. Minta persetujuan sebelum kode game masuk main.
 Pemilik mengizinkan push dokumentasi selama investigasi supaya agen lain bisa melanjutkan.
 
-Eksperimen lokal 20261228.2, belum tayang:
+Rencana awal eksperimen 20261228.2 sebelum pengujian (lihat keputusan akhir di bawah)
 1. Di shader tanah, lewati warna dan normal kering saat md tepat 1 dan lumut saat road tepat 1.
    Jangan ubah rumus campuran atau mengganti TEX. Awasi tepi transisi di GPU Android.
 2. Catat batas semua segi empat bekas ban pada peta ownRT, lebihkan 15 cm untuk filter dan sampel tetangga.
@@ -103,10 +103,10 @@ Eksperimen lokal 20261228.2, belum tayang:
 - Bandingkan waktu gambar tanah lama/baru bergantian di satu sesi Chromium. Pisahkan pemanasan dan jangan jalankan tes lain
   bersamaan. Angka server hanya untuk perbandingan. Pakai Speed test HP untuk keputusan akhir.
 
-### Hasil akhir di server untuk calon versi 20261228.2
+### Hasil akhir di server untuk versi 20261228.2
 
-Tiga perubahan lokal di index.html mengikuti butir 1–3 di atas. Semua penutup sambungan dipertahankan.
-Versi game publik masih 20261228.1 selama menunggu persetujuan pemilik. Target 10× belum tercapai.
+Tiga perubahan di index.html mengikuti butir 1–3 di atas. Semua penutup sambungan dipertahankan.
+Versi 20261228.2 sudah tayang di GitHub Pages, diverifikasi sesuai commit 1034b42. Target 10× belum tercapai.
 
 | Tempat | Panggilan gambar tanah | Segitiga tanah | Waktu median lama → baru (ms) | Penghematan waktu |
 |---|---:|---:|---:|---:|
@@ -127,14 +127,10 @@ Jangan pakai angka ini untuk memprediksi FPS HP.
   Jumlah panggilan gambar cetakan tajam yang dihitung turun dari 1.440 ke 217. Luas total area tulis tinggal 12,44%.
 - Hasil tes bagian 6 dan speed.js ada di HANDOFF bagian 3. Jangan mengulang percobaan menghapus penutup petak.
 
-Untuk sesi berikutnya, periksa versi dan git status dulu. Bila index.html masih sama dengan a273c23,
-lampiran percakapan Red-Summit-20261228.2.patch memuat ketiga perubahan. Dari akar repo jalankan
-`git apply --check Red-Summit-20261228.2.patch` lalu `git apply Red-Summit-20261228.2.patch` jika cocok.
-Setelah itu `git hash-object index.html` harus menghasilkan `46838d53678307efb687c681a96c6128ff9cdafd`.
-Jika sudah cocok sejak awal, jangan pasang dua kali. Red-Summit-perbandingan.html berisi 14 PNG dan pembanding 2×.
-Kedua lampiran ada di ruang kerja percakapan, tidak ikut push dokumentasi.
+Tiga commit sudah masuk main. Jangan pasang patch lagi. Urutannya 1a77ff4 (lapisan tanah), 3d1ca4f (jejak),
+1034b42 (petak tertutup bukit). Berkas perbandingan di percakapan berisi 14 PNG dan data waktu dalam CSV.
 
-Tunggu izin pemilik untuk push kode. Sesudah rilis, periksa versi di Pages dan ulang Speed test di HP yang sama
+Langkah selanjutnya, ulang Speed test di HP yang sama
 pada 1100×442, Rusty, Sharp, POM 0, tanpa muatan. Bandingkan FPS, 1% low, sendatan dan Prep terhadap bagian 3.
 Periksa sambungan tanah saat kamera bergerak di bukit dan jejak saat melintasi batas peta. Jika hasil memburuk,
 uji tiga perubahan terpisah. Jika sungai tetap paling lambat, pisahkan biaya tanah di sungai sebelum mengubah air.
