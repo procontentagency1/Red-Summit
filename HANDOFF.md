@@ -16,7 +16,8 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 
 ## 3. Kondisi sekarang
 Prioritas berikutnya adalah menaikkan FPS sungai dekat desa awal tanpa menurunkan kualitas gambar.
-Pemilik merasa 20261228.2 lebih lancar secara umum, tetapi sungai masih berat. Ukur ulang di HP dulu.
+Hasil Android 20261228.3 sudah masuk. Prioritaskan tanah dan petak jejak, lalu sisa beban pemandangan sungai.
+Jangan kurangi efek air, batu atau percikan berdasarkan tes ini. Lihat [diagnosis HP](IDEAS.md#diagnosis-hp-202612283).
 Setelah performa membaik, lanjutkan interaksi ban, percikan dan tampilan air. Lihat [rencana sungai](IDEAS.md#sungai-dekat-desa-awal).
 
 Versi 20261228.3 khusus diagnosis sungai sudah tayang (72c52b6). Halaman utama dan index.html di GitHub Pages cocok dengan berkas yang diuji.
@@ -32,7 +33,11 @@ Tahap 1 utama sudah selesai. Tidak ada perubahan kualitas grafis atau mekanik un
   Periksa jarak kedua putaran dan jumlah Spray. Jumlah dapat bervariasi karena acak dan tergantung FPS.
 - Tes logika Chromium dengan waktu buatan dan gambar dimatikan menghasilkan 13,3 m tiap putaran,
   6.086 partikel normal dan 6.060 saat tersembunyi (total dua putaran). Jangan gunakan angka waktu tes ini untuk HP.
-  Belum ada hasil Android untuk versi ini. Jangan menyimpulkan kenaikan FPS sebelum diukur.
+- HP pemilik, Rusty, Sharp, POM 0, Ford HD aktif, 1100×442, tanpa muatan. FPS normal 20261228.1 → 20261228.3
+  pada dua sesi terpisah, lumpur diam 29,7 → 31,8, melaju 31,7 → 34,6, mulai gas 28,9 → 30,9,
+  sungai diam 24,2 → 25,1, desa 30,9 → 31,7, ngarai 29,7 → 32,6. Versi .3 menambah tes setelah optimasi .2.
+- Menyeberang 23,7 FPS, 1% low 12,0 dan 24 dari 128 gambar >50 ms. Tanpa menggambar percikan 23,9 FPS.
+  Sungai diam tanpa tanah 40,1 FPS, tanpa air 27,8. Belum ada pembanding tanpa tanah saat menyeberang.
 - Chromium lokal lulus deploy.js, speed.js dan r45.js (hutan dua arah, sungai pelan, tombol FPS dan Ford).
   exact.js dan cmp.py terhadap 20261228.2, 5.652 langkah lama vs lama serta lama vs baru identik, selisih posisi 0 m.
 
@@ -94,7 +99,7 @@ Jangan pakai angka kecepatannya untuk menilai HP.
 
 Versi 20261228.2 sudah tayang atas izin pemilik (1a77ff4, 3d1ca4f, 1034b42). Halaman utama dan index.html di GitHub Pages cocok persis dengan berkas yang diuji. Gunakan 20261228.1 sebagai acuan tes HP.
 Tanah yang tertutup bukit, lapisan yang tak terlihat dan salinan jejak berlebih bisa dilewati. Resolusi tetap.
-- Waktu menggambar tanah saja berkurang 16–24% di tiga lokasi di server. FPS Android versi baru belum diukur.
+- Waktu menggambar tanah saja berkurang 16–24% di tiga lokasi di server. Hasil Android sesudah optimasi ada di atas (20261228.3).
 - Tujuh pasang gambar 1100×442 dibandingkan. 56 dari 3.403.400 piksel berubah, maksimum 3/255 per kanal.
   Tidak terlihat detail hilang. Semua penutup sambungan tanah tetap ada. Peta jejak lulus uji lintas tepi.
 - Bagian 6 dan speed.js lulus. deploy.js tanpa berkas hilang atau error. r45.js lulus dua arah dan sungai pelan.

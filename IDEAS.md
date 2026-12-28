@@ -141,7 +141,7 @@ uji tiga perubahan terpisah. Jika sungai tetap paling lambat, pisahkan biaya tan
 **Prioritas pertama adalah menaikkan FPS dan mengurangi sendatan di HP dengan gambar sekarang tetap utuh.**
 Setelah terbukti lebih lancar, tingkatkan interaksi air dan tampilan sungai satu per satu. Pemilik merasa versi
 20261228.2 jauh lebih lancar secara umum, tetapi FPS masih turun di sungai. Air dan percikan terasa kurang nyata
-dibanding lumpur. Belum ada angka HP untuk versi ini. Bagian ini masih rencana.
+dibanding lumpur. Pengukuran HP dilanjutkan pada 20261228.3. Rencana visual tetap menunggu kenaikan FPS.
 
 ### Apa yang sudah diketahui
 
@@ -222,4 +222,35 @@ serta waktu gambar di HP. Jika tambahan menghabiskan kenaikan performa, cari car
   Utamakan selisih yang konsisten di kedua putaran. Jika hasil bercampur, ulang saat HP sudah dingin.
   Crossing mengukur biaya menggambar percikan saat melaju. Simulasi partikel dan kabut tetap aktif.
   Belum ada uji terpisah untuk setiap kecepatan, pantulan, vegetasi dan arah kamera.
-- Versi 20261228.3 sudah tayang dari commit 72c52b6. Tidak perlu memasang patch lagi. Tunggu hasil tes HP.
+- Versi 20261228.3 sudah tayang dari commit 72c52b6. Tidak perlu memasang patch lagi. Hasil HP ada di bawah.
+
+### Diagnosis HP 20261228.3
+
+Rusty, Sharp, 1100×442 tetap, POM 0, Ford HD aktif, tanpa muatan. Urutan putaran kedua dibalik.
+Waktu per gambar sekitar 1000/FPS, mencakup seluruh game. Tidak ada gambar >100 ms.
+
+| Kondisi | FPS | Putaran 1 / 2 | ms/gambar | 1% low | >50 ms / total |
+|---|---:|---:|---:|---:|---:|
+| Sungai diam | 25,1 | 25,0 / 25,1 | 39,84 | 15 | 15/137 |
+| Tanpa air | 27,8 | 27,8 / 27,8 | 35,97 | 20 | 8/150 |
+| Tanpa tanah | 40,1 | 40,1 / 40,1 | 24,94 | 20 | 4/218 |
+| Tanpa keduanya | 46,8 | 46,7 / 46,8 | 21,37 | 22,5 | 1/254 |
+| Air sederhana | 25,9 | 25,9 / 25,8 | 38,61 | 20 | 13/141 |
+| Tanpa batu khusus | 25,1 | 24,9 / 25,4 | 39,84 | 13,3 | 17/137 |
+| Menyeberang | 23,7 | 23,7 / 23,7 | 42,19 | 12 | 24/128 |
+| Menyeberang tanpa gambar percikan | 23,9 | 24,5 / 23,3 | 41,84 | 12 | 21/130 |
+
+- Tanah termasuk petak jejak memberi selisih terbesar saat diam, 14,90 ms dengan air dan 14,60 ms tanpa air.
+  Selisih air 3,87 ms dengan tanah dan 3,57 ms tanpa tanah. Belum ada bukti kuat biaya tambahan besar
+  akibat keduanya bertumpuk. Ini perbandingan waktu total, bukan pengukuran langsung GPU.
+- Lumpur diam 31,8 FPS, tanpa tanah 58,2 FPS. Selisih 14,26 ms, hanya 0,64 ms lebih kecil daripada di sungai.
+  Sungai tanpa tanah dan air masih 4,19 ms lebih lambat daripada lumpur tanpa tanah. Selidiki objek lain
+  dan beban CPU dari sudut kamera itu. Fisika sungai 5,47 ms/langkah, lumpur 5,06. Draw CPU 9,68 vs 8,69 ms.
+  Jangan menjumlahkan waktu CPU dan GPU atau menganggap seluruh selisih berasal dari dasar sungai HD.
+- Percikan menghasilkan 4.512 vs 4.699 partikel, 12,8 vs 13,2 m/putaran, 124 vs 128 cetakan ban.
+  Perubahan FPS berbalik arah antarputaran. Biaya menggambar percikan belum terbukti dominan.
+  Tes tidak memisahkan biaya membuat dan menggerakkan partikel.
+- Target rata-rata 30 FPS perlu menghemat sekitar 6,51 ms saat diam dan 8,86 ms saat menyeberang.
+  Uji lokal dulu dengan kamera dan gerak yang sama. Pisahkan tanah dasar, petak jejak dan detail khusus
+  penyeberangan tanpa mengubah collider. Periksa juga vegetasi dan objek desa dari arah sungai.
+  Bandingkan gambar, fisika, FPS, 1% low dan sendatan sebelum memilih perubahan untuk rilis.
