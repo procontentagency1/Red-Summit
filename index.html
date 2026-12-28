@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Red Summit</title>
-<meta name="rs-version" content="20261228.3">
+<meta name="rs-version" content="20261228.4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1c0f09">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1604,7 +1604,13 @@ function sheet(cols,rows,at,level,x,z,reach,round,flow,dome){ // a flat grid; ea
   const pos=[], dep=[], rim=[], idx=[];
   for(let j=0;j<=rows;j++) for(let i=0;i<=cols;i++){ const u=i/cols, w=j/rows, [px,pz]=at(u,w), y=typeof level==='function'?level(u,w):level; pos.push(px,y,pz); dep.push(Math.hypot(px-x,pz-z)>(round||1e9)?-1:y-height(px,pz));
     rim.push(round?1:smooth(0,.16,u)*smooth(1,.84,u)*smooth(0,.2,w)*smooth(1,.8,w)); } // streams fade out at their ends instead of stopping short
-  for(let j=0;j<rows;j++) for(let i=0;i<cols;i++){ const a=j*(cols+1)+i, b=a+cols+1; idx.push(a,a+1,b, b,a+1,b+1); }
+  // vD is interpolated from the three depths. The shader discards vD <= 0.
+  // Keep a 1 cm margin and all shoreline triangles, even those with just one wet corner.
+  for(let j=0;j<rows;j++) for(let i=0;i<cols;i++){
+    const a=j*(cols+1)+i, b=a+cols+1, edge=Math.max(dep[a+1],dep[b]);
+    if(Math.max(edge,dep[a])>=-.01) idx.push(a,a+1,b);
+    if(Math.max(edge,dep[b+1])>=-.01) idx.push(b,a+1,b+1);
+  }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('depth',new THREE.Float32BufferAttribute(dep,1)); g.setAttribute('rim',new THREE.Float32BufferAttribute(rim,1)); g.setIndex(idx); g.computeBoundingSphere();
   if(typeof level==='function') level=level(.5,.5);
   const rt=new THREE.WebGLCubeRenderTarget(128,{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
