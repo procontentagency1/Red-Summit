@@ -10,14 +10,15 @@ Belum dikerjakan kecuali disebut lain. Urutan dari atas ke bawah.
 
 ## Posisi sekarang
 - Cara baru menggambar tanah terukur di HP Android: 19-21 fps jadi 28-30 fps (di jalur lumpur hutan).
-- Perbaikan fisika sudah dipasang, fisika tetap sama persis, tapi fps-nya belum terukur di HP.
-- Jejak ban tajam (pola kembang, alur dalam, jeep ambles di lumpur) sudah dipasang; bebannya belum terukur di HP.
+- Tahap 1 utama selesai. Di HP pada versi 20261228.1, fisika saat diam turun dari 10,00 ke 4,78 ms per langkah.
+- Paket jejak dalam saat melaju menambah sekitar 4,2 ms per gambar pada versi tersebut. Pemilik ingin efeknya tetap utuh.
+- Optimasi tanah dan jejak 20261228.2 sudah tayang. Prioritas sekarang adalah [FPS sungai](#sungai-dekat-desa-awal).
 
 ## Tahap
 0. SELESAI: alat tes dan skrip pembuat aset ada di `tools/` (lihat tools/README.md).
-1. FPS: ukur perbaikan fisika di HP. Paksa game ambil versi terbaru (sekarang bisa telat 10 menit). Speed test lebih teliti: nomor versi, diulang bergantian, waktu hitung dipisah, sendatan dihitung, pindah otomatis ke sungai/desa/ngarai, tombol salin.
-   - Ukur beban jejak ban di HP (baris "Without deep tracks"). Kalau berat, hemat dulu (petak lebih kecil atau lebih kasar), jangan langsung dimatikan.
-   - Ukur di HP berapa lama fisika dan persiapan gambar makan waktu di prosesor. Kalau besar, pindahkan fisika ke inti lain (Web Worker); kalau kecil, lewati.
+1. SELESAI. Pengukuran FPS dan fisika di HP (lihat HANDOFF bagian 3). Paksa game ambil versi terbaru (sekarang bisa telat 10 menit). Speed test lebih teliti: nomor versi, diulang bergantian, waktu hitung dipisah, sendatan dihitung, pindah otomatis ke sungai/desa/ngarai, tombol salin.
+   - Beban jejak diukur dengan "Without deep tracks". Pertahankan ukuran dan ketajaman petak jejak.
+   - Waktu fisika dan persiapan gambar sudah diukur. Belum ada keputusan untuk memindahkan fisika ke Web Worker.
 2. Pecah kode jadi file kecil per urusan. Tampilan dan perilaku harus sama persis, dibuktikan dengan uji.
 3. Satu sudut contoh mutu tinggi (pohon, rumput, rumah, batu, jalan, air), dinilai dengan mata dan Speed test. Dipakai sebagai patokan.
    - Foto tekstur untuk rumah, jembatan, pagar, papan (mulai dari desa awal).
@@ -194,3 +195,32 @@ tepi air, pantulan dan ban bergerak. Tunjukkan hasil dan tunggu izin sebelum pus
 
 Bandingkan tiap tambahan dengan versi sungai yang sudah dipercepat. Periksa video gerak normal dan lambat
 serta waktu gambar di HP. Jika tambahan menghabiskan kenaikan performa, cari cara lebih ringan sebelum rilis.
+
+### Investigasi awal sungai pada 20261228.2
+
+- photographMirrors membuat peta pantulan sekali saat memuat game. Saat bermain tetap ada biaya membaca peta itu.
+- Satu pengambilan gambar di FOREST 664, Chromium 1100×442, POM 0, mencatat 529 panggilan dan 503.055 segitiga
+  termasuk bayangan. Tujuh permukaan air dikirim ke proses gambar, termasuk danau dan penyeberangan lain.
+  Batu khusus di sungai menyumbang 26.363 segitiga. Angka ini belum menunjukkan berapa piksel yang terlihat
+  atau berapa lama GPU HP mengerjakannya.
+- Bila pengujian HP menunjukkan air mahal, periksa bagian grid yang kering. Shader sudah membuang piksel
+  dengan vD <= 0. Uji melewati segitiga yang ketiga sudutnya berada di sisi kering, dengan batas aman.
+  Periksa tepian dangkal saat bergerak. Jangan memotong berdasarkan jarak saja.
+- Bila batu mahal, uji pengelompokan batu per bagian sungai agar bagian di luar kamera bisa dilewati.
+  Bandingkan biaya tambahan panggilan gambar dengan penghematan segitiga. Pertahankan semua collider.
+
+### Calon 20261228.3 untuk mengukur penyebab di HP
+
+- Speed test diperluas dari 15 ke 21 kondisi saat Ford HD aktif. Rincian di HANDOFF bagian 3.
+  Ini alat diagnosis. Tampilan bermain biasa belum dioptimalkan lagi.
+- Pemeriksaan gambar terpisah di Chromium 550×221 dengan adegan beku memastikan 7 panggilan air,
+  90 tanah, 1 kelompok batu dan 2 kelompok percikan hilang hanya pada mode yang sesuai.
+  Basic water mengubah efek air lokal dengan detail tanah tetap aktif. Setelah pemulihan semua hitungan kembali.
+  Dibanding gambar awal, 15 nilai kanal berubah maksimum 1/255. Mengulang gambar biasa tanpa mengganti mode
+  juga mengubah 12 nilai kanal maksimum 1/255. Perbandingan saat menjalankan ulang simulasi tidak identik.
+- Laporan HP perlu dibandingkan dalam ms per gambar (1000 dibagi FPS) pada dua putaran secara terpisah.
+  Utamakan selisih yang konsisten di kedua putaran. Jika hasil bercampur, ulang saat HP sudah dingin.
+  Crossing mengukur biaya menggambar percikan saat melaju. Simulasi partikel dan kabut tetap aktif.
+  Belum ada uji terpisah untuk setiap kecepatan, pantulan, vegetasi dan arah kamera.
+- Patch percakapan Red-Summit-20261228.3.patch berisi index.html dan tools/test/speed.js.
+  Hanya gunakan pada versi 20261228.2 yang belum mendapat perubahan tersebut. Tunggu persetujuan sebelum push kode.

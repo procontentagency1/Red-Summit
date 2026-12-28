@@ -19,6 +19,23 @@ Prioritas berikutnya adalah menaikkan FPS sungai dekat desa awal tanpa menurunka
 Pemilik merasa 20261228.2 lebih lancar secara umum, tetapi sungai masih berat. Ukur ulang di HP dulu.
 Setelah performa membaik, lanjutkan interaksi ban, percikan dan tampilan air. Lihat [rencana sungai](IDEAS.md#sungai-dekat-desa-awal).
 
+Calon versi 20261228.3 khusus diagnosis sungai, belum tayang. Game publik masih 20261228.2.
+Tahap 1 utama sudah selesai. Tidak ada perubahan kualitas grafis atau mekanik untuk bermain biasa.
+- Saat siap diuji di Android, gunakan Rusty, Sharp, POM 0, 1100×442, tanpa muatan seperti tes sebelumnya.
+  Aktifkan "Ford: new look" (bawaan), lalu ☰ → Speed test. Biarkan otomatis sekitar 2½–3 menit dan pilih Copy results.
+  Laporan harus menunjukkan Ford HD on untuk mendapat semua 21 kondisi, dua putaran dengan urutan dibalik.
+- River diam di FOREST 664. Bandingkan normal dengan tanpa air, tanpa tanah, tanpa keduanya, Basic water
+  (matikan efek HD permukaan air saja) dan Without ford stones (batu khusus disembunyikan, tabrakan tetap).
+  Pengujian tanpa tanah juga menyembunyikan petak jejak. Membuka tanah atau air dapat mengubah bagian lain yang terlihat.
+- Crossing mulai di FOREST 660 dengan kecepatan awal 5 m/s. Without spray drawing hanya menyembunyikan
+  gambar dua kelompok percikan (spray dan surge). Pembuatan serta gerak partikel, kabut dan ombak tetap aktif.
+  Periksa jarak kedua putaran dan jumlah Spray. Jumlah dapat bervariasi karena acak dan tergantung FPS.
+- Tes logika Chromium dengan waktu buatan dan gambar dimatikan menghasilkan 13,3 m tiap putaran,
+  6.086 partikel normal dan 6.060 saat tersembunyi (total dua putaran). Jangan gunakan angka waktu tes ini untuk HP.
+  Belum ada hasil Android untuk versi ini. Jangan menyimpulkan kenaikan FPS sebelum diukur.
+- Chromium lokal lulus deploy.js, speed.js dan r45.js (hutan dua arah, sungai pelan, tombol FPS dan Ford).
+  exact.js dan cmp.py terhadap 20261228.2, 5.652 langkah lama vs lama serta lama vs baru identik, selisih posisi 0 m.
+
 Sudah jalan: tiga jeep, misi antar, bengkel, derek, rawa, desa, hutan, sungai, puncak; tampilan sungai HD (hanya di satu tempat, dekat desa awal);
 cipratan air dan lumpur; penghitung fps dan "Speed test" di menu ☰.
 
