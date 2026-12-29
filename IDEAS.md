@@ -558,3 +558,83 @@ di Mud idle, River dan Crossing pada HP dalam satu laporan. Pembanding memaksa s
 sepanjang rute. Saat melintasi lereng, keduanya bisa memakai shader lama. Tes bertambah
 enam putaran pendek. Jika berulang kali lebih lambat atau 1% low memburuk, evaluasi kembali
 pemilihan shader. Periksa juga biaya kompilasi awal dua varian pada perangkat Android.
+
+## Uji berulang tanah 20261229.7
+
+Data HP 20261229.6 dari pemilik, 1100 × 494 fixed, rusty, sharp, POM 0, tanpa muatan.
+HP baru di-restart. Utamakan pasangan dalam sesi yang sama. Perbandingan lintas tanggal
+dapat terpengaruh suhu, proses latar, baterai dan urutan pengujian.
+
+| Lokasi | Full patch shader | As it is | Selisih FPS | Sendatan >50 ms lama → kini |
+|---|---:|---:|---:|---:|
+| Mud idle | 29,6 | 31,0 | +4,7% | 0 → 0 |
+| River | 24,1 | 24,7 | +2,5% | 13 → 12 |
+| Crossing | 22,4 | 22,9 | +2,2% | 28 → 17 |
+
+Dua putaran di atas memberi petunjuk awal. Crossing tanpa tanah mencapai 38,6 FPS dan
+tanpa air 25,0 FPS. Jangan menganggap efek menghilangkan tanah sama dengan potensi cache.
+
+Terrain test di menu saat menyetir terpisah dari Speed test. Ketiga mode di tiap lokasi
+berurutan dalam satu putaran. Ulang enam putaran dengan semua permutasi ABC, CBA, BCA,
+ACB, CAB, BAC. Lokasi pertama juga bergiliran. Tiap mode mendapat satu frame awal dan
+pemanasan 850 ms sebelum sampel sekitar 2,7 detik. Total 54 sesi pendek.
+- A Full patch shader menguji petak sekitar jeep tanpa optimasi khusus lahan datar.
+- B As it is memakai jalur normal 20261229.6.
+- C Grid cache memakai B dan menyimpan dua sampel warna dasar serta dua suku tetap
+  fase awan pada simpul grid tanah. Tekstur RGBA32UI 673 × 353 berukuran sekitar 3,6 MiB.
+  Dibuat sekali dalam tes, dilepas pada akhir atau pembatalan. Shader membaca empat nilai
+  dari satu texel. Posisi simpul tepi dan kedua tingkat detail harus sama dengan grid asli.
+  Pencahayaan bergerak, jejak, permukaan air dan petak detail dekat jeep tetap dinamis.
+
+B vs A mengukur efek shader .6, C vs B mengukur cache. Ringkasan memakai median enam
+perubahan relatif FPS per pasangan pada putaran yang sama dan jumlah kemenangan sebelum
+pembulatan. FPS gabungan dan enam angka per putaran tetap ada. Bandingkan juga 1% low,
+sendatan, jarak tiap lintasan dan perubahan dari putaran awal ke akhir. Restart tidak
+dikontrol langsung. Urutan seimbang membantu mengurangi bias pemanasan. Jangan menganggap
+selisih kecil atau hitungan kemenangan sebagai bukti statistik. Target 10–20% belum terbukti.
+Pemilik menerima penurunan 1–2% hanya bila keuntungan di tempat lain jauh lebih besar.
+
+Sembilan pasang gambar B dan C pada Chromium 1100 × 442. Sebanyak 161 piksel berbeda dari
+4.375.800 dan maksimum 10/255 per kanal. Panggilan gambar dan segitiga sama. Perbandingan
+tersedia di lampiran Red-Summit-tanah-11.html. Gunakan node speed.js terrain setelah setup
+_t2 untuk menguji urutan, hitungan median dengan jam simulasi, pembatalan, cache dan save.
+
+Waktu lapisan tanah dalam ms pada Chromium SwiftShader 1100 × 494 dengan readPixels.
+Median setelah mengeluarkan sampel pertama tiap mode, enam sampel bergantian per mode.
+Cross adalah kamera diam di tengah air, sedangkan Crossing di HP bergerak.
+
+| Kamera | B | C | Perubahan waktu |
+|---|---:|---:|---:|
+| river | 2030.0 | 1985.5 | -2.2% |
+| bank | 2243.5 | 2188.5 | -2.5% |
+| mud | 1375.0 | 1376.5 | +0.1% |
+| cross | 1865.5 | 1880.0 | +0.8% |
+
+Rentang tumpang tindih. Manfaat belum terbukti. Pertahankan C khusus di tes sambil
+menunggu data GPU HP. Hindari menambah biaya memori ke permainan utama tanpa bukti.
+
+## Arah eksperimen besar setelah tes tanah
+
+1. Profil di HP. Coba EXT_disjoint_timer_query_webgl2 bila tersedia. Baca secara asinkron,
+   abaikan sampel disjoint. Hindari readPixels saat bermain. Jika tidak tersedia, jalankan
+   pengukuran bergantian memakai geometri dan depth sama, material sederhana dibanding asli.
+   Pisahkan biaya tekstur, bayangan, tanah, dan transparansi air. Gunakan rute dan kamera
+   rekaman tetap untuk membandingkan beban render, lalu validasi dengan simulasi normal.
+2. Prototipe area penyeberangan desa dahulu. Buat data material per petak sebelum game
+   berjalan untuk warna dasar, bobot campuran material dan kondisi basah statis. Simpan
+   detail frekuensi tinggi, normal, pencahayaan bergerak, sudut kamera, alur ban dan
+   pantulan sebagai lapisan dinamis. Periksa memori puncak, waktu muat, batas petak,
+   tekstur berulang, perubahan sudut pandang dan goyangan detail saat kamera bergerak.
+   Data penyeberangan fordAB dan fordC sudah ada. Ukur berapa banyak kerja material lama
+   yang masih terjadi sebelum ditimpa lapisan akhir. Jangan sekadar menambah sampler
+   karena shader penyeberangan sudah memakai 16 sampler fragmen.
+3. Untuk air, fordCurrent sudah mengarahkan arus di sekitar batu. Coba simulasi offline
+   berdasarkan relief sungai untuk peta kecepatan, pusaran dan busa di belakang rintangan.
+   Pertahankan reaksi jeep secara langsung. Rujukan teknis Carlos Gonzalez-Ochoa,
+   Rendering Rapids in Uncharted 4, SIGGRAPH 2016, https://advances.realtimerendering.com/s2016/
+   Gagasan material tanah di atas adalah usulan untuk Red Summit.
+4. Sebelum merombak mesin, uji satu area dengan resolusi sama. Pada 22,9 FPS anggaran
+   penyeberangan sekitar 43,7 ms per frame. Untuk mencapai 30 FPS perlu menghemat sekitar
+   10,3 ms. Bandingkan median, 1% low dan sendatan per detik setelah HP panas. Jaga fisika
+   dan kualitas gambar. Catat hasil per perangkat, termasuk saat tambahan bandwidth
+   menghabiskan penghematan komputasi.

@@ -15,6 +15,17 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 - `IDEAS.md`: rencana bertahap yang sudah disetujui.
 
 ## 3. Kondisi sekarang
+Versi 20261229.7 (4ad50c9) tayang. Halaman utama dan index.html sama persis dengan hasil uji.
+- Saat menyetir buka menu, Terrain test, biarkan sekitar 3–4 menit lalu Copy results.
+  Ada 54 sesi pendek. Enam urutan di tiga lokasi membandingkan Full patch shader (A),
+  As it is (B, normal .6) dan Grid cache (C, hanya tes). Speed test biasa tetap tersedia.
+- Simulasi 5.652 langkah identik dengan .6. deploy.js, r45.js, node speed.js dan
+  node speed.js terrain lulus termasuk pemulihan save, muatan, pembatalan dan salin.
+  Tes simulasi memakai jam buatan. Lihat IDEAS.md untuk hasil gambar dan timing terpisah.
+- Tunggu hasil Terrain test HP sebelum mengaktifkan cache. Hasil tes .6 setelah restart
+  hanya dua putaran. Pemilik ingin bukti berulang dan bersedia menguji perubahan besar.
+
+### Riwayat 20261229.6
 20261229.6 menambahkan shader khusus untuk petak detail 10 × 10 m di sekitar jeep saat
 seluruh petak cukup datar. Shader ini melewati efek tebing dan membatasi perhitungan
 bayangan ke dekat badan dan roda. Lereng tetap memakai shader lengkap. Resolusi tetap.
@@ -23,7 +34,7 @@ bayangan ke dekat badan dan roda. Lereng tetap memakai shader lengkap. Resolusi 
 - Chromium lulus deploy.js, r45.js, speed.js termasuk pembatalan pada mode pembanding,
   pemulihan muatan dan rs-save. exact.js dan cmp.py identik dengan .5 selama 5.652 langkah.
   Sembilan gambar dibandingkan dan 2.935 titik diperiksa. Hasil waktu server beragam.
-- Belum ada hasil HP .6. Catatan di akhir IDEAS.md memuat hasil HP .5 dan angka uji server.
+- Hasil HP .6 sudah dicatat pada bagian uji berulang di IDEAS.md.
 
 ### Riwayat 20261229.5
 20261229.5 mengirim bagian tanah 20 m yang masih mungkin terlihat di setiap petak 40 m.
