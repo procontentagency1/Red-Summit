@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Red Summit</title>
-<meta name="rs-version" content="20261228.7">
+<meta name="rs-version" content="20261228.8">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1c0f09">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1052,15 +1052,43 @@ const FORD=(()=>{ const [x,z]=FOREST.at(667), [dx,dz]=FOREST.dir(667), at=(du,of
 const fordU={value:new THREE.Vector4(FORD.x,FORD.z,FORD.half,1)};
 const fordMap=(img,srgb)=>{ const t=new THREE.Texture(img); t.flipY=false; t.anisotropy=2; if(srgb) t.colorSpace=THREE.SRGBColorSpace; t.needsUpdate=true; return t; };
 const carU={uCar:{value:new THREE.Vector4(0,0,1,0)},uCarK:{value:0},uW1:{value:new THREE.Vector4(1e4,1e4,1e4,1e4)},uW2:{value:new THREE.Vector4(1e4,1e4,1e4,1e4)}};
+// Local water height and bank distance for the two terrain vertex shaders.
+// This sampler is vertex-only. The ford already uses 16 fragment textures.
+const riverSurface=(()=>{
+  const size=96, pixels=new Uint8Array(size*size*4);
+  for(let j=0,k=0;j<size;j++) for(let i=0;i<size;i++){
+    const q=riverAt(FORD.x+(i+.5-size/2)*.5,FORD.z+(j+.5-size/2)*.5);
+    pixels[k++]=Math.round(255*THREE.MathUtils.clamp(.5+(q.level-FORD.level)/8,0,1));
+    pixels[k++]=Math.round(255*Math.min(1,q.d/16));
+    pixels[k++]=0; pixels[k++]=255;
+  }
+  const t=new THREE.DataTexture(pixels,size,size);
+  t.magFilter=t.minFilter=THREE.LinearFilter; t.needsUpdate=true; return t;
+})();
+const bedVertex=`
+#ifdef FORD
+  uniform sampler2D surfaceT;
+  uniform vec4 uFord;
+  uniform float uLevel;
+  varying vec2 vBed;
+  vec2 bedAt(vec3 w){
+    vec2 rg=textureLod(surfaceT,(w.xz-uFord.xy)/48.+.5,0.).rg;
+    return vec2(uLevel+(rg.x-.5)*8.-w.y,rg.y*16.);
+  }
+#endif`;
 const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog),carU,
-  {hT:{value:tex.h},turfT:{value:tex.turf},uPOM:{value:1},ownT:{value:ownRT.texture},uOwn:{value:groundOwn},uInk:{value:ink},uPatch:{value:new THREE.Vector3(1e4,1e4,9)},redT:{value:tex.red},dryT:{value:tex.dry},mudT:{value:tex.mud},rockT:{value:tex.rock},nDry:{value:tex.nDry},nMud:{value:tex.nMud},nRock:{value:tex.nRock},uSmear:smear,uTime:clock,maskT:{value:maskTex},lightT:{value:shadowRT.texture},trackT:{value:trackRT.texture},skyT:{value:sky},uFord:fordU,uLevel:{value:FORD.level},fordAB:{value:fordMap(IMG.ford_ab)},fordC:{value:fordMap(IMG.ford_c,true)}}),
+  {hT:{value:tex.h},turfT:{value:tex.turf},uPOM:{value:1},ownT:{value:ownRT.texture},uOwn:{value:groundOwn},uInk:{value:ink},uPatch:{value:new THREE.Vector3(1e4,1e4,9)},redT:{value:tex.red},dryT:{value:tex.dry},mudT:{value:tex.mud},rockT:{value:tex.rock},nDry:{value:tex.nDry},nMud:{value:tex.nMud},nRock:{value:tex.nRock},uSmear:smear,uTime:clock,maskT:{value:maskTex},lightT:{value:shadowRT.texture},trackT:{value:trackRT.texture},skyT:{value:sky},uFord:fordU,uLevel:{value:FORD.level},surfaceT:{value:riverSurface},fordAB:{value:fordMap(IMG.ford_ab)},fordC:{value:fordMap(IMG.ford_c,true)}}),
   vertexShader:`#include <common>
   #include <fog_pars_vertex>
+    ${bedVertex}
   attribute float ao; varying float vAo; uniform vec3 uPatch; uniform sampler2D dryT; uniform float uTime;
   varying vec3 vW,vN,vBroad; varying vec2 st;
   void main(){ vAo=ao; vW=(modelMatrix*vec4(position,1.)).xyz; vN=normal; st=(vW.xz-vec2(${X0}.,-220.))/vec2(${WIDE}.,440.);
     vW.y-=.8*step(max(abs(vW.x-uPatch.x),abs(vW.z-uPatch.y)),uPatch.z-1.5); /* ducks under the fine patch round the jeep */
     { float cl=sin(vW.x*.043+uTime*.11+sin(vW.z*.031)*1.7)*sin(vW.z*.051-uTime*.08+sin(vW.x*.027)*1.9); vBroad=vec3(textureLod(dryT,vW.xz*.019+.37,3.5).r, textureLod(dryT,vW.xz*.047+.11,3.5).r, 1.-.45*smoothstep(.15,.6,cl)); }
+    #ifdef FORD
+      vBed=bedAt(vW);
+    #endif
     vec4 mvPosition=viewMatrix*vec4(vW,1.); gl_Position=projectionMatrix*mvPosition;
     #include <fog_vertex>
   }`,
@@ -1075,6 +1103,9 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
   uniform vec4 uFord; uniform float uLevel;
   uniform vec2 uSmear; uniform float uTime,uCarK; uniform vec4 uCar,uW1,uW2;
   varying vec3 vW,vN,vBroad; varying vec2 st; varying float vAo;
+  #ifdef FORD
+    varying vec2 vBed;
+  #endif
   void main(){
     vec3 G=normalize(vN); vec2 p=vW.xz;
     vec3 toEye=vW-cameraPosition; float dist=length(toEye); vec3 V=toEye/dist;
@@ -1096,94 +1127,119 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
     float fo=smoothstep(-214.,-258.,vW.x); // out west the earth is dark and green
     fo=max(fo,.9*smoothstep(34.,11.,vW.y+(vBroad.x-.12)*120.)); // and so is the foot of the mountain
     vec3 alb=vec3(0.), nt=vec3(0.,0.,1.), n=G, fine=vec3(0.);
-    if(steep<.999){ // level ground: a wall never needs any of this
-      vec2 tk=dist<90.?texture2D(trackT,st).rg:vec2(0.);
-      if(close) p+=V.xz/max(-V.y,.3)*tk.r*.1*step(V.y,0.); // look down into the rut
-      // relief: close by, one look along the eye's line is enough to make stones stand up
-      float deepen=.085*uPOM*smoothstep(12.,7.,dist);
-      if(deepen>0.&&V.y<0.) p+=V.xz/max(-V.y,.35)*deepen*.2*(TEX(hT,p*.23,gx*.23,gy*.23,-.95).r-.62);
-      float nearK=smoothstep(40.,14.,dist);
-      if(nearK>0.) hh=mix(.5,TEX(hT,p*.23,gx*.23,gy*.23,-.95).r,nearK);
-      float patchy=vBroad.y;
-      md=clamp((m.r*1.4-hh*.62-.04)*2.8,0.,1.)*step(.02,m.r); // mud fills the hollows first, the stones keep their heads out
-      damp=max(m.g*smoothstep(.075,.15,patchy)*.7,m.b);
-      if(md<1.){
-        vec3 red=TEX(redT,p*.17,gx*.17,gy*.17,-.95).rgb, loose=TEX(dryT,p*.23,gx*.23,gy*.23,-.95).rgb;
-        alb=mix(red*vec3(1.08,1.12,1.14), loose*vec3(1.2,.93,.8), .25+m.g*.55);
-        alb*=clamp(.72+wide*2.7,.84,1.18);
-        alb*=mix(vec3(1.),vec3(.62,.55,.55),damp*.8);
-        alb*=mix(1.,mix(.8,1.2,smoothstep(.1,.85,hh)),nearK);                        // dark between the stones, pale on top
-        alb*=mix(vec3(1.),vec3(.8,.68,.6),smoothstep(.04,.65,m.r)*(1.-md)*.7);        // smeared all over, round every puddle
-      }
-      if(md>0.) alb=mix(alb,TEX(mudT,p*.19,gx*.19,gy*.19,-.95).rgb*vec3(1.08,.72,.5),md);
-      tr=tk.r; float tx=0., tz=0.;
-      if(close){
-        if(tk.r+tk.g>.004){
-          vec2 tk2=texture2D(trackT,st-uSmear*vec2(${(1/WIDE).toFixed(6)},.0022)).rg; tr=(tk.r+tk2.r)*.5;
-          tx=texture2D(trackT,st+vec2(${(.22/WIDE).toFixed(6)},0.)).r-tk.r; tz=texture2D(trackT,st+vec2(0.,.0005)).r-tk.r;
-          alb*=1.+(tk.g+tk2.g)*.22; }
-        vec3 n1=vec3(0.); if(md<1.) n1=TEX(nDry,p*.23,gx*.23,gy*.23,-.95).xyz*2.-1.;
-        nt=md>0. ? mix(n1*1.5,(TEX(nMud,p*.19,gx*.19,gy*.19,-.95).xyz*2.-1.)*1.7,md) : n1*1.5;
-        float grain=1.-smoothstep(9.,24.,dist); // small stones, only underfoot
-        if(grain>0.) fine=(TEX(nDry,p*.93,gx*.93,gy*.93,-.95).xyz*2.-1.)*grain;
-      }
-      alb*=(1.-tr*.48)*(1.+(fine.x-fine.y)*.1*(1.-md));
-      vec2 ownN=vec2(0.);
-      if(close&&max(abs(p.x-uOwn.x),abs(p.y-uOwn.y))<uOwn.z&&all(greaterThanEqual(p,uInk.xy))&&all(lessThanEqual(p,uInk.zw))){ // the jeep's own fresh marks, sharp enough to show every lug
-        vec3 o0=texture2D(ownT,p/32.).rgb, o1=texture2D(ownT,(p+vec2(.06,0.))/32.).rgb-o0, o2=texture2D(ownT,(p+vec2(0.,.06))/32.).rgb-o0;
-        ownN=vec2(o1.r+o1.b*.7-o1.g*.6, o2.r+o2.b*.7-o2.g*.6)*1.7; ownR=o0.r;
-        alb*=mix(vec3(1.),vec3(.58,.48,.40),smoothstep(.04,.5,o0.r)); // turned up wet earth
-        alb*=(1.+o0.g*(1.-o0.r)*.55)*(1.-o0.b*.3);                    // pale pushed-up edges, dark lug prints
-      } // grit: every small stone has a lit and a dark side
-      if(fo>0.){
-        float lum=dot(alb,vec3(.3,.55,.15)), tone=vBroad.y, road=max(smoothstep(.2,.75,m.g+(tone-.15)*.9),md);
-        vec3 moss=vec3(0.);
-        if(road<1.){
-          vec3 turf=TEX(turfT,p*.37,gx*.37,gy*.37,-.95).rgb*(.72+2.4*vBroad.x);
-          moss=turf*mix(vec3(.6,.84,.46),vec3(1.28,1.08,.62),smoothstep(.06,.3,tone))*clamp(.8+lum*1.4,.8,1.3); // green in the hollows of the noise, sere on its backs
-          moss=mix(moss,vec3(lum)*vec3(1.05,.86,.6),smoothstep(.14,.23,vBroad.x)*.45); // bare brown patches
+    #ifdef FORD
+    // Keep the complete material at the shoreline and under fresh tread marks.
+    float bed=fk*smoothstep(.23,.42,vBed.x)*(1.-smoothstep(5.6,6.9,vBed.y));
+    if(bed>0.&&max(abs(p.x-uOwn.x),abs(p.y-uOwn.y))<uOwn.z){
+      vec2 outside=max(uInk.xy-p,p-uInk.zw);
+      bed*=smoothstep(.35,1.2,max(outside.x,outside.y));
+    }
+    #else
+    const float bed=0.;
+    #endif
+    if(bed<1.){
+      if(steep<.999){ // level ground: a wall never needs any of this
+        vec2 tk=dist<90.?texture2D(trackT,st).rg:vec2(0.);
+        if(close) p+=V.xz/max(-V.y,.3)*tk.r*.1*step(V.y,0.); // look down into the rut
+        // relief: close by, one look along the eye's line is enough to make stones stand up
+        float deepen=.085*uPOM*smoothstep(12.,7.,dist);
+        if(deepen>0.&&V.y<0.) p+=V.xz/max(-V.y,.35)*deepen*.2*(TEX(hT,p*.23,gx*.23,gy*.23,-.95).r-.62);
+        float nearK=smoothstep(40.,14.,dist);
+        if(nearK>0.) hh=mix(.5,TEX(hT,p*.23,gx*.23,gy*.23,-.95).r,nearK);
+        float patchy=vBroad.y;
+        md=clamp((m.r*1.4-hh*.62-.04)*2.8,0.,1.)*step(.02,m.r); // mud fills the hollows first, the stones keep their heads out
+        damp=max(m.g*smoothstep(.075,.15,patchy)*.7,m.b);
+        if(md<1.){
+          vec3 red=TEX(redT,p*.17,gx*.17,gy*.17,-.95).rgb, loose=TEX(dryT,p*.23,gx*.23,gy*.23,-.95).rgb;
+          alb=mix(red*vec3(1.08,1.12,1.14), loose*vec3(1.2,.93,.8), .25+m.g*.55);
+          alb*=clamp(.72+wide*2.7,.84,1.18);
+          alb*=mix(vec3(1.),vec3(.62,.55,.55),damp*.8);
+          alb*=mix(1.,mix(.8,1.2,smoothstep(.1,.85,hh)),nearK);                        // dark between the stones, pale on top
+          alb*=mix(vec3(1.),vec3(.8,.68,.6),smoothstep(.04,.65,m.r)*(1.-md)*.7);        // smeared all over, round every puddle
         }
-        vec3 loam=mix(alb,vec3(lum)*vec3(1.12,.88,.62),.7);
-        alb=mix(alb,mix(moss,loam,road),fo);
+        if(md>0.) alb=mix(alb,TEX(mudT,p*.19,gx*.19,gy*.19,-.95).rgb*vec3(1.08,.72,.5),md);
+        tr=tk.r; float tx=0., tz=0.;
+        if(close){
+          if(tk.r+tk.g>.004){
+            vec2 tk2=texture2D(trackT,st-uSmear*vec2(${(1/WIDE).toFixed(6)},.0022)).rg; tr=(tk.r+tk2.r)*.5;
+            tx=texture2D(trackT,st+vec2(${(.22/WIDE).toFixed(6)},0.)).r-tk.r; tz=texture2D(trackT,st+vec2(0.,.0005)).r-tk.r;
+            alb*=1.+(tk.g+tk2.g)*.22; }
+          vec3 n1=vec3(0.); if(md<1.) n1=TEX(nDry,p*.23,gx*.23,gy*.23,-.95).xyz*2.-1.;
+          nt=md>0. ? mix(n1*1.5,(TEX(nMud,p*.19,gx*.19,gy*.19,-.95).xyz*2.-1.)*1.7,md) : n1*1.5;
+          float grain=1.-smoothstep(9.,24.,dist); // small stones, only underfoot
+          if(grain>0.) fine=(TEX(nDry,p*.93,gx*.93,gy*.93,-.95).xyz*2.-1.)*grain;
+        }
+        alb*=(1.-tr*.48)*(1.+(fine.x-fine.y)*.1*(1.-md));
+        vec2 ownN=vec2(0.);
+        if(close&&max(abs(p.x-uOwn.x),abs(p.y-uOwn.y))<uOwn.z&&all(greaterThanEqual(p,uInk.xy))&&all(lessThanEqual(p,uInk.zw))){ // the jeep's own fresh marks, sharp enough to show every lug
+          vec3 o0=texture2D(ownT,p/32.).rgb, o1=texture2D(ownT,(p+vec2(.06,0.))/32.).rgb-o0, o2=texture2D(ownT,(p+vec2(0.,.06))/32.).rgb-o0;
+          ownN=vec2(o1.r+o1.b*.7-o1.g*.6, o2.r+o2.b*.7-o2.g*.6)*1.7; ownR=o0.r;
+          alb*=mix(vec3(1.),vec3(.58,.48,.40),smoothstep(.04,.5,o0.r)); // turned up wet earth
+          alb*=(1.+o0.g*(1.-o0.r)*.55)*(1.-o0.b*.3);                    // pale pushed-up edges, dark lug prints
+        } // grit: every small stone has a lit and a dark side
+        if(fo>0.){
+          float lum=dot(alb,vec3(.3,.55,.15)), tone=vBroad.y, road=max(smoothstep(.2,.75,m.g+(tone-.15)*.9),md);
+          vec3 moss=vec3(0.);
+          if(road<1.){
+            vec3 turf=TEX(turfT,p*.37,gx*.37,gy*.37,-.95).rgb*(.72+2.4*vBroad.x);
+            moss=turf*mix(vec3(.6,.84,.46),vec3(1.28,1.08,.62),smoothstep(.06,.3,tone))*clamp(.8+lum*1.4,.8,1.3); // green in the hollows of the noise, sere on its backs
+            moss=mix(moss,vec3(lum)*vec3(1.05,.86,.6),smoothstep(.14,.23,vBroad.x)*.45); // bare brown patches
+          }
+          vec3 loam=mix(alb,vec3(lum)*vec3(1.12,.88,.62),.7);
+          alb=mix(alb,mix(moss,loam,road),fo);
+        }
+        if(fk>0.){ // the showpiece: what the baked maps say about this very spot
+          vec2 fu=(p-uFord.xy)/(2.*uFord.z)+.5;
+          fu+=vec2(sin(p.y*5.+uTime*2.1),cos(p.x*4.3+uTime*1.7))*.0008*clamp(under*5.,0.,1.); // seen through moving water
+          const vec2 third=vec2(1.,.6666667);
+          vec3 fa=texture2D(fordAB,fu*third,-.85).xyz;
+          vec3 fb=texture2D(fordAB,vec2(fu.x,.6666667+fu.y*.3333333),-.85).xyz;
+          vec4 fc=texture2D(fordC,fu,-.85);
+          fwet=fb.x*fk; fpud=fb.y*fk;
+          alb=mix(alb,mix(vec3(dot(fc.rgb,vec3(.3,.55,.15))),fc.rgb,.8)*vec3(.96,.95,.9),fc.a*fk);
+          alb*=mix(vec3(1.),vec3(.5,.45,.42),fwet*(1.-step(0.,under)*.45));
+          if(under>0.) alb*=mix(vec3(1.),vec3(.7,.62,.5),fk*smoothstep(0.,.2,under));
+          fslope=(fa.xy-.5)*3.2*fk; bake=mix(1.,fa.z*1.25,fk);
+        }
+        vec3 bump=vec3(nt.x*.75+fine.x*.9+tx*2.+ownN.x,0.,nt.y*.75+fine.y*.9+tz*2.+ownN.y)*(1.-.45*fk)-vec3(fslope.x,0.,fslope.y)*1.55;
+        n=normalize(G+bump*(1.-steep));
       }
-      if(fk>0.){ // the showpiece: what the baked maps say about this very spot
-        vec2 fu=(p-uFord.xy)/(2.*uFord.z)+.5;
-        fu+=vec2(sin(p.y*5.+uTime*2.1),cos(p.x*4.3+uTime*1.7))*.0008*clamp(under*5.,0.,1.); // seen through moving water
-        const vec2 third=vec2(1.,.6666667);
-        vec3 fa=texture2D(fordAB,fu*third,-.85).xyz;
-        vec3 fb=texture2D(fordAB,vec2(fu.x,.6666667+fu.y*.3333333),-.85).xyz;
-        vec4 fc=texture2D(fordC,fu,-.85);
-        fwet=fb.x*fk; fpud=fb.y*fk;
-        alb=mix(alb,mix(vec3(dot(fc.rgb,vec3(.3,.55,.15))),fc.rgb,.8)*vec3(.96,.95,.9),fc.a*fk);
-        alb*=mix(vec3(1.),vec3(.5,.45,.42),fwet*(1.-step(0.,under)*.45));
-        if(under>0.) alb*=mix(vec3(1.),vec3(.7,.62,.5),fk*smoothstep(0.,.2,under));
-        fslope=(fa.xy-.5)*3.2*fk; bake=mix(1.,fa.z*1.25,fk);
+      if(steep>.001){ // walls: the rock photo laid on from the two sides
+        vec2 wx=vec2(p.y,vW.y)*.085, wz=vec2(p.x,vW.y)*.085;
+        vec2 xdx=vec2(d3x.z,d3x.y)*.055, xdy=vec2(d3y.z,d3y.y)*.055, zdx=d3x.xy*.055, zdy=d3y.xy*.055;
+        float side=smoothstep(.35,.65,G.x*G.x/(G.x*G.x+G.z*G.z+1e-4));
+        bool useX=side>.001, useZ=side<.999, detail=dist<70.;
+        vec3 rk=vec3(0.), rn=vec3(0.,0.,1.);
+        if(useZ){ rk=TEX(rockT,wz,zdx,zdy,-1.15).rgb; if(detail) rn=TEX(nRock,wz,zdx,zdy,-1.15).xyz*2.-1.; }
+        if(useX){ vec3 c=TEX(rockT,wx,xdx,xdy,-1.15).rgb; rk=useZ?mix(rk,c,side):c;
+          if(detail){ vec3 nx=TEX(nRock,wx,xdx,xdy,-1.15).xyz*2.-1.; rn=useZ?mix(rn,nx,side):nx; } }
+        if(dist<34.){ vec2 fw=side>.5?wx:wz, fx_=side>.5?xdx:zdx, fy_=side>.5?xdy:zdy; // fine cracks over the big ones
+          float fine_=TEX(rockT,fw*5.3+.31,fx_*5.3,fy_*5.3,-.85).g; rk*=mix(1.,clamp(fine_/.15,.35,1.9),.6*smoothstep(34.,20.,dist)); }
+        // beds of rock: the same photograph pulled out sideways gives uneven layers no formula would draw
+        vec2 sq=vec2((p.x+p.y)*.0045+wide*.4, vW.y*.062);
+        float beds=TEX(rockT,sq,vec2((d3x.x+d3x.z)*.0045,d3x.y*.062),vec2((d3y.x+d3y.z)*.0045,d3y.y*.062),0.).g/.165;
+        vec3 stone=max(mix(vec3(.17),rk,1.12),0.)*vec3(1.0,.73,.67)*clamp(.45+.6*beds,.62,1.45)*clamp(.66+3.2*wide,.74,1.28);
+        stone=mix(stone,stone*vec3(1.14,.95,.78),smoothstep(.9,1.5,beds));
+        if(fo>0.){ float lum=dot(stone,vec3(.3,.55,.15)); vec3 grey=mix(stone,vec3(lum)*vec3(.82,.92,.8),.85);
+          float moss_=smoothstep(.45,.95,G.y+wide*1.6+(beds-1.)*.55)*smoothstep(.55,1.15,beds+(G.y-.5)); // in patches, the stone showing between
+          stone=mix(stone,mix(grey,vec3(.075,.105,.038)*(.4+lum*6.),moss_),fo); }
+        alb=steep<.999?mix(alb,stone,steep):stone;
+        n=normalize(mix(n,normalize(G+mix(vec3(rn.x,rn.y,0.),vec3(0.,rn.y,rn.x),side)*1.5),steep));
       }
-      vec3 bump=vec3(nt.x*.75+fine.x*.9+tx*2.+ownN.x,0.,nt.y*.75+fine.y*.9+tz*2.+ownN.y)*(1.-.45*fk)-vec3(fslope.x,0.,fslope.y)*1.55;
-      n=normalize(G+bump*(1.-steep));
     }
-    if(steep>.001){ // walls: the rock photo laid on from the two sides
-      vec2 wx=vec2(p.y,vW.y)*.085, wz=vec2(p.x,vW.y)*.085;
-      vec2 xdx=vec2(d3x.z,d3x.y)*.055, xdy=vec2(d3y.z,d3y.y)*.055, zdx=d3x.xy*.055, zdy=d3y.xy*.055;
-      float side=smoothstep(.35,.65,G.x*G.x/(G.x*G.x+G.z*G.z+1e-4));
-      bool useX=side>.001, useZ=side<.999, detail=dist<70.;
-      vec3 rk=vec3(0.), rn=vec3(0.,0.,1.);
-      if(useZ){ rk=TEX(rockT,wz,zdx,zdy,-1.15).rgb; if(detail) rn=TEX(nRock,wz,zdx,zdy,-1.15).xyz*2.-1.; }
-      if(useX){ vec3 c=TEX(rockT,wx,xdx,xdy,-1.15).rgb; rk=useZ?mix(rk,c,side):c;
-        if(detail){ vec3 nx=TEX(nRock,wx,xdx,xdy,-1.15).xyz*2.-1.; rn=useZ?mix(rn,nx,side):nx; } }
-      if(dist<34.){ vec2 fw=side>.5?wx:wz, fx_=side>.5?xdx:zdx, fy_=side>.5?xdy:zdy; // fine cracks over the big ones
-        float fine_=TEX(rockT,fw*5.3+.31,fx_*5.3,fy_*5.3,-.85).g; rk*=mix(1.,clamp(fine_/.15,.35,1.9),.6*smoothstep(34.,20.,dist)); }
-      // beds of rock: the same photograph pulled out sideways gives uneven layers no formula would draw
-      vec2 sq=vec2((p.x+p.y)*.0045+wide*.4, vW.y*.062);
-      float beds=TEX(rockT,sq,vec2((d3x.x+d3x.z)*.0045,d3x.y*.062),vec2((d3y.x+d3y.z)*.0045,d3y.y*.062),0.).g/.165;
-      vec3 stone=max(mix(vec3(.17),rk,1.12),0.)*vec3(1.0,.73,.67)*clamp(.45+.6*beds,.62,1.45)*clamp(.66+3.2*wide,.74,1.28);
-      stone=mix(stone,stone*vec3(1.14,.95,.78),smoothstep(.9,1.5,beds));
-      if(fo>0.){ float lum=dot(stone,vec3(.3,.55,.15)); vec3 grey=mix(stone,vec3(lum)*vec3(.82,.92,.8),.85);
-        float moss_=smoothstep(.45,.95,G.y+wide*1.6+(beds-1.)*.55)*smoothstep(.55,1.15,beds+(G.y-.5)); // in patches, the stone showing between
-        stone=mix(stone,mix(grey,vec3(.075,.105,.038)*(.4+lum*6.),moss_),fo); }
-      alb=steep<.999?mix(alb,stone,steep):stone;
-      n=normalize(mix(n,normalize(G+mix(vec3(rn.x,rn.y,0.),vec3(0.,rn.y,rn.x),side)*1.5),steep));
+    #ifdef FORD
+    if(bed>0.){
+      // Retain the photographed stones, local relief and light under the turbid water.
+      vec2 bp=vW.xz;
+      vec2 uv=(bp-uFord.xy)/(2.*uFord.z)+.5;
+      vec3 relief=texture2D(fordAB,uv*vec2(1.,.6666667),-.85).xyz;
+      vec4 stone=texture2D(fordC,uv,-.85);
+      vec3 sand=texture2D(dryT,bp*.23,.7).rgb*vec3(.20,.18,.15)+vec3(.037,.035,.034);
+      alb=mix(alb,mix(sand,stone.rgb*vec3(.45,.41,.37),stone.a),bed);
+      n=normalize(mix(n,normalize(G-vec3(relief.x-.5,0.,relief.y-.5)*3.7),bed));
+      bake=mix(bake,relief.z*1.25,bed);
     }
+    #endif
     vec2 lm=texture2D(lightT,st).rg; float shade=lm.r*m.a*mix(1.,lm.g,.45);
     shade*=vBroad.z; // clouds drifting over the land
     alb=mix(alb,vec3(dot(alb,vec3(.33)))*vec3(1.16,1.1,1.04),smoothstep(26.,48.,vW.y)*.2); // paler stone high up
@@ -1200,23 +1256,27 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
     vec3 col=alb*(amb*vAo*lm.g+SUNC*max(dot(n,L),0.)*shade)*near*bake;
     if(ownR>.05){ float wk=smoothstep(.15,.7,ownR)*clamp(md+damp*.6+.1,0.,1.); // wet mud in a fresh groove: a glint and a little sky
       col+=wk*(SUNC*pow(max(dot(n,normalize(L-V)),0.),48.)*.3*shade+vec3(.40,.46,.62)*(.01+.2*pow(1.-clamp(dot(n,-V),0.,1.),4.)))*near; }
-    if(fk>0.&&under>0.){ // the net of light the ripples throw on the bed
-      float c1=texture2D(hT,p*.21+vec2(.031,.022)*uTime).g, c2=texture2D(hT,p*.29-vec2(.025,.034)*uTime).g;
-      col+=SUNC*alb*pow(max(0.,1.-abs(c1-c2)*2.6),6.)*.6*shade*fk*smoothstep(0.,.08,under)*smoothstep(1.,.25,under); }
-    float wet=max(max(md,max(damp*.55,tr*m.g*.5)),fwet*.75)*(1.-steep);
-    vec3 h=normalize(L-V);
-    float rough=clamp(.92-wet*.68-alb.r*.35*wet+fine.x*.2,.18,1.); // how rough this very spot is
-    if(wet>.002){ col+=SUNC*pow(max(dot(n,h),0.),2./(rough*rough))*shade*wet*.22*(1.-steep);
-    col+=vec3(.30,.32,.48)*pow(1.-max(dot(-V,n),0.),4.)*wet*.5; // the sky, grazing the wet earth
-    }
-    float water=smoothstep(-.08,.08,m.b*.95+tr*md*.45-(close?hh:.5)*.8-.12)*md*(1.-steep); // puddles find the low places
-    water=max(water,smoothstep(.25,.7,fpud)*(1.-steep));
-    if(water>.001){
-      vec3 wn=normalize(vec3(nt.x*.04,1.,nt.y*.04)), r=reflect(V,wn);
-      vec2 u=vec2(atan(r.z,r.x)*RECIPROCAL_PI2+.5, asin(clamp(r.y,-1.,1.))*RECIPROCAL_PI+.5);
-      vec3 sk=min(textureLod(skyT,u,0.).rgb,vec3(3.));
-      float fr=.12+.88*pow(1.-max(dot(-V,wn),0.),4.);
-      col=mix(col,col*.55+sk*mix(vec3(.48,.36,.3),vec3(.8,.8,.82),fk)*fr*mix(.45,1.,shade),water*.85);
+    if(bed<1.){
+      vec3 submerged=col;
+      if(fk>0.&&under>0.){ // the net of light the ripples throw on the bed
+        float c1=texture2D(hT,p*.21+vec2(.031,.022)*uTime).g, c2=texture2D(hT,p*.29-vec2(.025,.034)*uTime).g;
+        col+=SUNC*alb*pow(max(0.,1.-abs(c1-c2)*2.6),6.)*.6*shade*fk*smoothstep(0.,.08,under)*smoothstep(1.,.25,under); }
+      float wet=max(max(md,max(damp*.55,tr*m.g*.5)),fwet*.75)*(1.-steep);
+      vec3 h=normalize(L-V);
+      float rough=clamp(.92-wet*.68-alb.r*.35*wet+fine.x*.2,.18,1.); // how rough this very spot is
+      if(wet>.002){ col+=SUNC*pow(max(dot(n,h),0.),2./(rough*rough))*shade*wet*.22*(1.-steep);
+      col+=vec3(.30,.32,.48)*pow(1.-max(dot(-V,n),0.),4.)*wet*.5; // the sky, grazing the wet earth
+      }
+      float water=smoothstep(-.08,.08,m.b*.95+tr*md*.45-(close?hh:.5)*.8-.12)*md*(1.-steep); // puddles find the low places
+      water=max(water,smoothstep(.25,.7,fpud)*(1.-steep));
+      if(water>.001){
+        vec3 wn=normalize(vec3(nt.x*.04,1.,nt.y*.04)), r=reflect(V,wn);
+        vec2 u=vec2(atan(r.z,r.x)*RECIPROCAL_PI2+.5, asin(clamp(r.y,-1.,1.))*RECIPROCAL_PI+.5);
+        vec3 sk=min(textureLod(skyT,u,0.).rgb,vec3(3.));
+        float fr=.12+.88*pow(1.-max(dot(-V,wn),0.),4.);
+        col=mix(col,col*.55+sk*mix(vec3(.48,.36,.3),vec3(.8,.8,.82),fk)*fr*mix(.45,1.,shade),water*.85);
+      }
+      col=mix(col,submerged,bed);
     }
     gl_FragColor=vec4(col,1.);
     #include <tonemapping_fragment>
@@ -1256,6 +1316,7 @@ const patchGround=(()=>{
   const mat_=new THREE.ShaderMaterial({fog:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,fragmentShader:groundMat.fragmentShader,
     vertexShader:`#include <common>
     #include <fog_pars_vertex>
+    ${bedVertex}
     uniform sampler2D fieldT,trackT,ownT,hT,maskT,dryT; uniform vec4 uInk; uniform vec3 uPatch,uOwn; uniform float uTime;
     varying float vAo; varying vec3 vW,vN,vBroad; varying vec2 st;
     void main(){
@@ -1270,6 +1331,9 @@ const patchGround=(()=>{
       if(max(abs(w.x-uOwn.x),abs(w.y-uOwn.y))<uOwn.z&&all(greaterThanEqual(w,uInk.xy))&&all(lessThanEqual(w,uInk.zw))) ok=.25*(textureLod(ownT,(w+vec2(.07,.03))/32.,0.).rg+textureLod(ownT,(w+vec2(-.03,.07))/32.,0.).rg+textureLod(ownT,(w+vec2(-.07,-.03))/32.,0.).rg+textureLod(ownT,(w+vec2(.03,-.07))/32.,0.).rg);
       float y=v.x+fade*(-max(tk.r*.15,ok.r*.2)+max(tk.g*.06*(1.-tk.r),ok.g*.07*(1.-ok.r))+(clods-.45)*.12*m.r*(1.-tk.r*.6)+(stones-.5)*.045*max(m.g,.4));
       vW=vec3(w.x,y,w.y); { float cl=sin(vW.x*.043+uTime*.11+sin(vW.z*.031)*1.7)*sin(vW.z*.051-uTime*.08+sin(vW.x*.027)*1.9); vBroad=vec3(textureLod(dryT,vW.xz*.019+.37,3.5).r, textureLod(dryT,vW.xz*.047+.11,3.5).r, 1.-.45*smoothstep(.15,.6,cl)); } vAo=v.y; vN=vec3(v.z,sqrt(max(0.,1.-v.z*v.z-v.w*v.w)),v.w);
+      #ifdef FORD
+        vBed=bedAt(vW);
+      #endif
       vec4 mvPosition=viewMatrix*vec4(vW,1.); gl_Position=projectionMatrix*mvPosition;
       #include <fog_vertex>
     }`});
@@ -2839,7 +2903,7 @@ async function speedTest(){
   add('Mud launch',{...forest(64),launch:true},[normal,tracks]);
   add('River',forest(664),[normal,'Without water','Without ground','Without ground and water',
     ...(fordOn?['Basic water','Without ford stones']:[])]);
-  add('Crossing',{...forest(660),rolling:true},[normal,'Without spray drawing']);
+  add('Crossing',{...forest(660),rolling:true},[normal,'Without spray drawing','Without ground','Without water']);
   add('Village',forest(VILLAGE.u));
   add('Canyon',{at:onTrack(300),yaw:yawAt(300)});
   const order=[...runs,...runs.slice().reverse()];
