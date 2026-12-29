@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Red Summit</title>
-<meta name="rs-version" content="20261228.6">
+<meta name="rs-version" content="20261228.7">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1c0f09">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1513,8 +1513,38 @@ const rippleTex=(()=>{ // slopes of little waves in red and green, their height 
   for(let i=0;i<N*N;i++){ px[i*4]=128+127*sx[i]/mx; px[i*4+1]=128+127*sy[i]/mx; px[i*4+2]=128+127*h[i]/mh; px[i*4+3]=255; }
   const t=new THREE.DataTexture(px,N,N); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.magFilter=THREE.LinearFilter; t.minFilter=THREE.LinearMipmapLinearFilter; t.generateMipmaps=true; t.anisotropy=2; t.needsUpdate=true; return t;
 })();
-const waterU={uTime:clock,nT:{value:rippleTex},trackT:{value:trackRT.texture},carP:{value:new THREE.Vector3()},carH:{value:new THREE.Vector2(1,0)},carV:{value:new THREE.Vector3(1,0,0)},stir:{value:0},paint:{value:new THREE.Color(0.05,0.17,0.19)},
-  uFord:fordU,fordE:{value:null},uRocks:{value:FORD.rocks.map(r=>new THREE.Vector3(r.x,r.z,r.k*.85))},fordFlow:{value:new THREE.Vector2(0,.5)}};
+// Flow and rock wakes are stationary. Bake once, then animate the ripples along this field.
+const fordCurrent=(()=>{
+  const [ux,uz]=(()=>{ let best=0, bd=1e9; RIVER.forEach((q,i)=>{ const d=Math.hypot(q.x-FORD.x,q.z-FORD.z); if(d<bd){ bd=d; best=i; } }); const a=RIVER[best-3], b=RIVER[best+3], l=Math.hypot(b.x-a.x,b.z-a.z); return [(b.x-a.x)/l*.55,(b.z-a.z)/l*.55]; })();
+  const size=256, data=new Uint8Array(size*size*4), step=2*FORD.half/size;
+  const pack=v=>Math.max(0,Math.min(255,Math.round(128+v*96)));
+  for(let j=0,o=0;j<size;j++) for(let i=0;i<size;i++){
+    const x=FORD.x+(i+.5-size/2)*step, z=FORD.z+(j+.5-size/2)*step;
+    let vx=ux, vz=uz, foam=0;
+    for(const rock of FORD.rocks){
+      const dx=x-rock.x, dz=z-rock.z, k=rock.k*.85, d2=dx*dx+dz*dz+.001;
+      if(d2>49*k*k) continue;
+      const r=Math.sqrt(d2), dot=dx*ux+dz*uz, gain=Math.min(k*k/d2,1);
+      vx-=gain*(2*dx*dot/d2-ux); vz-=gain*(2*dz*dot/d2-uz);
+      const along=dot/.55, side=Math.abs(dx*uz-dz*ux)/.55;
+      const ring=smooth(k*1.9,k*.9,r)*(.6-.4*along/r);
+      const wake=along<0?0:smooth(k*(1+along*.25),0,side)*smooth(k*5,k,along);
+      foam=Math.max(foam,ring,wake*.7);
+    }
+    data[o++]=pack(vx); data[o++]=pack(vz); data[o++]=Math.round(255*foam); data[o++]=255;
+  }
+  const t=new THREE.DataTexture(data,size,size);
+  t.minFilter=t.magFilter=THREE.LinearFilter; t.needsUpdate=true; return t;
+})();
+// A disturbance stays at the contact point as the wheel moves on.
+const ripples=Array.from({length:4},()=>new THREE.Vector4(0,0,1,0));
+const sprayDelay=new Float32Array(4), wetPower=new THREE.Vector4(0,0,0,0);
+function resetWaterFx(){
+  for(const wave of ripples) wave.set(0,0,1,0);
+  sprayDelay.set([.006,.038,.021,.054]); wetPower.set(0,0,0,0);
+}
+const waterU={rings:{value:ripples},uTime:clock,nT:{value:rippleTex},trackT:{value:trackRT.texture},carP:{value:new THREE.Vector3()},carH:{value:new THREE.Vector2(1,0)},carV:{value:new THREE.Vector3(1,0,0)},stir:{value:0},paint:{value:new THREE.Color(0.05,0.17,0.19)},
+  uFord:fordU,fordE:{value:null},currentT:{value:fordCurrent}};
 const waterVS=`#include <common>
   #include <fog_pars_vertex>
   attribute float depth, rim; varying float vD, vRim; varying vec3 vW;
@@ -1525,15 +1555,15 @@ const waterFS=`#include <common>
   #include <fog_pars_fragment>
   uniform sampler2D nT, trackT; uniform samplerCube envT; uniform float uTime, stir, probeR; uniform vec3 carP, carV, probe, paint; uniform vec2 carH, flow;
   varying float vD, vRim; varying vec3 vW;
-  uniform vec4 uFord; uniform samplerCube fordE; uniform vec3 uRocks[6]; uniform vec2 fordFlow;
+  uniform vec4 uFord; uniform samplerCube fordE; uniform sampler2D currentT; uniform vec4 rings[4];
   float slab(vec3 o, vec3 d, vec3 a, vec3 b){ vec3 i=1./(d+vec3(1e-4)); vec3 t0=(a-o)*i, t1=(b-o)*i, mn=min(t0,t1), mx=max(t0,t1);
     return smoothstep(-.12,.3,min(min(mx.x,mx.y),mx.z)-max(max(max(mn.x,mn.y),mn.z),0.)); }
   void main(){
     if(vD<=0.) discard;
     vec2 p=vW.xz;
     vec3 V=normalize(vW-cameraPosition);
-    vec3 a=texture2D(nT,p*.11+flow*uTime*.045+vec2(.006,.011)*uTime).xyz, b=texture2D(nT,p*.31+flow*uTime*.12-vec2(.015,.008)*uTime).xyz;
-    vec2 slope=(a.xy-.5)*.15+(b.xy-.5)*.11;
+    vec3 a=texture2D(nT,p*.072+flow*uTime*.031+vec2(.006,.011)*uTime).xyz, b=texture2D(nT,p*.235+flow*uTime*.088-vec2(.015,.008)*uTime).xyz;
+    vec2 slope=(a.xy-.5)*.095+(b.xy-.5)*.05;
     #ifdef FORD
     float fk=uFord.w*smoothstep(uFord.z,uFord.z-6.,max(abs(p.x-uFord.x),abs(p.y-uFord.y)));
 #else
@@ -1541,36 +1571,46 @@ const waterFS=`#include <common>
 #endif
     float rockFoam=0., ripple=0.;
     if(fk>0.){ // water that goes somewhere: down the river, parting round each boulder
-      vec2 U=fordFlow, v=U, Un=normalize(U);
-      for(int i=0;i<6;i++){ vec2 d=p-uRocks[i].xy; float k=uRocks[i].z, r2=dot(d,d)+.001, rr=sqrt(r2);
-        if(rr<k*7.){ v-=min(k*k/r2,1.)*(2.*d*dot(U,d)/r2-U);
-          float ring=smoothstep(k*1.9,k*.9,rr)*(.6-.4*dot(d/rr,Un));
-          float back=dot(d,Un), side=abs(d.x*Un.y-d.y*Un.x);
-          float wake=smoothstep(k*(1.+back*.25),0.,side)*smoothstep(k*5.,k,back)*step(0.,back);
-          rockFoam=max(rockFoam,max(ring,wake*.7)); } }
-      float t=uTime*.45, h0=fract(t), h1=fract(t+.5), w0=1.-abs(2.*h0-1.);
-      vec3 f0=texture2D(nT,p*.27-v*(h0-.5)*.9).xyz, f1=texture2D(nT,p*.27-v*(h1-.5)*.9+.43).xyz, fl=mix(f1,f0,w0);
+      vec3 field=texture2D(currentT,(p-uFord.xy)/(2.*uFord.z)+.5).rgb;
+      vec2 v=(field.xy*255.-128.)/96.;
+      rockFoam=field.z;
+      float t=uTime*.32+.38*sin(dot(p,vec2(.27,.19)))+.24*cos(dot(p,vec2(-.13,.36))), h0=fract(t), h1=fract(t+.5), w0=1.-abs(2.*h0-1.);
+      vec2 uv=p*.132;
+      vec3 f0=texture2D(nT,uv-v*(h0-.5)*.52).xyz, f1=texture2D(nT,uv-v*(h1-.5)*.52+.43).xyz, fl=mix(f1,f0,w0);
       ripple=fl.z;
-      slope=mix(slope,(a.xy-.5)*.1+(fl.xy-.5)*.18,fk);
+      slope=mix(slope,(a.xy-.5)*.055+(fl.xy-.5)*(.093+.14*rockFoam),fk);
     }
     vec2 off=p-carP.xz; float r=length(off)+.001, churn=0.;
-    if(stir>.01){ // rings at the hull, two arms of a wake and foam behind
-      slope+=off/r*sin(r*6.-uTime*11.+b.z*5.)*.2*exp(-r*.42)*stir;
-      vec2 v=carV.xy; float back=-dot(off,v), side=dot(off,vec2(-v.y,v.x)), w=1.25+max(back,0.)*.3, going=carV.z;
-      float arms=exp(-pow(abs(side)-w,2.)*3.)*smoothstep(.3,2.5,back)*exp(-back*.14)*going;
+    if(stir>.01&&r<26.){
+      // Broken wave fronts travel at different speeds, drifting with the current.
+      if(r<10.) for(int i=0;i<4;i++){
+        vec4 wave=rings[i];
+        if(wave.w>0.&&wave.z>0.){
+          vec2 delta=p-wave.xy-flow*wave.z*.55;
+          float d=length(delta)+.001;
+          float crest=d-wave.z*(2.3+wave.w)+.17*(a.z-.5)+.09*(b.z-.5);
+          float pulse=crest*max(0.,1.-crest*crest*6.);
+          slope+=delta/d*pulse*(1.-wave.z)*wave.w*(.45+b.z);
+        }
+      }
+      vec2 v=carV.xy; float back=-dot(off,v), side=dot(off,vec2(-v.y,v.x)), w=1.17+max(back,0.)*(.28+.09*(a.z-.5))+.46*(b.z-.5), going=carV.z;
+      float arms=exp(-3.*(abs(side)-w)*(abs(side)-w))*smoothstep(.3,2.5,back)*exp(-back*.14)*going*(.48+a.z);
       float trail=smoothstep(w,.2,abs(side))*smoothstep(-2.,0.,back)*exp(-back*.22)*going;
       float hull=smoothstep(3.3,1.5,length(vec2(dot(off,carH)*.62,dot(off,vec2(-carH.y,carH.x)))));
       churn=clamp((trail+arms*.7+hull*.55)*stir*1.3,0.,1.);
-      slope+=(b.xy-.5)*churn*.9+vec2(-v.y,v.x)*sign(side)*arms*stir*.22;
+      slope+=(b.xy-.5)*churn*.54+vec2(-v.y,v.x)*sign(side)*arms*stir*.22;
     }
     vec3 n=normalize(vec3(-slope.x,1.,-slope.y)), R=reflect(V,n); R.y=max(R.y,.02); R=normalize(R);
     // where the mirrored ray meets a dome round the spot the picture was taken from
-    vec3 o=vW-probe; float bb=dot(o,R), cc=dot(o,o)-probeR*probeR;
-    vec3 refl=min(textureCube(envT,o+R*(sqrt(max(bb*bb-cc,0.))-bb),churn*3.).rgb,vec3(2.2))*vec3(.9,.94,.98);
+    vec3 refl=vec3(0.);
+    if(fk<1.){
+      vec3 o=vW-probe; float bb=dot(o,R), cc=dot(o,o)-probeR*probeR;
+      refl=min(textureCube(envT,o+R*(sqrt(max(bb*bb-cc,0.))-bb),churn*3.).rgb,vec3(2.2))*vec3(.9,.94,.98);
+    }
     if(fk>0.){ // a sharper mirror taken right here: the mill, the trees, the sky
       vec3 o2=vW-vec3(uFord.x,vW.y+1.3,uFord.y); float b2=dot(o2,R), c2=dot(o2,o2)-46.*46.;
       vec3 sharp=min(textureCube(fordE,o2+R*(sqrt(max(b2*b2-c2,0.))-b2),churn*3.).rgb,vec3(1.6)); float l=dot(sharp,vec3(.3,.55,.15));
-      refl=mix(refl,max(mix(vec3(l),sharp,1.7),0.)*vec3(.95,.95,.96)*mix(.38,.77,smoothstep(.02,.45,R.y)),fk); }
+      refl=mix(refl,max(mix(vec3(l),sharp,1.2),0.)*vec3(.95,.95,.96)*mix(.48,.8,smoothstep(.02,.45,R.y)),fk); }
     if(r<12.){ // the jeep in the water: a few boxes standing where it stands
       vec3 lo=vec3(dot(off,carH), vW.y-carP.y, dot(off,vec2(-carH.y,carH.x))), ld=vec3(dot(R.xz,carH), R.y, dot(R.xz,vec2(-carH.y,carH.x)));
       float tyres=max(slab(lo,ld,vec3(.9,-.1,-1.33),vec3(2.1,1.1,1.33)),slab(lo,ld,vec3(-2.1,-.1,-1.33),vec3(-.9,1.1,1.33)));
@@ -1584,18 +1624,20 @@ const waterFS=`#include <common>
     float cover=smoothstep(0.,.11,vD)*max(.2+.72*deep, max(silt,churn)*.7);
     cover*=1.-.12*fk*(1.-max(silt,churn)); body=mix(body,body*vec3(.78,.86,.62),fk*.75); F*=1.-.2*fk; // clearer here: one sees the stones
     body+=vec3(.09,.075,.045)*pow(1.-min(1.,abs(a.z-b.z)*2.4),6.)*(1.-deep)*(1.-churn); // faint light dancing on a shallow bed
-    body=mix(body,vec3(.118,.096,.072)*(.78+.36*deep),fk*(.34+.38*deep)*(1.-churn*.45));
-    cover+=fk*(1.-cover)*smoothstep(.05,.65,vD)*.27;
+    body=mix(body,vec3(.127,.107,.086)*(.78+.32*deep),fk*(.40+.42*deep)*(1.-churn*.45));
+    cover+=fk*(1.-cover)*smoothstep(.05,.65,vD)*.52;
     float alpha=cover+(1.-cover)*F;
     vec3 col=(body*cover*(1.-F)+refl*F)/max(alpha,.001);
-    float glint=pow(max(dot(n,normalize(${S3}-V)),0.),380.)*smoothstep(0.,.08,vD);
-    col+=vec3(2.6,2.,1.3)*glint; alpha=max(alpha,min(1.,glint*2.));
-    float froth=texture2D(nT,p*.53-uTime*vec2(.04,.075)).z*.55+texture2D(nT,mat2(.8,.6,-.6,.8)*p*.217+uTime*vec2(.05,-.03)).z*.45;
+    float shine=max(dot(n,normalize(${S3}-V)),0.);
+    float glint=pow(shine,245.)*smoothstep(0.,.08,vD);
+    col+=vec3(1.55,1.32,1.08)*glint; alpha=max(alpha,min(1.,glint*2.));
+    float froth=0.;
+    if(churn>.0001||rockFoam>0.) froth=texture2D(nT,p*.53-uTime*vec2(.04,.075)).z*.55+texture2D(nT,mat2(.8,.6,-.6,.8)*p*.217+uTime*vec2(.05,-.03)).z*.45;
     float foam=max(smoothstep(.055,.012,vD)*smoothstep(.56,.74,b.z)*.45, churn*smoothstep(.55,.72,froth*.92+b.z*.08+churn*.1)*.75);
     col=mix(col,vec3(.62,.5,.4),foam); alpha=max(alpha,foam);
     if(fk>0.){ float white=rockFoam*smoothstep(.52,.82,ripple*.35+froth*.55+b.z*.2)*fk*smoothstep(0.,.05,vD)*.75;
       col=mix(col,vec3(.86,.85,.8),white); alpha=max(alpha,white*.95);
-      float sun=pow(max(dot(n,normalize(${S3}-V)),0.),95.)*fk*smoothstep(0.,.1,vD); col+=vec3(1.5,1.2,.8)*sun*.24; alpha=max(alpha,min(1.,sun*.16)); }
+      float sun=pow(shine,70.)*fk*smoothstep(0.,.1,vD); col+=vec3(1.5,1.2,.8)*sun*.24; alpha=max(alpha,min(1.,sun*.16)); }
     gl_FragColor=vec4(col,alpha*vRim);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -1663,23 +1705,36 @@ const FALLFOOT=onTrack(FALL.s,10.8*FALL.side);
     sp.onBeforeRender=()=>{ sp.material.opacity=0.27+0.1*Math.sin(clock.value*2.1+i*2); sp.material.rotation=Math.sin(clock.value*0.4+i)*0.25; }; scene.add(sp); } }
 
 // the wash thrown off the wheels: two curled sheets and a tail, a handful of triangles
-const washU={uTime:clock,power:{value:0},nT:{value:rippleTex}};
+const washU={wetPower:{value:wetPower},uTime:clock,power:{value:0},nT:{value:rippleTex}};
 const washMat=new THREE.ShaderMaterial({fog:true,transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog),washU),
   vertexShader:`#include <common>
   #include <fog_pars_vertex>
-  uniform float power; varying vec2 u;
-  void main(){ u=uv; vec3 p=position; p.y*=power; p.z*=.55+.45*power; p.y*=.8; vec4 mvPosition=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mvPosition; // only a low skirt now: the drops do the rest
+  uniform float power,uTime; uniform vec4 wetPower;
+  attribute float wheel;
+  varying vec2 u, offset; varying float strength;
+  void main(){
+    u=uv;
+    float phase=wheel*2.39, drift=uTime*(4.1+.37*wheel);
+    offset=vec2(wheel*.217,phase*.25);
+    float crest=.78+.24*sin(phase+u.x*8.-drift)+.17*sin(u.x*17.+phase*2.-drift*.69);
+    strength=wetPower[int(wheel)];
+    vec3 p=position;
+    p.y*=strength*crest*.65;
+    p.z*=.67+.33*power;
+    p.z+=sign(p.z)*strength*(.28+uv.y)*(crest-.72);
+    vec4 mvPosition=modelViewMatrix*vec4(p,1.);
+    gl_Position=projectionMatrix*mvPosition;
     #include <fog_vertex>
   }`,
   fragmentShader:`#include <common>
   #include <fog_pars_fragment>
-  uniform sampler2D nT; uniform float uTime,power; varying vec2 u;
+  uniform sampler2D nT; uniform float uTime,power; varying vec2 u, offset; varying float strength;
   void main(){
-    float a=texture2D(nT,vec2(u.x*1.4+uTime*1.5,u.y*.9-uTime*1.1)).z, b=texture2D(nT,vec2(u.x*4.2+uTime*2.9,u.y*3.+uTime*.6)).z;
+    float a=texture2D(nT,offset+vec2(u.x*1.4+uTime*.28,u.y*.9-uTime*.35)).z, b=texture2D(nT,offset.yx+vec2(u.x*3.2+uTime*.56,u.y*2.+uTime*.29)).z;
     float sheet_=smoothstep(.34,0.,u.y)*smoothstep(.34,.62,a);                 // a solid skirt at the waterline
     float drops=smoothstep(.56+u.y*.16,.7+u.y*.16,b*.7+a*.3)*smoothstep(1.,.55,u.y); // breaking into drops higher up
-    float fade=smoothstep(0.,.14,u.x)*smoothstep(1.,.4,u.x);
-    gl_FragColor=vec4(mix(vec3(.46,.36,.28),vec3(.86,.83,.8),smoothstep(.45,.75,b)),min(1.,sheet_*.7+drops)*fade*min(1.,power*1.8)*.68);
+    float fade=smoothstep(0.,.14,u.x)*smoothstep(1.,.4,u.x)*smoothstep(0.,.12,u.y);
+    gl_FragColor=vec4(mix(vec3(.46,.36,.28),vec3(.86,.83,.8),smoothstep(.45,.75,b)),min(1.,sheet_*.7+drops)*fade*min(1.,strength*1.8)*.66);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     #include <fog_fragment>
@@ -1688,12 +1743,9 @@ const wash=new THREE.Group(); wash.visible=false; scene.add(wash);
 { const sheetOf=(at)=>{ const C=12,Q=4, pos=[], uv=[], idx=[];
     for(let j=0;j<=Q;j++) for(let i=0;i<=C;i++){ pos.push(...at(i/C,j/Q)); uv.push(i/C,j/Q); }
     for(let j=0;j<Q;j++) for(let i=0;i<C;i++){ const a=j*(C+1)+i, b=a+C+1; idx.push(a,a+1,b, b,a+1,b+1); }
-    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx);
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setAttribute('wheel',new THREE.Float32BufferAttribute(new Float32Array(pos.length/3).fill(wash.children.length),1)); g.setIndex(idx);
     const m=new THREE.Mesh(g,washMat); m.renderOrder=2; m.frustumCulled=false; wash.add(m); };
   for(const side of [-1,1]) sheetOf((u,v)=>[2.1-u*5.6, v*2.3*Math.sin(Math.min(1,u*1.5+.12)*2.4)*(1-u*.3), side*(1.15+u*2.1+v*v*2.0*(.3+u))]); // bow sheets
-  sheetOf((u,v)=>[-1.7-u*3.4, v*1.9*Math.sin(.35+u*2.2), (u*2-.2)*0+(v-.5)*0+((u*7)%1-.5)*0]);
-  wash.children[2].geometry.dispose();
-  wash.remove(wash.children[2]);
   for(const side of [-1,1]) sheetOf((u,v)=>[-1.6-u*4.6, v*2.5*Math.sin(.3+u*2.3)*(1-u*.3), side*(.75+u*1.2+v*.8)]); // tails behind the rear wheels
 }
 /* ---------- fuel drums, course flags ---------- */
@@ -2281,13 +2333,28 @@ function throwUp(dt,speed,fx,fz){
   if(makeDust) dustWait=0.05; if(makeMud) mudWait=0.03;
   let inMud=0, wet=0;
   for(let i=0;i<4;i++){
+    const wave=ripples[i];
+    wave.z=Math.min(1,wave.z+dt*(1.13+i*.074));
+    if(wave.z>=1) wave.w=0;
+    const sideIndex=speed<0?3-i:i;
+    const previous=wetPower.getComponent(sideIndex);
+    wetPower.setComponent(sideIndex,previous*Math.max(0,1-dt*5));
     if(!veh.wheelIsInContact(i)) continue;
     const c=veh.wheelContactPoint(i), m=mudMask(c.x,c.z), dir=Math.sign(speed)||1, deep=waterAt(c.x,c.y,c.z); inMud+=m/4;
     if(deep>0.04&&!(zone==='swamp'&&SW.bog(c.x,c.z)>0.35)){ // a wall of water to each side
       wet+=0.25;
-      if(makeMud&&fast>1.2){ const side=(i&1)?1:-1, k=Math.min(1,fast/14), y=c.y+deep;
-        const fling=(out,along,up)=>[fz*side*out+fx*speed*along+rf(-.5,.5), up, -fx*side*out+fz*speed*along+rf(-.5,.5)];
-        for(let j=0,n=5+k*11|0;j<n;j++) spray.add(c.x+rf(-.35,.35)+fz*side*.2,y+rf(0,.15),c.z+rf(-.35,.35)-fx*side*.2, ...fling(rf(.9,2.4+fast*.38),rf(.25,.9),rf(1.4,2.4+fast*.36)), rf(.06,.18),.04, rf(.45,.95), 1, y-.04);
+      const depth=smooth(.04,.46,deep), energy=Math.min(1,fast/9)*(.38+.62*depth);
+      const uneven=.81+.19*Math.sin(c.x*2.7+c.z*1.6+i*3.8+clock.value*3.3);
+      const target=Math.min(1,energy*1.45)*uneven;
+      wetPower.setComponent(sideIndex,previous+(target-previous)*Math.min(1,dt*9));
+      if(wave.z>=1&&energy>.03) wave.set(c.x,c.z,-.11*i-.12*(1.-uneven),energy*uneven);
+      if(fast>1.2) sprayDelay[i]-=dt;
+      if(fast>1.2&&sprayDelay[i]<=0){
+        const side=-Math.sign(HUB[i][1]), k=Math.min(1,fast/14), y=c.y+deep;
+        sprayDelay[i]=rf(.035,.093)*(1.2-.42*k)/uneven;
+        const lift=(.47+.53*depth)*uneven*rf(.74,1.12);
+        const fling=(out,along,up)=>[fz*side*out+fx*speed*along+rf(-.5,.5), up*lift, -fx*side*out+fz*speed*along+rf(-.5,.5)];
+        for(let j=0,n=rf(3,8)+k*10*lift|0;j<n;j++) spray.add(c.x+rf(-.35,.35)+fz*side*.2,y+rf(0,.15),c.z+rf(-.35,.35)-fx*side*.2, ...fling(rf(.9,2.4+fast*.38),rf(.25,.9),rf(1.4,2.4+fast*.36)), rf(.06,.18),.04, rf(.45,.95), 1, y-.04);
         if(Math.random()<.45+k*.55) surge.add(c.x+fz*side*.45,y+.12,c.z-fx*side*.45, ...fling(rf(.8,1.6+fast*.16),rf(.35,.75),rf(1,1.6+fast*.17)), .4+.25*k,1.2+1.1*k, rf(.3,.55), .6+.3*k, y-.3);
         if(i>1) for(let j=0,n=k*5|0;j<n;j++) spray.add(c.x-fx*.35+rf(-.2,.2),y+.1,c.z-fz*.35+rf(-.2,.2), ...fling(rf(-.8,.8),rf(-.15,.25),rf(2.5,3+fast*.45)), rf(.08,.22),.05, rf(.55,1), 1, y-.04); // the tail thrown up behind
         if(Math.random()<.18+k*.3) dust.add(c.x+fz*side*.5,y+.2,c.z-fx*side*.5, fz*side*rf(.5,1.8)+fx*speed*.35, rf(.5,1.4), -fx*side*rf(.5,1.8)+fz*speed*.35, .45,1.5+k, rf(.45,.8), .14+.12*k, FOAM);
@@ -2310,9 +2377,6 @@ function throwUp(dt,speed,fx,fz){
   if(inMud>0.2&&fast>7&&Math.random()<dt*2.5*inMud){ splash(); SFX.splash(0.3); }
   if(wet>0){
     if(!wading&&fast>2) SFX.splash(Math.min(1,fast/12));
-    if(!wading&&fast>4){ const p=car.position, y=p.y+waterAt(p.x,p.y,p.z); // going in fast: one great burst at the nose
-      for(let j=0;j<110;j++){ const a=rf(-1.7,1.7), sp=rf(1,2+fast*.35), dx=fx*Math.cos(a)-fz*Math.sin(a), dz=fz*Math.cos(a)+fx*Math.sin(a); spray.add(p.x+fx*2,y,p.z+fz*2, dx*sp+fx*speed*.3, rf(1.5,3+fast*.4), dz*sp+fz*speed*.3, rf(.05,.16),.04, rf(.6,1.1), 1, y-.05);
-        if(j<14) surge.add(p.x+fx*2+rf(-.8,.8),y+.2,p.z+fz*2+rf(-.8,.8), dx*sp*.6+fx*speed*.3, rf(1.2,2.8), dz*sp*.6+fz*speed*.3, .5,2.4, rf(.45,.75), .75, y-.4); } }
     if(fast>5&&Math.random()<dt*3){ splash(true); if(Math.random()<0.5) SFX.splash(fast/25); }
     dirty.mud.value=Math.max(0.02,dirty.mud.value-dt*0.22); dirty.dust.value=Math.max(0.02,dirty.dust.value-dt*0.2); // washed clean
   }
@@ -2520,6 +2584,7 @@ view.addEventListener('wheel',e=>{zoom=THREE.MathUtils.clamp(zoom*(1+e.deltaY*0.
 const fwd=new THREE.Vector3(), q=new THREE.Quaternion();
 const yawOf=r=>{fwd.set(1,0,0).applyQuaternion(q.copy(r));return Math.atan2(-fwd.z,fwd.x);};
 function place(x,z,yaw){
+  resetWaterFx();
   body.setTranslation({x,y:height(x,z)+1,z},true); body.setRotation({x:0,y:Math.sin(yaw/2),z:0,w:Math.cos(yaw/2)},true);
   body.setLinvel({x:0,y:0,z:0},true); body.setAngvel({x:0,y:0,z:0},true); lastHit.fill(null); snap(); camSnap=true;
 }
@@ -2647,7 +2712,7 @@ function setFps(on){ document.body.classList.toggle('showfps',on); $('fpsb').tex
 const speedPanel=$('spd');
 let testing=false, stopTest=false, skipPrints=false;
 function testDrive(){
-  const player={world,body,veh,zone,ownRT,trackRT,ownAt,patch:patchGround.visible,rope:rope.visible,
+  const player={waves:ripples.map(w=>w.clone()),delay:sprayDelay.slice(),power:wetPower.clone(),world,body,veh,zone,ownRT,trackRT,ownAt,patch:patchGround.visible,rope:rope.visible,
     bounds:ink.clone(),ground:groundOwn.clone(),hits:lastHit.slice(),roll:rolled.slice(),box:{...box},road:{...lastAt},
     p:was.p.clone(),q:was.q.clone(),lean:{...lean},vel:lastVel.clone(),acc3:acc3.clone(),
     mud:dirty.mud.value,dust:dirty.dust.value,fov:cam.fov,winch:winch.on,stir:waterU.stir.value,wash: washU.power.value,mudWait};
@@ -2668,6 +2733,7 @@ function testDrive(){
     Object.assign(box,player.box); Object.assign(lastAt,player.road); Object.assign(lean,player.lean);
     lastVel.copy(player.vel); acc3.copy(player.acc3);
     dirty.mud.value=player.mud; dirty.dust.value=player.dust;
+    ripples.forEach((w,i)=>w.copy(player.waves[i])); sprayDelay.set(player.delay); wetPower.copy(player.power);
     waterU.stir.value=player.stir; washU.power.value=player.wash; mudWait=player.mudWait;
     winch.on=player.winch; rope.visible=player.rope; patchGround.visible=player.patch;
     cam.fov=player.fov; cam.updateProjectionMatrix();
@@ -3783,7 +3849,6 @@ function cull(ax,az,ayaw,eye){ // only what is near is drawn in full
 }
 const fordRT=new THREE.WebGLCubeRenderTarget(256,{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
 waterU.fordE.value=fordRT.texture;
-waterU.fordFlow.value.set(...(()=>{ let best=0, bd=1e9; RIVER.forEach((q,i)=>{ const d=Math.hypot(q.x-FORD.x,q.z-FORD.z); if(d<bd){ bd=d; best=i; } }); const a=RIVER[best-3], b=RIVER[best+3], l=Math.hypot(b.x-a.x,b.z-a.z); return [(b.x-a.x)/l*.55,(b.z-a.z)/l*.55]; })());
 let fordOn=true;
 function setFord(on){ fordOn=on; fordU.value.w=on?1:0; fordStones.mesh.visible=on; for(const c of fordColliders) c.setEnabled(on); raysStale=true; $('demo').textContent=on?'Ford: new look':'Ford: old look'; }
 $('demo').onclick=()=>setFord(!fordOn);
