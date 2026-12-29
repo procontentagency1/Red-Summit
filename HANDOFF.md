@@ -15,6 +15,16 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 - `IDEAS.md`: rencana bertahap yang sudah disetujui.
 
 ## 3. Kondisi sekarang
+20261229.5 mengirim bagian tanah 20 m yang masih mungkin terlihat di setiap petak 40 m.
+Lihat indexVariants, terrainMask, cull dan catatan pengukuran di akhir IDEAS.md.
+- Sembilan sudut 1100 × 442 mengirim total 21,3% lebih sedikit segitiga tanah dengan jumlah
+  panggilan sama. Ada 125 piksel berbeda dari 4.375.800, maksimum 4/255 per kanal. Uji
+  siluet tambahan 192 kamera lulus. Resolusi, detail, air, jejak dan simpanan tidak diubah.
+- deploy.js, r45.js dan exact.js lulus. Posisi dan kecepatan sama persis selama 5.652 langkah
+  dibanding 20261229.4. Belum diukur di Android. CPU pemilahan bertambah sedikit sementara
+  waktu render lapisan tanah di SwiftShader turun sekitar 6–7% dalam sampel kecil.
+
+### Riwayat 20261229.4
 20261229.4 (a7e062b) tayang dan cocok persis di halaman utama serta index.html.
 Melanjutkan 20261228.8 tanpa mengubah resolusi, setelan jeep atau shader air.
 - 9041581 mengelompokkan pohon ke enam kelompok menurut jenis dan jarak. 4060b6e memperbarui

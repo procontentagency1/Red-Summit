@@ -473,3 +473,36 @@ setelah satu pemanasan (cull, render dan readPixels, Chromium SwiftShader tanpa 
 1100 × 494) justru 4740 → 4997 ms dan 4597 → 4791 ms. Sampel kecil, rentang bertumpang tindih.
 Jangan pakai waktu ini untuk menebak FPS Android. Tes 64 m versi lama tumpang tindih dengan
 tes lain sehingga waktunya tidak dipakai. Selanjutnya ukur di HP dengan setelan yang sama.
+## Pemilahan tanah 20261229.5
+
+Versi sebelumnya mempertahankan seluruh petak 40 m jika setidaknya satu dari empat bagian
+20 m terlihat. Sekarang setiap bagian menyumbang satu bit. Pilih satu dari 15 daftar indeks
+per tingkat detail untuk bagian yang masih terlihat. Semua petak berbagi daftar yang sama.
+Syaratnya grid dan urutan penutup tepi harus identik, jumlah vertex harus muat dalam Uint16
+dan langkah grid harus membagi PER/2. Kamera pantulan tetap memakai indeks penuh.
+Tidak mengurangi detail permukaan yang terlihat. Jumlah panggilan tanah tetap 520 untuk
+sembilan kamera digabung. Segitiga tanah 600.576 → 472.640. Ini hanya bagian tanah.
+
+| Kamera | Segitiga lama | Baru | Piksel beda | Selisih kanal maksimum /255 |
+|---|---:|---:|---:|---:|
+| Sungai | 83456 | 62976 | 38 | 2 |
+| Tepi | 84736 | 64256 | 12 | 1 |
+| Tengah | 81152 | 61184 | 32 | 4 |
+| Lumpur | 50432 | 37440 | 2 | 1 |
+| Ngarai | 32000 | 25600 | 9 | 1 |
+| Alur ban | 76800 | 69888 | 6 | 3 |
+| Desa | 94720 | 71552 | 14 | 1 |
+| Jalur | 46848 | 36736 | 0 | 0 |
+| Tebing | 50432 | 43008 | 12 | 1 |
+
+Chromium 1100 × 442. Dua render dalam adegan yang sama, hanya indeks dan pemilahan berbeda.
+Uji tambahan 192 kamera pada 288 × 128 membandingkan piksel tertutup tanah dengan latar
+kosong. Tidak ada perbedaan siluet. Tes ini tidak memeriksa warna atau kedalaman setiap piksel.
+
+SwiftShader, uji terpisah. Median waktu cull dari 15 kamera pada dua pengulangan
+0,41 → 0,49 ms dan 0,48 → 0,63 ms. Lapisan tanah dengan readPixels, satu pemanasan lalu
+empat sampel per versi bergantian, median di sungai 2443,5 → 2301 ms, tepi 2744,5 → 2554 ms,
+lumpur 1709,5 → 1590,5 ms. Rentang tumpang tindih. Lapisan uji juga memuat objek kamera
+bawaan di layer 7. Angka ini hanya pembanding perangkat lunak, bukan FPS game atau HP.
+Uji berikutnya di Android sebaiknya memakai perangkat, resolusi dan kualitas tetap. Cek
+River, Crossing, Driving dan 1% low. Jika CPU meningkat, bandingkan biaya ridgeHides per bagian.
