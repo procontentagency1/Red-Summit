@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Red Summit</title>
-<meta name="rs-version" content="20261229.6">
+<meta name="rs-version" content="20261229.7">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1c0f09">
 <meta name="mobile-web-app-capable" content="yes">
@@ -108,7 +108,8 @@ body.shop #shop{display:flex}
 #fps,#alt{display:none}
 body.showfps #fps{display:block;white-space:nowrap;left:calc(112px + env(safe-area-inset-left));top:calc(34px + env(safe-area-inset-top));font-size:11px;font-weight:700;background:rgba(20,16,12,.4);border-radius:8px;padding:2px 7px;text-shadow:none}
 #spdb{right:calc(270px + env(safe-area-inset-right));width:104px;z-index:4;top:calc(248px + env(safe-area-inset-top))}
-body:not(.more) #spdb,body:not(.play) #spdb{visibility:hidden}
+#terrainb{right:calc(140px + env(safe-area-inset-right));width:124px;z-index:4;top:calc(208px + env(safe-area-inset-top))}
+body:not(.more) :is(#spdb,#terrainb),body:not(.play) :is(#spdb,#terrainb){visibility:hidden}
 #spd{box-sizing:border-box;max-width:94vw;max-height:93vh;border:1px solid #ffffff42;background:rgba(28,18,12,.96);color:white;border-radius:14px;padding:12px 16px;font:600 14px system-ui}
 #spd::backdrop{background:#170d0824}
 #spd[open]{display:flex;flex-direction:column;gap:10px}
@@ -217,6 +218,7 @@ body:not(.play) :is(#winch,#totravel,#restart,#demo){visibility:hidden}
 <button class="top drop" id="restart">Restart at village</button>
 <button class="top drop" id="fpsb">Show FPS: off</button>
 <button class="top drop" id="spdb">Speed test</button>
+<button class="top drop" id="terrainb">Terrain test</button>
 <dialog id="spd" aria-labelledby="spdLabel">
   <header><span id="spdLabel"></span><button id="spdCopy" hidden>Copy results</button><button id="spdClose">Cancel</button></header>
   <textarea id="spdOut" aria-label="Speed test results" readonly hidden></textarea>
@@ -1148,11 +1150,22 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
   vertexShader:`#include <common>
   #include <fog_pars_vertex>
     ${bedVertex}
+  #ifdef GRID_CACHE
+    uniform highp usampler2D gridT;
+  #endif
   attribute float ao; varying float vAo; uniform vec3 uPatch; uniform sampler2D dryT; uniform float uTime;
   varying vec3 vW,vN,vBroad; varying vec2 st;
   void main(){ vAo=ao; vW=(modelMatrix*vec4(position,1.)).xyz; vN=normal; st=(vW.xz-vec2(${X0}.,-220.))/vec2(${WIDE}.,440.);
     vW.y-=.8*step(max(abs(vW.x-uPatch.x),abs(vW.z-uPatch.y)),uPatch.z-1.5); /* ducks under the fine patch round the jeep */
+    #ifdef GRID_CACHE
+      // All chunk and skirt vertices are on this grid, including the far LOD.
+      ivec2 cell=ivec2(round((vW.xz-vec2(${X0}.,-${HALF}.))/${CELL.toFixed(6)}));
+      vec4 fixedLand=uintBitsToFloat(texelFetch(gridT,cell,0));
+      float cl=sin(vW.x*.043+uTime*.11+fixedLand.z)*sin(vW.z*.051-uTime*.08+fixedLand.w);
+      vBroad=vec3(fixedLand.xy,1.-.45*smoothstep(.15,.6,cl));
+    #else
     { float cl=sin(vW.x*.043+uTime*.11+sin(vW.z*.031)*1.7)*sin(vW.z*.051-uTime*.08+sin(vW.x*.027)*1.9); vBroad=vec3(textureLod(dryT,vW.xz*.019+.37,3.5).r, textureLod(dryT,vW.xz*.047+.11,3.5).r, 1.-.45*smoothstep(.15,.6,cl)); }
+    #endif
     #ifdef FORD
       vBed=bedAt(vW);
     #endif
@@ -3035,7 +3048,7 @@ function follow(dt,x,y,z,yaw,speed){
 }
 $('up').onclick=()=>upright();
 $('more').onclick=()=>document.body.classList.toggle('more');
-addEventListener('pointerdown',e=>{ if(!e.target.closest('#more,#togarage,#tomenu,#totravel,#mode,#snd,#restart,#fpsb,#spdb')) document.body.classList.remove('more'); });
+addEventListener('pointerdown',e=>{ if(!e.target.closest('#more,#togarage,#tomenu,#totravel,#mode,#snd,#restart,#fpsb,#spdb,#terrainb')) document.body.classList.remove('more'); });
 
 /* ---------- menu and intro ---------- */
 let held=null, shown=0;
@@ -3096,6 +3109,47 @@ function testDrive(){
     return restore;
   }catch(err){ restore(); throw err; }
 }
+// Optional terrain experiment. Reuse only the two fixed samples and the two
+// spatial terms of the cloud phase. Time, tyre marks and light remain live.
+function makeTerrainCache(){
+  const rt=new THREE.WebGLRenderTarget(NX+1,NZ+1,{
+    format:THREE.RGBAIntegerFormat,type:THREE.UnsignedIntType,internalFormat:'RGBA32UI',
+    minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:false,generateMipmaps:false
+  });
+  const pass=new THREE.Scene(), geo=new THREE.PlaneGeometry(2,2);
+  const bake=new THREE.ShaderMaterial({
+    glslVersion:THREE.GLSL3,uniforms:{dryT:groundMat.uniforms.dryT},depthTest:false,depthWrite:false,
+    vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader:`uniform sampler2D dryT;
+      layout(location=0) out highp uvec4 dataOut;
+      void main(){
+        vec2 p=floor(gl_FragCoord.xy)*${CELL.toFixed(6)}+vec2(${X0}.,-${HALF}.);
+        dataOut=floatBitsToUint(vec4(textureLod(dryT,p*.019+.37,3.5).r,
+          textureLod(dryT,p*.047+.11,3.5).r,sin(p.y*.031)*1.7,sin(p.x*.027)*1.9));
+      }`
+  });
+  const quad=new THREE.Mesh(geo,bake); quad.frustumCulled=false; pass.add(quad);
+  const target=R.getRenderTarget();
+  try{
+    R.setRenderTarget(rt);
+    const gl=R.getContext();
+    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE) throw Error('Cannot create terrain cache');
+    R.render(pass,flatCam);
+  }catch(e){ rt.dispose(); throw e; }
+  finally{ R.setRenderTarget(target); geo.dispose(); bake.dispose(); }
+  const uniforms={...groundMat.uniforms,gridT:{value:rt.texture}};
+  const cached=[groundMat,groundFordMat].map(m=>new THREE.ShaderMaterial({
+    fog:true,uniforms,vertexShader:m.vertexShader,fragmentShader:m.fragmentShader,
+    defines:{...m.defines,GRID_CACHE:''}
+  }));
+  function select(on){
+    for(const c of chunks){
+      const ford=c.hi.material===groundFordMat||c.hi.material===cached[1];
+      c.hi.material=c.lo.material=on?cached[ford?1:0]:(ford?groundFordMat:groundMat);
+    }
+  }
+  return {select,dispose(){ select(false); for(const m of cached) m.dispose(); rt.dispose(); }};
+}
 function prepareRun(site,mode){
   const [x,z]=site.at;
   if(veh) world.removeVehicleController(veh);
@@ -3142,16 +3196,53 @@ function prepareRun(site,mode){
   }
   return ()=>{ for(const [m,mask] of hidden) m.layers.mask=mask; };
 }
-function speedReport(rows){
+// Keep the three measurements for a site adjacent. Across six rounds each
+// mode occupies each position twice, and every pair runs in both orders.
+function terrainOrder(forest){
+  const sites=[['Mud idle',forest(64)],['River',forest(664)],['Crossing',{...forest(660),rolling:true}]];
+  const modes=['Full patch shader','As it is','Grid cache'];
+  const order=[];
+  for(const [round,sequence] of ['012','210','120','021','201','102'].entries()){
+    for(let j=0;j<3;j++){
+      const [location,site]=sites[(j+round)%3];
+      for(const code of sequence){
+        const mode=modes[code];
+        order.push({site,mode,name:location+' · '+mode,round:round+1});
+      }
+    }
+  }
+  return order;
+}
+function terrainSummary(rows){
+  const median=values=>{
+    const a=values.slice().sort((a,b)=>a-b);
+    return (a[2]+a[3])/2;
+  };
+  const fps=run=>1000*run.times.length/run.times.reduce((x,y)=>x+y,0);
+  const lines=['Terrain test · 6 rounds per site, all six orders',
+    'A = Full patch shader | B = As it is | C = Grid cache',
+    'Paired median FPS change by round. Wins use unrounded FPS.'];
+  for(const location of ['Mud idle','River','Crossing']){
+    const runs=['Full patch shader','As it is','Grid cache'].map(m=>rows.get(location+' · '+m));
+    const [a,b,c]=runs.map(group=>group.map(fps));
+    const delta=(base,candidate)=>{
+      const changes=candidate.map((v,i)=>100*(v/base[i]-1));
+      return median(changes).toFixed(1)+'% ('+changes.filter(v=>v>0).length+'/6 wins)';
+    };
+    lines.push(location+' | B vs A '+delta(a,b)+' | C vs B '+delta(b,c));
+  }
+  return lines;
+}
+function speedReport(rows,terrain){
   const lines=['Red Summit '+version+' | '+R.domElement.width+'×'+R.domElement.height+' fixed',
     ride.id+' | '+quality+' | POM '+groundMat.uniforms.uPOM.value+' | cargo '+(job?'yes':'no'),
-    '2 passes, reverse order on pass 2',
+    ...(terrain?terrainSummary(rows):['2 passes, reverse order on pass 2']),
     'Low = slowest 1% mean converted to FPS',
     'Hitches = frames over 50 / 100 ms',
     'CPU times in ms. Draw measures the render call.',
     'Prints = new sharp tyre marks across both runs.',
     'Full patch shader = previous ground shading around the jeep.',
-    'Ford HD '+(fordOn?'on':'off')+'. Basic water skips local HD water effects only.',
+    'Ford HD '+(fordOn?'on':'off')+(terrain?'.':'. Basic water skips local HD water effects only.'),
     'Spray = particles created across both runs, even when hidden.'];
   const fmt=n=>n.toFixed(1), ms=n=>n.toFixed(2);
   for(const [name,runs] of rows){
@@ -3168,28 +3259,31 @@ function speedReport(rows){
   }
   return lines.join('\n');
 }
-async function speedTest(){
+async function speedTest(terrain=false){
   if(testing||stage!=='play'||travelling) return;
   testing=true; stopTest=false; document.body.classList.remove('more');
   const panel=speedPanel, label=$('spdLabel'), output=$('spdOut'), copy=$('spdCopy'), close=$('spdClose');
-  output.hidden=copy.hidden=true; close.textContent='Cancel'; label.textContent='Preparing speed test…';
+  const title=terrain?'Terrain test':'Speed test';
+  output.hidden=copy.hidden=true; close.textContent='Cancel'; label.textContent='Preparing '+title.toLowerCase()+'…';
   panel.showModal();
   const forest=u=>{ const [dx,dz]=FOREST.dir(u); return {at:FOREST.at(u),yaw:Math.atan2(-dz,dx)}; };
   const normal='As it is', tracks='Without deep tracks', runs=[], rows=new Map();
   function add(name,site,modes=[normal]){
     for(const mode of modes) runs.push({name:name+' · '+mode,site,mode});
   }
-  add('Mud idle',forest(64),[normal,'Full patch shader',tracks,'Without ground','Physics, old way','Ground, old way','Without grass','Without trees']);
-  add('Driving',{...forest(92),rolling:true},[normal,tracks]);
-  add('Mud launch',{...forest(64),launch:true},[normal,tracks]);
-  add('River',forest(664),[normal,'Full patch shader','Without water','Without ground','Without ground and water',
-    ...(fordOn?['Basic water','Without ford stones']:[])]);
-  add('Crossing',{...forest(660),rolling:true},[normal,'Full patch shader','Without spray drawing','Without ground','Without water']);
-  add('Village',forest(VILLAGE.u));
-  add('Canyon',{at:onTrack(300),yaw:yawAt(300)});
-  const order=[...runs,...runs.slice().reverse()];
+  if(!terrain){
+    add('Mud idle',forest(64),[normal,'Full patch shader',tracks,'Without ground','Physics, old way','Ground, old way','Without grass','Without trees']);
+    add('Driving',{...forest(92),rolling:true},[normal,tracks]);
+    add('Mud launch',{...forest(64),launch:true},[normal,tracks]);
+    add('River',forest(664),[normal,'Full patch shader','Without water','Without ground','Without ground and water',
+      ...(fordOn?['Basic water','Without ford stones']:[])]);
+    add('Crossing',{...forest(660),rolling:true},[normal,'Full patch shader','Without spray drawing','Without ground','Without water']);
+    add('Village',forest(VILLAGE.u));
+    add('Canyon',{at:onTrack(300),yaw:yawAt(300)});
+  }
+  const order=terrain?terrainOrder(forest):[...runs,...runs.slice().reverse()];
   const next=()=>new Promise(resolve=>requestAnimationFrame(resolve));
-  let restore, report;
+  let restore, report, cache;
   const cancel=()=>{ stopTest=true; };
   const visibility=()=>{ if(document.hidden) cancel(); };
   document.addEventListener('visibilitychange',visibility);
@@ -3198,14 +3292,18 @@ async function speedTest(){
     await next();
     if(stopTest) return;
     restore=testDrive();
-    for(const [i,{name,site,mode}] of order.entries()){
+    if(terrain) cache=makeTerrainCache();
+    for(const [i,{name,site,mode,round}] of order.entries()){
       if(stopTest) break;
-      label.textContent='Speed test '+(i+1)+'/'+order.length+' · '+name;
+      label.textContent=title+' '+(i+1)+'/'+order.length+(terrain?' · Round '+round+'/6':'')+' · '+name;
+      if(cache) cache.select(mode==='Grid cache');
       const reset=prepareRun(site,mode);
       try{
         const counters=()=>({steps:0,physics:0,prep:0,draw:0,prints:0});
         const warmup=counters();
         last=await next();
+        // First use may compile a program. Start the timed warmup after drawing.
+        if(terrain){ frame(await next(),warmup); last=await next(); }
         const warm=last;
         do{ frame(await next(),warmup); }while(!stopTest&&last-warm<850);
         if(stopTest) break;
@@ -3228,22 +3326,23 @@ async function speedTest(){
         rows.get(name).push(sample);
       }finally{ reset(); }
     }
-    if(!stopTest) report=speedReport(rows);
-  }catch(err){ console.error(err); report='Speed test interrupted. Please try again.'; }
+    if(!stopTest) report=speedReport(rows,terrain);
+  }catch(err){ console.error(err); report=title+' interrupted. Please try again.'; }
   finally{
     document.removeEventListener('visibilitychange',visibility);
     removeEventListener('resize',cancel);
-    restore?.(); testing=false;
+    cache?.dispose(); restore?.(); testing=false;
     last=since=performance.now(); frames=0;
     if(!report) panel.close();
     else {
-      label.textContent='Speed test · '+version;
+      label.textContent=title+' · '+version;
       output.value=report; output.hidden=copy.hidden=false;
       copy.textContent='Copy results'; close.textContent='Close'; output.scrollTop=0;
     }
   }
 }
-$('spdb').onclick=speedTest;
+$('spdb').onclick=()=>speedTest();
+$('terrainb').onclick=()=>speedTest(true);
 $('spdClose').onclick=()=>{ if(testing) stopTest=true; else $('spd').close(); };
 $('spd').oncancel=e=>{ if(testing){ e.preventDefault(); stopTest=true; } };
 $('spd').onclose=()=>{ last=since=performance.now(); frames=0; };
