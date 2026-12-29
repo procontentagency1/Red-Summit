@@ -17,14 +17,17 @@ require('./play.js')(async pg=>{
       sim.game.job().items.map(i=>[i.state,i.health,i.strain])
     ]);
     const before=state(), raf=window.requestAnimationFrame;
-    let now=performance.now(), n=0;
+    let now=performance.now(), cancelledPatch=false;
     window.requestAnimationFrame=cb=>{
-      if(++n===4) spdClose.click();
+      if(!cancelledPatch&&spdLabel.textContent.includes('Full patch shader')){
+        cancelledPatch=true;
+        spdClose.click();
+      }
       queueMicrotask(()=>cb(now+=1000/30));
     };
     try{
       await spdb.onclick();
-      const cancel=state(), cancelled=!spd.open;
+      const cancel=state(), cancelled=cancelledPatch&&!spd.open;
       await spdb.onclick();
       return {before,cancel,after:state(),cancelled,report:spdOut.value};
     }finally{ window.requestAnimationFrame=raf; }
@@ -36,6 +39,9 @@ require('./play.js')(async pg=>{
   const rows=result.report.split('\n\n').slice(1);
   for(const name of ['Mud idle','Driving','Mud launch','River','Village','Canyon']){
     assert(rows.some(row=>row.startsWith(name+' · As it is')));
+  }
+  for(const name of ['Mud idle','River','Crossing']){
+    assert(rows.some(row=>row.startsWith(name+' · Full patch shader\n')),name);
   }
   for(const mode of ['Without water','Without ground','Without ground and water','Basic water','Without ford stones']){
     assert(rows.some(row=>row.startsWith('River · '+mode+'\n')),mode);

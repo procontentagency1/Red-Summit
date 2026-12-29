@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Red Summit</title>
-<meta name="rs-version" content="20261229.5">
+<meta name="rs-version" content="20261229.6">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1c0f09">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1118,7 +1118,7 @@ const FORD=(()=>{ const [x,z]=FOREST.at(667), [dx,dz]=FOREST.dir(667), at=(du,of
   return {x,z,dx,dz,at,half:22,level:riverAt(x,z).level,rocks:[[-4,6.6,.8],[3,8,1.05],[8,-7,.65],[-6,-8,.9],[2,-10.5,.75],[10,8.6,.7]].map(([du,off,k])=>{ const [a,b]=at(du,off); return {x:a,z:b,k}; })}; })();
 const fordU={value:new THREE.Vector4(FORD.x,FORD.z,FORD.half,1)};
 const fordMap=(img,srgb)=>{ const t=new THREE.Texture(img); t.flipY=false; t.anisotropy=2; if(srgb) t.colorSpace=THREE.SRGBColorSpace; t.needsUpdate=true; return t; };
-const carU={uCar:{value:new THREE.Vector4(0,0,1,0)},uCarK:{value:0},uW1:{value:new THREE.Vector4(1e4,1e4,1e4,1e4)},uW2:{value:new THREE.Vector4(1e4,1e4,1e4,1e4)}};
+const carU={uShadeRadius:{value:3},uCar:{value:new THREE.Vector4(0,0,1,0)},uCarK:{value:0},uW1:{value:new THREE.Vector4(1e4,1e4,1e4,1e4)},uW2:{value:new THREE.Vector4(1e4,1e4,1e4,1e4)}};
 // Local water height and bank distance for the two terrain vertex shaders.
 // This sampler is vertex-only. The ford already uses 16 fragment textures.
 const riverSurface=(()=>{
@@ -1168,7 +1168,7 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
   #include <fog_pars_fragment>
   uniform vec4 uInk; uniform float uPOM; uniform sampler2D ownT; uniform vec3 uOwn; uniform sampler2D turfT,hT,redT,dryT,mudT,rockT,nDry,nMud,nRock,maskT,lightT,trackT,skyT,fordAB,fordC;
   uniform vec4 uFord; uniform float uLevel;
-  uniform vec2 uSmear; uniform float uTime,uCarK; uniform vec4 uCar,uW1,uW2;
+  uniform vec2 uSmear; uniform float uTime,uCarK,uShadeRadius; uniform vec4 uCar,uW1,uW2;
   varying vec3 vW,vN,vBroad; varying vec2 st; varying float vAo;
   #ifdef FORD
     varying vec2 vBed;
@@ -1181,7 +1181,11 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
     // motion blur for free: stretch the texture filter along the way we travel
     vec2 gx=dpx*.62+uSmear, gy=dpy*.62; // asking for a finer picture than the slant would give: crisp, and free
     vec4 m=texture2D(maskT,st);
-    float steep=smoothstep(.93,.74,G.y);
+    #ifdef LEVEL_PATCH
+      const float steep=0.;
+    #else
+      float steep=smoothstep(.93,.74,G.y);
+    #endif
     float wide=vBroad.x;
     float md=0., damp=0., tr=0., hh=.5, ownR=0.;
     #ifdef FORD
@@ -1271,6 +1275,7 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
         vec3 bump=vec3(nt.x*.75+fine.x*.9+tx*2.+ownN.x,0.,nt.y*.75+fine.y*.9+tz*2.+ownN.y)*(1.-.45*fk)-vec3(fslope.x,0.,fslope.y)*1.55;
         n=normalize(G+bump*(1.-steep));
       }
+      #ifndef LEVEL_PATCH
       if(steep>.001){ // walls: the rock photo laid on from the two sides
         vec2 wx=vec2(p.y,vW.y)*.085, wz=vec2(p.x,vW.y)*.085;
         vec2 xdx=vec2(d3x.z,d3x.y)*.055, xdy=vec2(d3y.z,d3y.y)*.055, zdx=d3x.xy*.055, zdy=d3y.xy*.055;
@@ -1293,6 +1298,7 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
         alb=steep<.999?mix(alb,stone,steep):stone;
         n=normalize(mix(n,normalize(G+mix(vec3(rn.x,rn.y,0.),vec3(0.,rn.y,rn.x),side)*1.5),steep));
       }
+      #endif
     }
     #ifdef FORD
     if(bed>0.){
@@ -1313,7 +1319,12 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
     vec3 amb=mix(vec3(.52,.37,.32),vec3(.60,.60,.78),n.y*.5+.5);
     const vec3 SUNC=vec3(1.75,1.38,1.04); const vec3 L=${S3};
     float near=1.;
-    if(close&&uCarK>0.){ // the jeep and its tyres darken what they almost touch
+    #ifdef LEVEL_PATCH
+    vec2 shadeDelta=abs(vW.xz-uCar.xy);
+    if(close&&uCarK>0.&&max(shadeDelta.x,shadeDelta.y)<uShadeRadius){
+    #else
+    if(close&&uCarK>0.){
+    #endif
       vec2 q=vW.xz-uCar.xy, l=abs(vec2(dot(q,uCar.zw),dot(q,vec2(-uCar.w,uCar.z))));
       float body=smoothstep(1.15,0.,length(max(l-vec2(1.55,.72),0.)));
       vec2 a=vW.xz-uW1.xy, b=vW.xz-uW1.zw, c=vW.xz-uW2.xy, d=vW.xz-uW2.zw;
@@ -1423,9 +1434,28 @@ const patchGround=(()=>{
     }`});
   mat_.uniforms=Object.assign({fieldT:{value:map}},groundMat.uniforms); // the same ground, the same paint
   const m=new THREE.Mesh(g,mat_); m.frustumCulled=false; m.renderOrder=-1; scene.add(m); // first, so the ground hidden beneath it is never painted
-  m.userData.mats=[mat_,new THREE.ShaderMaterial({fog:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,uniforms:mat_.uniforms,vertexShader:mat_.vertexShader,fragmentShader:mat_.fragmentShader,defines:{FORD:''}})];
+  const variant=defines=>new THREE.ShaderMaterial({fog:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,
+    uniforms:mat_.uniforms,vertexShader:mat_.vertexShader,fragmentShader:mat_.fragmentShader,defines});
+  m.userData.mats=[mat_,variant({FORD:''}),variant({LEVEL_PATCH:''}),variant({FORD:'',LEVEL_PATCH:''})];
   return m;
 })();
+// The close mesh interpolates horizontal normals twice. A convex combination
+// cannot exceed the largest horizontal length. Below .36 the reconstructed
+// normal has y >= .933, safely above the first rock blend at .93.
+let fullPatchTest=false;
+function levelPatch(cx,cz){
+  const x0=Math.floor((cx-PATCH-X0)/CELL), x1=Math.ceil((cx+PATCH-X0)/CELL);
+  const z0=Math.floor((cz-PATCH+HALF)/CELL), z1=Math.ceil((cz+PATCH+HALF)/CELL);
+  if(x0<0||x1>=NX||z0<0||z1>=NZ) return false;
+  for(let j=z0;j<=z1;j++){
+    let k=4*(j*(NX+1)+x0)+2;
+    for(let i=x0;i<=x1;i++,k+=4){
+      const x=field[k], z=field[k+1];
+      if(x*x+z*z>=.36*.36) return false;
+    }
+  }
+  return true;
+}
 await breathe('Scattering rocks and grass…',0.82);
 /* ---------- loose stones: a carpet of them that goes where the jeep goes ---------- */
 const debris=(()=>{
@@ -2456,7 +2486,15 @@ function placeShadow(x,y,z,yaw,dt){
   const cx=x+away.x*3, cz=z+away.y*3;
   patch.set(cx,cz,0,0.05);
   carU.uCar.value.set(x,z,Math.cos(yaw),-Math.sin(yaw)); carU.uCarK.value=1-smooth(1.3,3.2,y-height(x,z));
-  for(let i=0;i<4;i++){ const c=veh.wheelIsInContact(i)&&veh.wheelContactPoint(i), u=(i<2?carU.uW1:carU.uW2).value, o=(i&1)*2; u.setComponent(o,c?c.x:1e4); u.setComponent(o+1,c?c.z:1e4); }
+  // Rotated chassis shadow fits in hypot(1.55,.72)+1.15 < 3 m.
+  // Expand the bound for the actual wheel contacts on uneven ground.
+  let radius=3;
+  for(let i=0;i<4;i++){
+    const c=veh.wheelIsInContact(i)&&veh.wheelContactPoint(i), u=(i<2?carU.uW1:carU.uW2).value, o=(i&1)*2;
+    u.setComponent(o,c?c.x:1e4); u.setComponent(o+1,c?c.z:1e4);
+    if(c) radius=Math.max(radius,Math.abs(c.x-x)+.73,Math.abs(c.z-z)+.73);
+  }
+  carU.uShadeRadius.value=radius;
   sun.target.position.set(cx,y,cz); sun.position.copy(sun.target.position).addScaledVector(SUN,40);
   shade+=(sunAt(x,z)-shade)*Math.min(1,dt*8);
   sun.intensity=(zone==='swamp'?2.3:3.0)*(0.3+0.7*shade); patchMat.opacity=0.48*shade;
@@ -3074,6 +3112,10 @@ function prepareRun(site,mode){
   place(x,z,site.yaw); raysStale=true;
   for(let i=0;i<55;i++) step();
   snap();
+  if(mode==='Full patch shader'){
+    fullPatchTest=true;
+    return ()=>{ fullPatchTest=false; };
+  }
   if(mode==='Ground, old way'){
     const mats=[groundMat,groundFordMat,...patchGround.userData.mats];
     const saved=mats.map(m=>m.defines);
@@ -3108,6 +3150,7 @@ function speedReport(rows){
     'Hitches = frames over 50 / 100 ms',
     'CPU times in ms. Draw measures the render call.',
     'Prints = new sharp tyre marks across both runs.',
+    'Full patch shader = previous ground shading around the jeep.',
     'Ford HD '+(fordOn?'on':'off')+'. Basic water skips local HD water effects only.',
     'Spray = particles created across both runs, even when hidden.'];
   const fmt=n=>n.toFixed(1), ms=n=>n.toFixed(2);
@@ -3136,12 +3179,12 @@ async function speedTest(){
   function add(name,site,modes=[normal]){
     for(const mode of modes) runs.push({name:name+' · '+mode,site,mode});
   }
-  add('Mud idle',forest(64),[normal,tracks,'Without ground','Physics, old way','Ground, old way','Without grass','Without trees']);
+  add('Mud idle',forest(64),[normal,'Full patch shader',tracks,'Without ground','Physics, old way','Ground, old way','Without grass','Without trees']);
   add('Driving',{...forest(92),rolling:true},[normal,tracks]);
   add('Mud launch',{...forest(64),launch:true},[normal,tracks]);
-  add('River',forest(664),[normal,'Without water','Without ground','Without ground and water',
+  add('River',forest(664),[normal,'Full patch shader','Without water','Without ground','Without ground and water',
     ...(fordOn?['Basic water','Without ford stones']:[])]);
-  add('Crossing',{...forest(660),rolling:true},[normal,'Without spray drawing','Without ground','Without water']);
+  add('Crossing',{...forest(660),rolling:true},[normal,'Full patch shader','Without spray drawing','Without ground','Without water']);
   add('Village',forest(VILLAGE.u));
   add('Canyon',{at:onTrack(300),yaw:yawAt(300)});
   const order=[...runs,...runs.slice().reverse()];
@@ -4159,7 +4202,8 @@ function cull(ax,az,ayaw,eye){ // only what is near is drawn in full
   if(ax>1000){ SW.cull(ax,az); return; }
   for(const c of clumps){ const far=Math.hypot(c.x-ax,c.z-az); if(c.grass) c.grass.visible=far<84; if(c.rest) c.rest.visible=far<190; }
   { const cx=Math.round((ax+Math.cos(ayaw)*0.6)/STEPP)*STEPP, cz=Math.round((az+Math.sin(ayaw)*0.6)/STEPP)*STEPP; // the fine patch sits where the new ruts are, just behind
-    patchGround.material=patchGround.userData.mats[atFord(cx-PATCH,cx+PATCH,cz-PATCH,cz+PATCH)?1:0];
+    const ford=atFord(cx-PATCH,cx+PATCH,cz-PATCH,cz+PATCH)?1:0;
+    patchGround.material=patchGround.userData.mats[ford+(!fullPatchTest&&eye&&patchGround.visible&&levelPatch(cx,cz)?2:0)];
     if(patchGround.visible) groundMat.uniforms.uPatch.value.set(cx,cz,PATCH); else groundMat.uniforms.uPatch.value.set(1e4,1e4,PATCH); }
   for(const c of chunks){
     const dx=c.x-ax, dz=c.z-az, range=c.near?98:88;
@@ -4372,6 +4416,11 @@ photographMirrors();
 await breathe('Warming up the graphics…',0.97);
 for(const k in tex) R.initTexture(tex[k]);
 R.compile(scene,cam);
+// Compile both level variants before the first drive across a slope boundary.
+for(const material of patchGround.userData.mats.slice(2)){
+  patchGround.material=material; R.compile(patchGround,cam,scene);
+}
+patchGround.material=patchGround.userData.mats[1];
 setQuality(quality);
 setStage('menu');
 const version=document.querySelector('meta[name="rs-version"]').content;
