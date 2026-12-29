@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Red Summit</title>
-<meta name="rs-version" content="20261229.3">
+<meta name="rs-version" content="20261229.4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1c0f09">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1917,7 +1917,7 @@ const wash=new THREE.Group(); wash.visible=false; scene.add(wash);
   for(const side of [-1,1]) sheetOf((u,v)=>[-1.6-u*4.6, v*2.5*Math.sin(.3+u*2.3)*(1-u*.3), side*(.75+u*1.2+v*.8)]); // tails behind the rear wheels
 }
 /* ---------- fuel drums, course flags ---------- */
-const pole_=(x,y,z,r,h)=>world.createCollider(RAPIER.ColliderDesc.cylinder(h/2,r).setTranslation(x,y+h/2,z)); // flags, boards, gate posts
+const pole_=(x,y,z,r,h)=>world.createCollider(RAPIER.ColliderDesc.cylinder(h/2,r).setTranslation(x,y+h/2,z)); // solid posts
 const [dc,d]=canvas(256);
 d.fillStyle='#a5321c'; d.fillRect(0,0,256,256);
 for(const y of [20,128,236]){ d.fillStyle='#4a1a10'; d.fillRect(0,y-9,256,18); d.fillStyle='#d9623a'; d.fillRect(0,y-9,256,3); }
@@ -1937,17 +1937,58 @@ function placeDrums(all){
   if(moved) drumMesh.instanceMatrix.needsUpdate=true;
 }
 placeDrums(true);
-{ // flags along both edges of the course
-  const o={pos:[],uv:[],col:[]};
-  const add=(g,m,c)=>{ const h=g.toNonIndexed().applyMatrix4(m), P=h.attributes.position; for(let i=0;i<P.count;i++){ o.pos.push(P.getX(i),P.getY(i),P.getZ(i)); o.uv.push(0.5,0.5); o.col.push(...c); } };
-  const pole=new THREE.CylinderGeometry(0.05,0.06,2.4,6), flag=new THREE.BoxGeometry(0.75,0.42,0.03);
-  for(let i=0,a=18;a<LEN;i++,a+=17){
-    const side=(i%2?1:-1)*(halfW(a)-0.1), [x,z]=onTrack(a,side); if(nearFork(x,z).e<7||mudAt(x,z)>0.75||FORDS.some(f=>Math.abs(ds(a,f.s))<f.L+2)) continue;
-    const y=height(x,z), turn=yawAt(a);
-    add(pole,new THREE.Matrix4().makeTranslation(x,y+1.2,z),[0.55,0.5,0.45]); pole_(x,y,z,0.09,2.4);
-    add(flag,new THREE.Matrix4().makeRotationY(turn).setPosition(x+Math.cos(turn)*0.4,y+2.15,z-Math.sin(turn)*0.4),i%4<2?[2.4,0.55,0.03]:[2.2,1.9,1.3]);
+// Soft roadside markers. Only structural posts and winch anchors stay solid.
+const trailParts={pos:[],col:[],uv:[],idx:[]}, trailBox=new THREE.BoxGeometry();
+function trailBeam(x,y,z,yaw,w,h,d,color){
+  const {position:P,normal:N}=trailBox.attributes, o=trailParts, start=o.pos.length/3;
+  const c=Math.cos(yaw),s=Math.sin(yaw);
+  for(let i=0;i<P.count;i++){
+    const u=P.getX(i)*w,v=P.getZ(i)*d;
+    const light=.74+.23*N.getY(i)+.15*(c*N.getX(i)+s*N.getZ(i));
+    o.pos.push(x+c*u+s*v,y+P.getY(i)*h,z-s*u+c*v); o.uv.push(0,0);
+    for(const channel of color)o.col.push(channel*light);
   }
-  still(o,null,new THREE.MeshBasicMaterial({vertexColors:true}));
+  for(const k of trailBox.index.array)o.idx.push(start+k);
+}
+function waymark(x,z,yaw,short){
+  const y=height(x,z); if(waterAt(x,y,z)>0)return;
+  const part=(bottom,h,w,color)=>trailBeam(x,y+bottom+h/2,z,yaw,w,h,w,color);
+  part(-.28,1.35,.135,[.17,.105,.061]);
+  part(.72,.055,.145,[1.3,1.15,.85]);
+  part(.81,.19,.145,short?[1.7,.96,.075]:[1.6,.31,.036]);
+  part(1.045,.045,.155,[.085,.065,.05]);
+}
+for(let i=0,a=18;a<LEN;i++,a+=28){
+  const [x,z]=onTrack(a,(i%2?1:-1)*(halfW(a)+1.15));
+  if(nearFork(x,z).e<7||mudAt(x,z)>.75||FORDS.some(f=>Math.abs(ds(a,f.s))<f.L+4))continue;
+  waymark(x,z,yawAt(a),false);
+}
+function trailSign(title,sub,dir,x,z,yaw,rust=false){
+  const [cv,g]=canvas(512,192), cream='#fff0c8';
+  g.fillStyle=rust?'#783b27':'#173e38'; g.fillRect(0,0,512,192);
+  const ax=dir<0?77:435, cx=dir<0?317:195;
+  g.fillStyle='#e6ac4f'; g.fillRect(ax-52,25,104,142);
+  g.save();g.translate(ax,96);g.rotate(dir===0?-Math.PI/2:dir<0?Math.PI:0);
+  g.fillStyle='#202822';g.beginPath();
+  for(const [u,v] of [[-38,-11],[2,-11],[2,-34],[39,0],[2,34],[2,11],[-38,11]])g.lineTo(u,v);
+  g.fill();g.restore();
+  g.strokeStyle=cream; g.lineWidth=4; g.strokeRect(10,10,492,172);
+  g.textAlign='center';g.textBaseline='middle';g.fillStyle='#efc778';g.font='bold 30px sans-serif';g.fillText(sub,cx,53,322);
+  g.fillStyle=cream;g.font='900 55px sans-serif';g.fillText(title.toUpperCase(),cx,117,325);
+  for(let i=0;i<192;i++){g.fillStyle='rgba(28,16,6,'+(.06+.05*Math.sin(i*53))+')';g.fillRect(0,i,512,1);}
+  for(const u of [16,496])for(const v of [16,176]){
+    g.fillStyle='#322a20';g.beginPath();g.arc(u,v,6,0,Math.PI*2);g.fill();
+    g.fillStyle='#cbc3af';g.beginPath();g.arc(u,v-1,4,0,Math.PI*2);g.fill();
+  }
+  const y=height(x,z)+2.15, map=new THREE.CanvasTexture(cv);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
+  const panel=new THREE.Mesh(new THREE.PlaneGeometry(3.2,1.2),new THREE.MeshBasicMaterial({map}));
+  panel.position.set(x,y,z); panel.rotation.y=yaw; panel.translateZ(.075); scene.add(panel);
+  trailBeam(x,y,z,yaw,3.28,1.28,.13,[.105,.066,.04]);
+  for(const k of [-1.19,1.19]){
+    const px=x+Math.cos(yaw)*k-Math.sin(yaw)*.16,pz=z-Math.sin(yaw)*k-Math.cos(yaw)*.16;
+    const base=height(px,pz)-.32,top=Math.max(base+.1,y+.54);
+    trailBeam(px,(base+top)/2,pz,yaw,.16,top-base,.16,[.21,.13,.072]);
+  }
 }
 
 // Shared indexed timber geometry. Deck wear, post collars and bracing are visual only.
@@ -2028,32 +2069,21 @@ function bridgeWood(frame,length,rail,railLength,railY,open){
 }
 for(const [x,z,k] of pineSpots) pole_(x,height(x,z)-0.3,z,0.24*k,3);
 for(const [x,y,z,r] of pillars) world.createCollider(RAPIER.ColliderDesc.cylinder(2,r).setTranslation(x,y+1.6,z));
-{ // a board where each fork leaves, and flags along it: yellow ones cut the corner
-  const o={pos:[],uv:[],col:[]}, pole=new THREE.CylinderGeometry(0.05,0.06,2.4,6), flag=new THREE.BoxGeometry(0.75,0.42,0.03), wood=new THREE.MeshBasicMaterial({color:0x3a2a1c});
-  const put=(geo,m,c)=>{ const g=geo.toNonIndexed(), P=g.attributes.position; for(let i=0;i<P.count;i++){ v.fromBufferAttribute(P,i).applyMatrix4(m); o.pos.push(v.x,v.y,v.z); o.uv.push(0,0); o.col.push(...c); } };
   for(const B of FORKS){
     const J=B.from, [tx,tz]=J.dir(0), [ex,ez]=B.at(26), [mx,mz]=J.along(26), leftward=(ex-mx)*tz-(ez-mz)*tx>0;
-    const [bc_,g]=canvas(512,192);
-    g.fillStyle=B.forest||B.wild?'#2f6a3a':B.climb?'#a3361f':B.short?'#d8a21c':'#2f5f86'; g.fillRect(0,0,512,192); g.strokeStyle='#f6ead0'; g.lineWidth=10; g.strokeRect(8,8,496,176);
-    g.fillStyle=B.short?'#21170a':'#f6ead0'; g.textAlign='center'; g.textBaseline='middle'; g.font='900 40px system-ui,sans-serif'; g.fillText(B.forest?'NEW TRAIL':B.wild?'FOREST TRAIL':B.climb?'TO THE SUMMIT':B.short?'SHORTCUT':'DETOUR',256,48);
-    g.font='900 44px system-ui,sans-serif'; g.fillText(B.name,256,106); g.font='900 56px system-ui,sans-serif'; g.fillText(leftward?'\u2b05':'\u27a1',256,160);
-    const map=new THREE.CanvasTexture(bc_); map.colorSpace=THREE.SRGBColorSpace; map.anisotropy=8;
     let x, z; // beside the road one comes by, clear of every other road
-    for(const [d_,side_,out_] of [[-9,1,0.3],[-13,1,0.5],[-9,-1,0.3],[-16,1,0.8],[-16,-1,0.8],[-22,1,1.5],[-22,-1,1.5]]){ const [bx,bz]=J.along(d_), [dx_,dz_]=J.dir(d_), off=(leftward?1:-1)*side_*(J.w(d_)+out_); x=bx+dz_*off; z=bz-dx_*off;
+    for(const [d_,side_,out_] of [[-9,1,0.3],[-13,1,0.5],[-9,-1,0.3],[-16,1,0.8],[-16,-1,0.8],[-22,1,1.5],[-22,-1,1.5]]){ const [bx,bz]=J.along(d_), [dx_,dz_]=J.dir(d_), off=(leftward?1:-1)*side_*(J.w(d_)+out_+2); x=bx+dz_*off; z=bz-dx_*off;
       if([-1.4,0,1.4].every(k=>nearest(x+dz_*k,z-dx_*k).e>6.2)) break; }
-    const y=height(x,z), turn=Math.atan2(-tz,tx);
-    const board=new THREE.Mesh(new THREE.PlaneGeometry(3.2,1.2),new THREE.MeshBasicMaterial({map,side:THREE.DoubleSide})); board.position.set(x,y+2.4,z); board.rotation.y=turn-Math.PI/2; scene.add(board);
-    { const q_=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),turn-Math.PI/2); world.createCollider(RAPIER.ColliderDesc.cuboid(1.6,0.6,0.1).setTranslation(x,y+2.4,z).setRotation(q_));
-      for(const k of [-1.3,1.3]) pole_(x+Math.cos(turn-Math.PI/2)*k,y-0.3,z-Math.sin(turn-Math.PI/2)*k,0.14,2.8); }
-    for(const k of [-1.3,1.3]) put(new THREE.BoxGeometry(0.14,2.4,0.14),new THREE.Matrix4().makeTranslation(x+Math.cos(turn-Math.PI/2)*k,y+0.9,z-Math.sin(turn-Math.PI/2)*k),[0.09,0.05,0.025]);
-    for(let i=0,u=16;u<B.len-14;i++,u+=13){ const [fx,fz]=B.side(u,(i%2?1:-1)*(B.w-0.1)); if(Math.hypot(fx-span.x,fz-span.z)<10||mudAt(fx,fz)>0.75) continue;
-      const fy=height(fx,fz), [dx,dz]=B.dir(u), a=Math.atan2(-dz,dx);
-      if(nearest(fx,fz).e<6) continue; // never in the middle of another trail
-      put(pole,new THREE.Matrix4().makeTranslation(fx,fy+1.2,fz),[0.55,0.5,0.45]); pole_(fx,fy,fz,0.09,2.4);
-      put(flag,new THREE.Matrix4().makeRotationY(a).setPosition(fx+Math.cos(a)*0.4,fy+2.15,fz-Math.sin(a)*0.4),B.short?[2.4,1.3,0.05]:[0.15,0.7,1.6]); }
+    trailSign(B.name,B.forest||B.wild?'FOREST TRAIL':B.climb?'TO THE SUMMIT':B.short?'SHORTCUT':'DETOUR',
+      leftward?-1:1,x,z,Math.atan2(-tx,-tz),B.climb||B.short);
+    for(let i=0,u=16;u<B.len-14;i++,u+=24){
+      const [fx,fz]=B.side(u,(i%2?1:-1)*(B.w+1.15));
+      if(Math.hypot(fx-span.x,fz-span.z)<13||mudAt(fx,fz)>.75||nearest(fx,fz).e<6||
+        (B===FOREST&&CROSS.some(c=>Math.abs(u-c.u)<18)))continue;
+      const [dx,dz]=B.dir(u);
+      waymark(fx,fz,Math.atan2(-dz,dx),B.short);
+    }
   }
-  still(o,null,new THREE.MeshBasicMaterial({vertexColors:true}));
-}
 
 const SUMMIT_S=POINT(27);
 {
@@ -2253,13 +2283,10 @@ const wheelSpin=new THREE.Group(); scene.add(wheelSpin);
   for(const b of VILLAGE.builds){ stand(b.kind,b.x,b.y,b.z,b.yaw); if(b.kind==='garage') name_('GARAGE',6,0.52,b.x,b.y+4.0,b.z,b.yaw,3.52); }
   { const p=onTrack(0); let best=null; for(const side of [1,-1]){ const [x,z]=onTrack(0,side*(halfW(0)+5)), d=Math.abs(height(x,z)-height(...p)); if(!best||d<best.d) best={x,z,d,yaw:Math.atan2(p[0]-x,p[1]-z)}; }
     const y=height(best.x,best.z); stand('depot',best.x,y,best.z,best.yaw); name_('CANYON CAMP',3.6,0.55,best.x,y+4.05,best.z,best.yaw,-1.2,'#8a2f1d','#f6ead0'); }
-  const post=new THREE.MeshBasicMaterial({color:0x3a2a1c});
-  const board=(text,u,off,back,ink)=>{ const [x,z]=FOREST.side(u,off), [tx,tz]=FOREST.dir(u), y=height(x,z), yaw=Math.atan2(-tx,-tz); // read by whoever comes up the street
-    name_(text,3.4,1.25,x,y+2.5,z,yaw,0.09,back,ink);
-    for(const k of [-1.45,1.45]){ const m=new THREE.Mesh(new THREE.BoxGeometry(0.14,2.6,0.14),post); m.position.set(x+Math.cos(yaw)*k,y+1,z-Math.sin(yaw)*k); scene.add(m); pole_(m.position.x,y-0.3,m.position.z,0.14,2.6); }
-    const back_=new THREE.Mesh(new THREE.BoxGeometry(3.5,1.35,0.1),post); back_.position.set(x,y+2.5,z); back_.rotation.y=yaw; scene.add(back_); };
-  board('RIVER VILLAGE|home',589,-8.2,'#2f6a3a','#f6ead0');
-  board('SUMMIT  \u25B2|straight on',653,8.3,'#b3261a','#f4e3bd');
+  for(const [u,off,title,sub] of [[589,-9,'River Village','HOME'],[653,9,'Summit','STRAIGHT ON']]){
+    const [x,z]=FOREST.side(u,off),[tx,tz]=FOREST.dir(u);
+    trailSign(title,sub,0,x,z,Math.atan2(-tx,-tz),u===653);
+  }
   // fences and lamps along the street: one draw each
   const rows={fence:[],lamp:[]};
   const clear=(u,off)=>VILLAGE.builds.every(b=>Math.sign(b.off)!==Math.sign(off)||Math.abs(b.u-u)>b.r+1.2);
@@ -2275,15 +2302,11 @@ const wheelSpin=new THREE.Group(); scene.add(wheelSpin);
 
 { // where the trail meets the gravel again, a second board
   const B=FOREST, [tx,tz]=dirAt(B.sb), [ex,ez]=B.at(B.len-26), [mx,mz]=onTrack(B.sb-26), leftward=(ex-mx)*tz-(ez-mz)*tx>0;
-  const [bc_,g]=canvas(512,192); g.fillStyle='#2f6a3a'; g.fillRect(0,0,512,192); g.strokeStyle='#f6ead0'; g.lineWidth=10; g.strokeRect(8,8,496,176); g.fillStyle='#f6ead0'; g.textAlign='center'; g.textBaseline='middle';
-  g.font='900 40px system-ui,sans-serif'; g.fillText('NEW TRAIL',256,48); g.font='900 44px system-ui,sans-serif'; g.fillText(B.name,256,106); g.font='900 56px system-ui,sans-serif'; g.fillText(leftward?'\u2b05':'\u27a1',256,160);
-  const map=new THREE.CanvasTexture(bc_); map.colorSpace=THREE.SRGBColorSpace; map.anisotropy=8;
-  const [x,z]=onTrack(B.sb-9,(leftward?1:-1)*(halfW(B.sb-9)+0.3)), y=height(x,z), turn=Math.atan2(-tz,tx);
-  const board=new THREE.Mesh(new THREE.PlaneGeometry(3.2,1.2),new THREE.MeshBasicMaterial({map,side:THREE.DoubleSide})); board.position.set(x,y+2.4,z); board.rotation.y=turn-Math.PI/2; scene.add(board);
-  { const q_=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),turn-Math.PI/2); world.createCollider(RAPIER.ColliderDesc.cuboid(1.6,0.6,0.1).setTranslation(x,y+2.4,z).setRotation(q_));
-    for(const k of [-1.3,1.3]) world.createCollider(RAPIER.ColliderDesc.cylinder(1.4,0.14).setTranslation(x+Math.cos(turn-Math.PI/2)*k,y+1.1,z-Math.sin(turn-Math.PI/2)*k)); }
-  const post=new THREE.MeshBasicMaterial({color:0x3a2a1c}); for(const k of [-1.3,1.3]){ const m=new THREE.Mesh(new THREE.BoxGeometry(0.14,2.4,0.14),post); m.position.set(x+Math.cos(turn-Math.PI/2)*k,y+0.9,z-Math.sin(turn-Math.PI/2)*k); scene.add(m); }
+  const [x,z]=onTrack(B.sb-9,(leftward?1:-1)*(halfW(B.sb-9)+2.4));
+  trailSign(B.name,'FOREST TRAIL',leftward?-1:1,x,z,Math.atan2(-tx,-tz));
 }
+still(trailParts,null);
+trailBox.dispose();
 
 /* yellow posts along the canyon roads, for the winch */
 const canyonAnchors=[];
