@@ -466,3 +466,10 @@ yang saling menimpa di tajuk dan rumput. Jika mahal, sesuaikan bentuk bidang den
 daun lalu bandingkan foto diam dan pergerakan kamera di batas dekat/jauh 72 m.
 Di .4 cek keterbacaan panah dari arah datang dan jarak patok ke sisi jalan saat membawa
 muatan. Pertahankan winch dan tabrakan jembatan. Jangan kembalikan tabrakan pada penanda.
+
+Hasil akhir 20261228.8 → 20261229.4. Semua perintah gambar pada kamera 64 m turun 417 → 143,
+655 m turun 519 → 221 dan 664 m turun 496 → 210. Di dua titik sungai, median tiga render
+setelah satu pemanasan (cull, render dan readPixels, Chromium SwiftShader tanpa tes lain,
+1100 × 494) justru 4740 → 4997 ms dan 4597 → 4791 ms. Sampel kecil, rentang bertumpang tindih.
+Jangan pakai waktu ini untuk menebak FPS Android. Tes 64 m versi lama tumpang tindih dengan
+tes lain sehingga waktunya tidak dipakai. Selanjutnya ukur di HP dengan setelan yang sama.

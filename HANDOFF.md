@@ -15,7 +15,8 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 - `IDEAS.md`: rencana bertahap yang sudah disetujui.
 
 ## 3. Kondisi sekarang
-20261229.4 melanjutkan .8 tanpa mengubah resolusi, setelan jeep atau shader air.
+20261229.4 (a7e062b) tayang dan cocok persis di halaman utama serta index.html.
+Melanjutkan 20261228.8 tanpa mengubah resolusi, setelan jeep atau shader air.
 - 9041581 mengelompokkan pohon ke enam kelompok menurut jenis dan jarak. 4060b6e memperbarui
   bentuk tajuk, warna, rumput berbiji dan respons rumput terhadap alur ban. 88794fa memberi
   tiga jembatan tekstur lantai aus, baut, penyangga dan pagar. Permukaan fisik jembatan tetap.
@@ -24,6 +25,9 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
   dari 7.111 ke 6.768. Tiang winch kuning dan gerbang tetap solid. Uji exact.js 5.652 langkah
   menghasilkan angka posisi dan kecepatan yang identik dengan .8 di rute uji. Menabrak lokasi
   tiang lama dengan sengaja tentu berbeda.
+- deploy.js, r45.js dan speed.js simulasi lulus termasuk simpanan, salin, rute dua arah dan
+  penyeberangan pelan. Tes deploy pertama kehabisan memori saat banyak browser berjalan.
+  Pengulangan lulus. Foto dibandingkan pada 1100 × 494.
 - Belum diuji di HP. Bandingkan pada resolusi dan setelan sama, terutama River dan Crossing,
   1% low, sendatan, waktu Draw dan Physics. Jangan menyimpulkan FPS dari jumlah draw call.
 
