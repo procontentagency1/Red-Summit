@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Red Summit</title>
-<meta name="rs-version" content="20261229.2">
+<meta name="rs-version" content="20261229.3">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1c0f09">
 <meta name="mobile-web-app-capable" content="yes">
@@ -674,6 +674,27 @@ at.drawImage(IMG.veg,0,0,2048,1024); at.drawImage(IMG.bark,0,1024,512,1024); at.
     }
   }
   at.restore();
+}
+// Eight weathered timbers in the free strip between bark and stone.
+{
+  const wood=at.createImageData(512,1024), data=wood.data;
+  for(let y=0,k=0;y<1024;y++) for(let x=0;x<512;x++,k+=4){
+    const b=x>>6, u=x%64, f=hash(x,y), knotX=u-12-40*hash(b,6), knotY=(y%340-65-200*hash(b,Math.floor(y/340)))*.23;
+    const knot=Math.sqrt(knotX*knotX+knotY*knotY);
+    const curve=u+.7*Math.sin(y*.034+b)+1.7*Math.sin(y*.01+3*b)+7*knotX/(knot+1)*smooth(24,0,knot);
+    const grain=noise(curve*.26+b*37,y*.014), crack=smooth(.22,.05,noise(curve*.77,y*.006+b*61));
+    const weather=noise(x*.026,y*.022), edge=Math.min(u,63-u);
+    const tone=99+grain*38+weather*25+28*(f-.5)-crack*48-44*smooth(7,2,knot)+
+      10*Math.sin(knot*2)*smooth(19,4,knot)+16*hash(b,4)-50*smooth(4,1,edge)+21*smooth(1,0,Math.abs(u-4));
+    data[k]=tone; data[k+1]=tone-20+weather*8; data[k+2]=tone-41+weather*17; data[k+3]=255;
+  }
+  at.putImageData(wood,512,1024);
+  for(let b=0;b<8;b++) for(const y of [47,170,512,854,977]) for(const x of [14,50]){
+    const a=512+b*64+x, h=1024+y+hash(x+b,y)*3;
+    for(const [r,c,dy] of [[5,'#432f2260',1],[3.8,'#322d29',0],[2.4,'#65594b',0],[1.5,'#b5aa90',-1]]){
+      at.fillStyle=c; at.beginPath(); at.arc(a,h+dy,r,0,Math.PI*2); at.fill();
+    }
+  }
 }
 const atlasData=at.getImageData(0,0,2048,2048).data;
 { // colour the see-through pixels like their neighbours, or distant leaves get black rims
@@ -1929,17 +1950,78 @@ placeDrums(true);
   still(o,null,new THREE.MeshBasicMaterial({vertexColors:true}));
 }
 
+// Shared indexed timber geometry. Deck wear, post collars and bracing are visual only.
+function bridgeWood(frame,length,rail,railLength,railY,open){
+  const out={pos:[],uv:[],col:[],idx:[]}, cube=new THREE.BoxGeometry(), P=cube.attributes.position, N=cube.attributes.normal;
+  const M=new THREE.Matrix4(), rot=new THREE.Matrix3(), local=new THREE.Matrix4(), scale=new THREE.Vector3();
+  function beam(w,h,d,x,y,z,tone=1,angle=0,paint=null,top=true){
+    const start=out.pos.length/3, grain=Math.floor(hash(x+z,y)*8);
+    M.copy(frame).multiply(local.makeRotationZ(angle).setPosition(x,y,z)); rot.setFromMatrix4(M);
+    scale.set(w,h,d);
+    for(let i=0;i<P.count;i++){
+      v.fromBufferAttribute(P,i); n.fromBufferAttribute(N,i);
+      const along=w>=h&&w>=d?v.x:h>=d?v.y:v.z;
+      const across=w>=h&&w>=d?(n.y?v.z:v.y):h>=d?(n.x?v.z:v.x):(n.y?v.x:v.y);
+      const a=along+.5, b=across+.5;
+      out.uv.push((512+64*grain+7+50*b)/2048,(1024+210+a*460)/2048);
+      v.multiply(scale).applyMatrix4(M); out.pos.push(v.x,v.y,v.z);
+      n.applyMatrix3(rot); const k=tone*(.38+.16*n.y+Math.max(0,n.dot(SUN))*(.42+open*.91));
+      out.col.push(k*(paint?.[0]??1),k*(paint?.[1]??1),k*(paint?.[2]??1));
+    }
+    for(const index of cube.index.array) if(top||N.getY(index)<.5) out.idx.push(start+index);
+  }
+  function deck(x,w,d,off,tone){
+    const y=rail>3?-.06:-.04, h=rail>3?.16:.14;
+    beam(w,h,d,x,y,off,tone*.52,0,null,false);
+    const strip=Math.floor(hash(x,42)*8), salt=hash(x,19), start=out.pos.length/3;
+    const flip=hash(x,12)<.5?-1:1;
+    for(const z of [-d/2,-rail+.22,-rail+.55,-1.83,-1.4,-1.03,-.67,-.34,.34,.67,1.03,1.4,1.83,rail-.55,rail-.22,d/2]){
+      const wear=smooth(.78,.1,Math.abs(Math.abs(z)-1.07+Math.sin(x*.61)*.08));
+      const k=(.68+.48*open)*tone*(1.-.37*wear)*(.74+.26*smooth(0,.7,rail-Math.abs(z)))*(.84+.28*noise(x*2,z*.91));
+      for(const side of [-1,1]){
+        v.set(x+side*w*.5,y+h*.5,z+off).applyMatrix4(frame); out.pos.push(v.x,v.y,v.z);
+        out.uv.push((512+strip*64+31.5+side*30)/2048,(1536+flip*z/d*1000)/2048);
+        out.col.push(k*(.93+.14*salt),k*(.97-.09*wear),k*(1.02-.13*wear));
+      }
+    }
+    for(let i=start;i<start+30;i+=2) out.idx.push(i,i+2,i+1,i+1,i+2,i+3);
+  }
+  const dark=[.36,.43,.47], amber=[3.4,2.15,.42];
+  function finish(){
+    const count=Math.round(railLength/2.27), gap=railLength/count;
+    for(const side of [-1,1]){
+      const z=rail*side;
+      beam(length,.36,.31,0,-.32,z*.8,.64);
+      beam(railLength,.13,.16,0,railY,z,.89);
+      beam(railLength,.17,.21,0,.13,z,.64);
+      for(let i=0;i<=count;i++){
+        const x=i*gap-railLength/2;
+        beam(.21,railY+.51,.2,x,railY*.5-.12,z,.86);
+        beam(.236,.084,.226,x,railY+.11,z,1,0,dark);
+        beam(.224,.083,.216,x,.24,z,1,0,dark);
+        if(i===0||i===count) beam(.222,.14,.217,x,railY-.18,z,1,0,amber);
+        if(i<count) beam(Math.hypot(gap,railY-.25),.097,.097,x+gap/2,railY*.5+.055,z+side*.047,.73,(i%2?1:-1)*Math.atan2(railY-.25,gap));
+      }
+    }
+    beam(length,.31,.31,0,-.31,0,.63);
+    for(const x of [-length*.2,length*.2]){
+      beam(.37,.4,rail*2.07,x,-.69,0,.58);
+      for(const side of [-1,1]){
+        beam(.42,5.8,.42,x,-3.58,rail*.77*side,.54);
+        beam(.47,.28,.47,x,-1.12,rail*.77*side,1,0,dark);
+        beam(2.7,.23,.24,x+.83*side,-1.63,rail*.77*side,.55,side*.87);
+      }
+    }
+    cube.dispose(); still(out,atlas);
+  }
+  return {deck,finish};
+}
 { // the wooden bridge: planks, beams under them, low rails that keep a careless wheel on
-  const o={pos:[],uv:[],col:[]}, yaw=Math.atan2(-span.tz,span.tx), L=span.half*2+0.6, pitch=Math.atan2(span.yb-span.ya,span.half*2), mid=(span.ya+span.yb)/2;
+  const yaw=Math.atan2(-span.tz,span.tx), L=span.half*2+0.6, pitch=Math.atan2(span.yb-span.ya,span.half*2), mid=(span.ya+span.yb)/2;
   const frame_=new THREE.Matrix4().makeTranslation(span.x,mid,span.z).multiply(new THREE.Matrix4().makeRotationY(yaw)).multiply(new THREE.Matrix4().makeRotationZ(pitch));
-  const put=(w,h,d,x,y,z,tone=1)=>{ const g=new THREE.BoxGeometry(w,h,d).toNonIndexed(), P=g.attributes.position, Nn=g.attributes.normal, U=g.attributes.uv, M=frame_.clone().multiply(new THREE.Matrix4().makeTranslation(x,y,z)), K=new THREE.Matrix3().getNormalMatrix(M), open=0.12+0.88*sunAt(span.x,span.z);
-    for(let i=0;i<P.count;i++){ n.fromBufferAttribute(Nn,i).applyMatrix3(K).normalize(); v.fromBufferAttribute(P,i).applyMatrix4(M); o.pos.push(v.x,v.y,v.z); o.uv.push(...uvOf(U,i,'bark'));
-      const face=Math.max(0,n.dot(SUN))*open, a=n.y*0.5+0.5; o.col.push((0.55+0.1*a+1.4*face)*tone,(0.4+0.25*a+1.1*face)*0.84*tone,(0.32+0.45*a+0.76*face)*0.68*tone); } };
-  for(let x=-L/2+0.25;x<L/2;x+=0.52) put(0.46,0.14,5.6+rand()*0.3,x,-0.04,(rand()-0.5)*0.12,0.85+rand()*0.35);
-  for(const z of [-2,2]) put(L,0.32,0.3,0,-0.28,z,0.6);
-  for(const z of [-2.75,2.75]){ put(L,0.14,0.16,0,0.62,z,0.9); for(let x=-L/2+0.3;x<L/2;x+=2.4) put(0.18,0.8,0.18,x,0.3,z,0.7); }
-  for(const x of [-3,3]) put(0.4,6,0.4,x,-3.2,0,0.55);
-  still(o,atlas);
+  const wood=bridgeWood(frame_,L,2.75,L,.62,sunAt(span.x,span.z));
+  for(let x=-L/2+.25;x<L/2;x+=.52) wood.deck(x,.49,5.6+rand()*.3,(rand()-.5)*.12,.85+rand()*.35);
+  wood.finish();
   const q_=new THREE.Quaternion().setFromRotationMatrix(frame_);
   for(const [hx,hy,hz,x,y,z] of [[L/2,0.15,2.85,0,-0.12,0],[L/2,0.35,0.1,0,0.35,-2.8],[L/2,0.35,0.1,0,0.35,2.8]]){ v.set(x,y,z).applyMatrix4(frame_);
     world.createCollider(RAPIER.ColliderDesc.cuboid(hx,hy,hz).setTranslation(v.x,v.y,v.z).setRotation(q_).setFriction(1)); }
@@ -2132,19 +2214,14 @@ const flowerCells=[];
     sp.onBeforeRender=()=>{ sp.material.opacity=0.2+0.14*Math.sin(clock.value*3+k); sp.material.rotation=Math.sin(clock.value*0.7+k)*0.12; }; scene.add(sp); } }
 
 /* timber: everything built by hand out here */
-const timber={pos:[],uv:[],col:[]};
-function plank(M,w,h,d,x,y,z,tint=[1,1,1],open=1){ const g=new THREE.BoxGeometry(w,h,d).toNonIndexed(), P=g.attributes.position, Nn=g.attributes.normal, U=g.attributes.uv, T=M.clone().multiply(new THREE.Matrix4().makeTranslation(x,y,z)), K=new THREE.Matrix3().getNormalMatrix(T);
-  for(let i=0;i<P.count;i++){ n.fromBufferAttribute(Nn,i).applyMatrix3(K).normalize(); v.fromBufferAttribute(P,i).applyMatrix4(T); timber.pos.push(v.x,v.y,v.z); timber.uv.push(...uvOf(U,i,'bark'));
-    const face=Math.max(0,n.dot(SUN))*(0.12+0.88*open), a=n.y*0.5+0.5; timber.col.push((0.55+0.1*a+1.4*face)*tint[0],(0.4+0.25*a+1.1*face)*0.84*tint[1],(0.32+0.45*a+0.76*face)*0.68*tint[2]); } g.dispose(); }
 function solidBox(M,hx,hy,hz,x,y,z){ const p=new THREE.Vector3(x,y,z).applyMatrix4(M), q_=new THREE.Quaternion().setFromRotationMatrix(M); world.createCollider(RAPIER.ColliderDesc.cuboid(hx,hy,hz).setTranslation(p.x,p.y,p.z).setRotation(q_).setFriction(1)); }
 for(const c of CROSS) if(!c.ford){ // log bridges
   const u=c.u, a=u-11.5, b=u+11.5, [ax,az]=FOREST.at(a), [bx,bz]=FOREST.at(b), ya=FOREST.h(a), yb=FOREST.h(b), L=Math.hypot(bx-ax,bz-az)+0.8;
   const M=new THREE.Matrix4().makeTranslation((ax+bx)/2,(ya+yb)/2+0.02,(az+bz)/2).multiply(new THREE.Matrix4().makeRotationY(Math.atan2(-(bz-az),bx-ax))).multiply(new THREE.Matrix4().makeRotationZ(Math.atan2(yb-ya,L)));
   const open=sunOnLand((ax+bx)/2,(az+bz)/2);
-  for(let x=-L/2+0.25;x<L/2;x+=0.56) plank(M,0.5,0.16,8.4+noise(x*3,u)*0.4,x,-0.06,(noise(x*5,u+2)-0.5)*0.2,[1,1,1].map(k=>k*(0.8+noise(x*7,u)*0.4)),open);
-  for(const z of [-3,0,3]) plank(M,L,0.38,0.36,0,-0.34,z,[0.6,0.6,0.6],open);
-  for(const z of [-4.1,4.1]){ plank(M,L-7,0.16,0.2,0,0.78,z,[0.95,0.95,0.95],open); for(let x=-L/2+3.6;x<=L/2-3.5;x+=2.2) plank(M,0.2,1,0.2,x,0.34,z,[0.7,0.7,0.7],open); }
-  for(const x of [-4.5,4.5]) for(const z of [-3,3]) plank(M,0.45,5.5,0.45,x,-3,z,[0.5,0.5,0.5],open*0.5);
+  const wood=bridgeWood(M,L,4.1,L-7,.78,open);
+  for(let x=-L/2+.25;x<L/2;x+=.56) wood.deck(x,.53,8.4+noise(x*3,u)*.4,(noise(x*5,u+2)-.5)*.2,.8+noise(x*7,u)*.4);
+  wood.finish();
   solidBox(M,L/2,0.16,4.2,0,-0.14,0); for(const z of [-4.15,4.15]) solidBox(M,L/2-3.5,0.4,0.12,0,0.42,z);
 }
 const wheelSpin=new THREE.Group(); scene.add(wheelSpin);
@@ -2195,7 +2272,7 @@ const wheelSpin=new THREE.Group(); scene.add(wheelSpin);
       else solidBox(o.matrix,1.2,0.6,0.1,0,0.45,0); });
     m.computeBoundingSphere(); scene.add(m); }
 }
-still(timber,atlas);
+
 { // where the trail meets the gravel again, a second board
   const B=FOREST, [tx,tz]=dirAt(B.sb), [ex,ez]=B.at(B.len-26), [mx,mz]=onTrack(B.sb-26), leftward=(ex-mx)*tz-(ez-mz)*tx>0;
   const [bc_,g]=canvas(512,192); g.fillStyle='#2f6a3a'; g.fillRect(0,0,512,192); g.strokeStyle='#f6ead0'; g.lineWidth=10; g.strokeRect(8,8,496,176); g.fillStyle='#f6ead0'; g.textAlign='center'; g.textBaseline='middle';
