@@ -15,6 +15,19 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 - `IDEAS.md`: rencana bertahap yang sudah disetujui.
 
 ## 3. Kondisi sekarang
+20261229.4 melanjutkan .8 tanpa mengubah resolusi, setelan jeep atau shader air.
+- 9041581 mengelompokkan pohon ke enam kelompok menurut jenis dan jarak. 4060b6e memperbarui
+  bentuk tajuk, warna, rumput berbiji dan respons rumput terhadap alur ban. 88794fa memberi
+  tiga jembatan tekstur lantai aus, baut, penyangga dan pagar. Permukaan fisik jembatan tetap.
+- Patok pendek menggantikan bendera kotak. Papan arah baru di simpang dan desa. Penanda ini
+  sekarang bisa ditembus agar tidak menyangkutkan jeep. Jumlah collider saat mulai turun
+  dari 7.111 ke 6.768. Tiang winch kuning dan gerbang tetap solid. Uji exact.js 5.652 langkah
+  menghasilkan angka posisi dan kecepatan yang identik dengan .8 di rute uji. Menabrak lokasi
+  tiang lama dengan sengaja tentu berbeda.
+- Belum diuji di HP. Bandingkan pada resolusi dan setelan sama, terutama River dan Crossing,
+  1% low, sendatan, waktu Draw dan Physics. Jangan menyimpulkan FPS dari jumlah draw call.
+
+### Riwayat 20261228.8
 Versi 20261228.8 sudah tayang di GitHub Pages. Halaman utama dan index.html cocok persis dengan berkas uji.
 Commit f932e35 untuk air dan 79a53b0 untuk dasar sungai serta tes saat menyeberang.
 - Chromium lulus deploy.js dan r45.js termasuk hutan dua arah, sungai pelan dan tombol versi FPS.

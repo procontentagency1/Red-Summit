@@ -457,3 +457,12 @@ Pemilik menanyakan peningkatan rumput dan pohon. Belum ada perubahan vegetasi di
    Uji saat kamera menyusuri semak lebat dari dekat, saat menengadah dan melihat hutan dari seberang.
    Di tes .5 lumpur diam 30,2 FPS, tanpa rumput 30,5 dan tanpa pohon 31,4. Angka ini khusus lokasi itu.
    Bandingkan waktu gambar, 1% low, sendatan dan tangkapan layar pada resolusi yang sama.
+
+## Uji vegetasi, jembatan dan penanda • 29 Desember 2026
+Di kamera hutan 655 m (tepi sungai, 1100 × 494), dari .8 ke 20261229.2 perintah gambar
+vegetasi turun 329 → 36. Pengukuran terpisah dengan SwiftShader kadang lebih lambat saat
+tajuk lebih penuh. Lakukan uji di Android sebelum menambah kerapatan. Cek area transparan
+yang saling menimpa di tajuk dan rumput. Jika mahal, sesuaikan bentuk bidang dengan siluet
+daun lalu bandingkan foto diam dan pergerakan kamera di batas dekat/jauh 72 m.
+Di .4 cek keterbacaan panah dari arah datang dan jarak patok ke sisi jalan saat membawa
+muatan. Pertahankan winch dan tabrakan jembatan. Jangan kembalikan tabrakan pada penanda.
