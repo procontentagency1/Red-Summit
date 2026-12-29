@@ -382,3 +382,78 @@ optimasi tanah .5 atau perubahan air .4. Gunakan perbandingan dalam tes yang sam
 - Pemilik masih melihat riak kasar. Setelah diagnosis, uji riak arus lebih lebar dan lembut serta kilau
   lebih tenang. Bandingkan dari kamera yang sama saat diam dan bergerak, termasuk video untuk menilai
   kedipan. Uji gelombang kendaraan terpisah. Tampilan air .6 tetap seperti .5.
+
+## Air versi 20261228.7 dan 20261228.8
+
+Keluhan utama pemilik adalah riak terlalu kasar, simetris, keluar bersamaan dan bentuk berulang.
+Di .7 air tenang memantulkan bentuk lebih luas dengan kilau lebih lembut. Perubahan fase aliran berbeda
+menurut lokasi. Arus di sekitar enam batu dan bagian berbusa dihitung saat memuat peta, disimpan
+di tekstur 256×256. Gelombang tetap bergerak. Tidak perlu menghitung keenam batu lagi di setiap piksel.
+Pantulan jauh dilewati di bagian yang sudah memakai pantulan lokal sepenuhnya.
+
+- Setiap roda punya titik gangguan di dunia, jeda percikan, umur riak dan kekuatan sesuai kedalaman,
+  kecepatan dan posisi. Saat mundur, pemetaan depan dan belakang mengikuti arah gerak.
+  Perbaikan arah lemparan menyamping mengikuti tanda posisi roda. Ledakan lama 110 tetes dan
+  14 gumpalan serentak dari satu titik di depan mobil sudah dilepas. Empat bidang buih memakai
+  bentuk, gerak dan koordinat tekstur berbeda. Ini pendekatan visual. Belum ada simulasi fluida.
+- Di .8 lokasi penyeberangan desa memakai peta ketinggian air dan jarak tepi 96×96 di tahap vertex.
+  Tidak menambah jumlah tekstur pada tahap fragment yang sudah memakai 16. Pada kedalaman sekitar
+  23–42 cm bahan dasar berangsur beralih ke pasir dan batu dengan pencahayaan lokal. Bagian terendam
+  yang lebih dalam melewati perhitungan lumut, genangan, detail tanah kering dan pantulan langit kedua.
+  Pertahankan detail lengkap di tepi air dan dekat jejak baru. Kedalaman bahan ini perkiraan visual
+  dari riverAt dan tinggi permukaan tanah. Jangan gunakan untuk fisika.
+- Percobaan awal pasir terlalu berbintik. Versi akhir meredam kontras pasir, mempertahankan batu,
+  memperhalus peralihan cahaya dan menyamarkan garis batas bawah lembar percikan.
+- Speed test sekarang juga mengukur Crossing tanpa tanah dan tanpa air, dengan input dan fisika sama.
+  Kedua mode hanya menyembunyikan gambar yang dipilih. Tanpa air masih ada percikan. Bandingkan jarak,
+  sendatan, FPS dan 1% low dengan mode normal. Durasi tes bertambah sekitar 14 detik.
+- Chromium SwiftShader 1100×494, POM 0. Uji permukaan air terpisah membandingkan shader .6 dan baru
+  dengan kamera dan waktu tetap. Median enam sampel setelah pemanasan, urutan lama dan baru bergantian,
+  sinkronisasi readPixels. Waktu turun 18,5% di tepi (655), 25,3% di sungai (664), 24,5% di tengah (667).
+  Tes 667 memakai stir simulasi. Uji ini tidak mengukur beban semua partikel dan gerakan roda.
+- Uji terpisah berikutnya menggabungkan lapisan tanah dan air .6 vs .8, tanpa objek lain atau pembaruan
+  bayangan. Waktu ukur mencakup render dan readPixels. Kamera diam, pemanasan lalu enam sampel per versi,
+  urutan dibalik bergantian, tanpa proses uji lain. Angka SwiftShader hanya untuk perbandingan relatif.
+  - FOREST 664 dari 2508,4 menjadi 2217,5 ms, turun 11,6%.
+  - FOREST 667 dari 2545,0 menjadi 2169,2 ms, turun 14,8%.
+  - FOREST 655 dari 2322,0 menjadi 2350,1 ms, naik 1,2% (hasil tepi belum menunjukkan penghematan).
+- Tes browser simulasi 30 FPS, empat mode Crossing menempuh 13,3–13,4 m per putaran dan tetap
+  menghasilkan percikan, termasuk saat disembunyikan. Hasilnya tidak mengukur FPS di Android.
+- Lampiran percakapan Red-Summit-air-baru.html berisi tiga pasangan gambar permukaan air dan
+  sepuluh cuplikan simulasi penyeberangan berselang 1/6 detik. Pemutaran cuplikan bukan ukuran FPS.
+- Acuan Android 1100×494 versi .5, Rusty, Sharp, POM 0, tanpa kargo, Ford HD aktif.
+  Uji ulang pada HP dengan pengaturan sama. Perhatikan saat roda masuk satu sisi dahulu, berhenti,
+  mundur, keluar ke darat dan melintasi jejak lama. Periksa sambungan pasir, bayangan jeep,
+  kontras refleksi langit serta kemunculan serentak percikan saat FPS rendah.
+
+### Acuan kelancaran HP versi .5
+
+Gunakan tujuh skenario normal pada 1100×494 dengan bobot sama. FPS rata-rata 27,9, tiga skenario
+mencapai 30 FPS. Dengan 30 FPS sebagai target, bagi FPS tiap skenario dengan 30, batasi maksimal 1
+agar kelebihan di satu lokasi tidak menutup kekurangan lokasi lain, lalu ambil rata-rata dan kalikan
+100. Hasil 92,1/100 untuk FPS rata-rata dan 55,7/100 untuk 1% low. Ini ukuran pencapaian target,
+bukan efisiensi perangkat keras. Saat menyeberang ada 29 dari 120 frame di atas 50 ms (24,2%).
+Waktu per gambar perlu turun dari 45,9 ke 33,3 ms untuk mencapai 30 FPS rata-rata.
+Jangan mengklaim rasio efisiensi terhadap game PS3 tanpa pengukuran sebanding.
+
+## Rencana vegetasi setelah air
+
+Pemilik menanyakan peningkatan rumput dan pohon. Belum ada perubahan vegetasi di rilis air.
+
+1. Jadikan tepian sungai desa area uji. Simpan kamera dan pencahayaan acuan di tepi, tengah dan jalan
+   masuk hutan. Jangan menggeser pohon padat, mengubah jalur atau memakai urutan angka acak bersama
+   yang bisa menggeser benda lain. Gunakan benih lokal untuk variasi visual.
+2. Rumput dekat memakai kelompok dengan rumpun kurang beraturan, batang membengkok berbeda,
+   pangkal teduh dan ujung tembus cahaya. Sisakan tanah di sela rumpun. Tempatkan gelagah di batas
+   basah, pakis di bawah tajuk dan rumput kering di area terbuka. Uji rebah setempat dari peta jejak
+   di tahap vertex dengan pangkal tetap menempel tanah. Periksa biaya pada GPU HP.
+3. Sekarang ada dua bentuk pinus dan satu pohon berdaun lebar di KINDS. Uji tambahan siluet
+   dengan puncak asimetris, cabang mati bagian bawah, celah daun dan kulit batang yang lebih kaya
+   di dekat kamera. Pertahankan pengelompokan instance dan perbarui gambar jarak jauh dari pohon
+   yang sama. Periksa apakah tajuk meloncat saat melewati batas jarak.
+4. Angin sudah memakai posisi dunia. Satukan arah hembusan dari rumput ke tajuk, dengan jeda dan
+   kelenturan menurut jenis, tinggi dan berat dahan. Hindari goyangan berulang seperti barisan.
+5. Potong area transparan kosong pada bidang daun dan kurangi tumpang tindih sebelum menambah rumpun.
+   Uji saat kamera menyusuri semak lebat dari dekat, saat menengadah dan melihat hutan dari seberang.
+   Di tes .5 lumpur diam 30,2 FPS, tanpa rumput 30,5 dan tanpa pohon 31,4. Angka ini khusus lokasi itu.
+   Bandingkan waktu gambar, 1% low, sendatan dan tangkapan layar pada resolusi yang sama.

@@ -15,6 +15,19 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 - `IDEAS.md`: rencana bertahap yang sudah disetujui.
 
 ## 3. Kondisi sekarang
+Versi 20261228.8 sudah tayang di GitHub Pages. Halaman utama dan index.html cocok persis dengan berkas uji.
+Commit f932e35 untuk air dan 79a53b0 untuk dasar sungai serta tes saat menyeberang.
+- Chromium lulus deploy.js dan r45.js termasuk hutan dua arah, sungai pelan dan tombol versi FPS.
+  exact.js dan cmp.py sama selama 5.652 langkah terhadap .6, selisih posisi 0 m. Speed test simulasi
+  termasuk pembatalan, pemulihan simpanan dan salin hasil lulus dengan empat skenario Crossing.
+- Riak lebih lebar dan tidak serempak. Percikan, gelombang dan buih merespons roda secara terpisah.
+  Perhitungan arus enam batu dilakukan sekali. Di air dalam sebagian perhitungan tanah dilewati.
+  Aturan resolusi, fisika, kendali jeep, sistem lumpur dan format rs-save tetap.
+- Tes HP berikutnya memakai Show FPS untuk cek versi, lalu Speed test di Android 1100×494, Sharp,
+  Rusty, POM 0, Ford HD aktif dan tanpa kargo. Crossing kini juga diuji tanpa tanah serta tanpa air.
+  Bandingkan dengan .5 pada resolusi sama. Jangan menyamakan kecepatan gambar di server dengan FPS HP.
+- Pemilik menanyakan langkah vegetasi selanjutnya. Rencana di akhir IDEAS.md. Belum ada perubahan tumbuhan.
+
 Versi 20261228.6 menampilkan versi aktif di baris FPS setelah resolusi. Buka ☰ lalu aktifkan Show FPS.
 Nomor memakai sumber yang sama dengan Speed test. Tidak ada perubahan gambar dunia, fisika atau simpanan.
 Chromium menguji tombol FPS, deploy.js, r45.js serta exact.js dan cmp.py terhadap .5 (5.652 langkah identik).
@@ -22,7 +35,7 @@ Tampilan di Android belum diverifikasi.
 
 Tes HP .5 terkonfirmasi pada 1100×494. Sungai 23,0 FPS, menyeberang 21,8 FPS dan 29 sendatan
 di atas 50 ms. Tes .3 memakai 1100×442. Jangan menyimpulkan regresi dari dua resolusi berbeda.
-Ukur tanah dan air terpisah saat menyeberang, lalu tangani riak kasar. [Hasil dan rencana](IDEAS.md#evaluasi-air-setelah-rilis-tanah).
+Pengukuran baru tersedia di .8. [Hasil dan rencana](IDEAS.md#evaluasi-air-setelah-rilis-tanah).
 
 Versi 20261228.5 sudah tayang (5f3c0cc). Halaman utama dan index.html cocok persis dengan berkas uji.
 - Kamera utama melewati petak tanah di luar layar atau tertutup bukit. Satu bagian yang mungkin terlihat
