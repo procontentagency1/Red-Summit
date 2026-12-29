@@ -15,6 +15,17 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 - `IDEAS.md`: rencana bertahap yang sudah disetujui.
 
 ## 3. Kondisi sekarang
+20261229.6 menambahkan shader khusus untuk petak detail 10 × 10 m di sekitar jeep saat
+seluruh petak cukup datar. Shader ini melewati efek tebing dan membatasi perhitungan
+bayangan ke dekat badan dan roda. Lereng tetap memakai shader lengkap. Resolusi tetap.
+- Speed test membandingkan As it is dengan Full patch shader di Mud idle, River dan
+  Crossing. Ground, old way masih menguji metode lama memilih detail tekstur.
+- Chromium lulus deploy.js, r45.js, speed.js termasuk pembatalan pada mode pembanding,
+  pemulihan muatan dan rs-save. exact.js dan cmp.py identik dengan .5 selama 5.652 langkah.
+  Sembilan gambar dibandingkan dan 2.935 titik diperiksa. Hasil waktu server beragam.
+- Belum ada hasil HP .6. Catatan di akhir IDEAS.md memuat hasil HP .5 dan angka uji server.
+
+### Riwayat 20261229.5
 20261229.5 mengirim bagian tanah 20 m yang masih mungkin terlihat di setiap petak 40 m.
 Lihat indexVariants, terrainMask, cull dan catatan pengukuran di akhir IDEAS.md.
 - Sembilan sudut 1100 × 442 mengirim total 21,3% lebih sedikit segitiga tanah dengan jumlah

@@ -506,3 +506,55 @@ lumpur 1709,5 → 1590,5 ms. Rentang tumpang tindih. Lapisan uji juga memuat obj
 bawaan di layer 7. Angka ini hanya pembanding perangkat lunak, bukan FPS game atau HP.
 Uji berikutnya di Android sebaiknya memakai perangkat, resolusi dan kualitas tetap. Cek
 River, Crossing, Driving dan 1% low. Jika CPU meningkat, bandingkan biaya ridgeHides per bagian.
+## Perhitungan tanah dan bayangan • 20261229.6
+
+Data HP pemilik versi 20261229.5, 1100 × 494 fixed, rusty, sharp, POM 0, tanpa muatan.
+Jangan gunakan angka .5 tanggal 28 sebagai hasil tanggal 29. Keduanya punya resolusi sama.
+
+| Skenario | FPS | 1% low | Sendatan >50 ms | Fisika ms/langkah | Draw ms/frame |
+|---|---:|---:|---:|---:|---:|
+| Mud idle | 30,4 | 20,0 | 1 | 5,79 | 5,02 |
+| Driving | 30,9 | 15,0 | 5 | 5,74 | 4,79 |
+| Mud launch | 29,1 | 15,0 | 9 | 5,81 | 4,89 |
+| River | 23,8 | 10,9 | 18 | 5,94 | 6,44 |
+| Crossing | 21,5 | 10,9 | 28 | 5,78 | 6,72 |
+| Village | 28,2 | 20,0 | 2 | 5,19 | 6,11 |
+| Canyon | 29,8 | 17,1 | 2 | 5,91 | 4,54 |
+
+Tanpa tanah, River 40,3 dan Crossing 35,4 FPS. Tanpa air masing-masing 26,7 dan 23,0.
+Tanpa gambar percikan, Crossing 21,2. Draw mengukur panggilan CPU. Waktu GPU tidak tersedia.
+
+- levelPatch memeriksa seluruh sampel sumber untuk petak detail 10 × 10 m. Bila panjang
+  komponen horizontal normal kurang dari 0,36 di semua titik, interpolasi di dalam segitiga
+  juga memenuhi batas ini. Tinggi komponen vertikal minimal 0,93295 melampaui ambang 0,93.
+  LEVEL_PATCH menghapus bagian tebing dari shader. Pertahankan versi lengkap di lereng dan
+  luar batas. Periksa kembali syarat bila rumus normal, ukuran petak atau ambang tebing berubah.
+- Bayangan dekat badan muat dalam radius 3 m. uShadeRadius melebar bila posisi kontak ban
+  ditambah margin 0,73 m memerlukannya. Jangan ganti dengan jarak tetap untuk semua kendaraan.
+- Sampel sumbu jalur hutan tiap 0,5 m mencakup 2.935 posisi. 1.500 lolos. Di 6.337.500
+  vertex yang lolos tidak ada komponen vertikal di bawah 0,93. Uji ini terpisah dari
+  perjalanan jeep karena pusat petak saat mengemudi ikut bergeser menurut arah jeep.
+- Chromium 1100 × 442. Bandingkan Full patch shader dan As it is pada adegan dan waktu yang sama.
+  Total 128 piksel berbeda dari 4.375.800. Perbedaan tertinggi 5/255 per kanal warna.
+  Shader ringan aktif pada sungai, tepi dan tengah penyeberangan, lumpur, desa dan ngarai.
+  Alur, jalur dan tebing mempertahankan perhitungan tebing. Jumlah segitiga dan panggilan sama.
+
+Versi percobaan yang membatasi bayangan pada setiap petak sempat menambah waktu render
+di River sekitar 8%. Versi akhir hanya membatasi perhitungan bayangan ketika LEVEL_PATCH aktif.
+Uji petak dekat saja memberi median lebih rendah di empat titik. Hasil seluruh lapisan tanah
+lebih beragam. Waktu render di bawah dalam ms pada Chromium SwiftShader 1100 × 494, kamera
+diam, layer uji tanah termasuk readPixels, satu pemanasan lalu enam sampel tiap varian bergantian.
+
+| Lokasi | Full patch shader | As it is | Perubahan waktu |
+|---|---:|---:|---:|
+| river | 2281.5 | 2210.0 | -3.1% |
+| bank | 2617.5 | 2386.0 | -8.8% |
+| mud | 1666.5 | 1733.0 | +4.0% |
+| cross | 2167.0 | 2220.5 | +2.5% |
+
+Rentang sampel bertumpang tindih. Ini tidak mengukur FPS game Android. Cross adalah foto
+di tengah sungai, bukan simulasi bergerak. Bandingkan As it is dengan Full patch shader
+di Mud idle, River dan Crossing pada HP dalam satu laporan. Pembanding memaksa shader lama
+sepanjang rute. Saat melintasi lereng, keduanya bisa memakai shader lama. Tes bertambah
+enam putaran pendek. Jika berulang kali lebih lambat atau 1% low memburuk, evaluasi kembali
+pemilihan shader. Periksa juga biaya kompilasi awal dua varian pada perangkat Android.
