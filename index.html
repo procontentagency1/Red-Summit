@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Red Summit</title>
-<meta name="rs-version" content="20261228.8">
+<meta name="rs-version" content="20261229.1">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1c0f09">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1906,7 +1906,7 @@ const SUMMIT_S=POINT(27);
 }
 
 /* ---------- the river forest: trees, flowers, running water, two bridges and the mill ---------- */
-const treeCells=[];
+const treeCells=[], treeBatches=[];
 {
   const HEAD=`#include <common>
   #include <fog_pars_vertex>
@@ -1966,15 +1966,41 @@ const treeCells=[];
   const CELLT=46, cells=new Map();
   for(const t of backdrop){ const i=Math.floor((t.x-X0)/CELLT), j=Math.floor((t.z+HALF)/CELLT), key='b'+i+','+j; if(!cells.has(key)) cells.set(key,{x:X0+(i+0.5)*CELLT,z:(j+0.5)*CELLT-HALF,pine:[],pine2:[],broad:[],flat:true}); cells.get(key)[t.kind].push(t); }
   for(const t of forestTrees.concat(canyonTrees)){ const i=Math.floor((t.x-X0)/CELLT), j=Math.floor((t.z+HALF)/CELLT), key=i+','+j; if(!cells.has(key)) cells.set(key,{x:X0+(i+0.5)*CELLT,z:(j+0.5)*CELLT-HALF,pine:[],pine2:[],broad:[]}); cells.get(key)[t.kind].push(t); }
-  const M=new THREE.Matrix4(), Q=new THREE.Quaternion(), Y=new THREE.Vector3(0,1,0), col=new THREE.Color();
-  for(const c of cells.values()){ const near=[], far=[];
-    for(const kind in KINDS){ const list=c[kind]; if(!list.length) continue; const K=KINDS[kind];
-      (c.flat?[[K.card,K.mat_,far]]:[[K.geo,nearMat,near],[K.card,K.mat_,far]]).forEach(([geo,mat_,into])=>{ const m=new THREE.InstancedMesh(geo,mat_,list.length);
-        list.forEach((t,i)=>{ const sun=0.5+0.5*sunOnLand(t.x,t.z);
-          m.setMatrixAt(i,M.compose(new THREE.Vector3(t.x,t.y??height(t.x,t.z)-0.1,t.z),Q.setFromAxisAngle(Y,t.yaw),new THREE.Vector3(t.k,t.k*t.tall,t.k)));
-          m.setColorAt(i,col.setRGB(t.tint[0]*sun,t.tint[1]*sun,t.tint[2]*sun)); });
-        m.computeBoundingSphere(); m.matrixAutoUpdate=false; scene.add(m); into.push(m); }); }
-    treeCells.push({x:c.x,z:c.z,near,far,flat:c.flat}); }
+  // Store each transform once. All visible cells share one draw per species and detail level.
+  const M=new THREE.Matrix4(), Q=new THREE.Quaternion(), Y=new THREE.Vector3(0,1,0), foot=new THREE.Vector3();
+  function batch(geo,material,capacity){
+    const m=new THREE.InstancedMesh(geo,material,capacity);
+    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(capacity*3),3).setUsage(THREE.DynamicDrawUsage);
+    m.matrixAutoUpdate=false; m.frustumCulled=false; m.count=0; m.userData.order=new Array(capacity);
+    treeBatches.push(m); scene.add(m); return m;
+  }
+  for(const kind in KINDS){
+    const K=KINDS[kind];
+    let nearCount=0, total=0;
+    for(const c of cells.values()){ total+=c[kind].length; if(!c.flat) nearCount+=c[kind].length; }
+    K.near=batch(K.geo,nearMat,nearCount); K.far=batch(K.card,K.mat_,total);
+    const b=K.geo.boundingBox;
+    K.radius=Math.hypot(Math.max(-b.min.x,b.max.x),Math.max(-b.min.z,b.max.z))+.4;
+  }
+  for(const c of cells.values()){
+    const groups=[], bounds=new THREE.Box3();
+    for(const kind in KINDS){
+      const list=c[kind], K=KINDS[kind];
+      if(!list.length) continue;
+      const trees=[];
+      for(const t of list){
+        const sun=.5+.5*sunOnLand(t.x,t.z), y=t.y??height(t.x,t.z)-.1, sy=t.k*t.tall;
+        const matrix=M.compose(foot.set(t.x,y,t.z),Q.setFromAxisAngle(Y,t.yaw),new THREE.Vector3(t.k,sy,t.k)).toArray();
+        const tint=t.tint.map(x=>x*sun);
+        const b=K.geo.boundingBox, r=K.radius*t.k+.15;
+        const box=new THREE.Box3(V3(t.x-r,y+b.min.y*sy-.1,t.z-r),V3(t.x+r,y+b.max.y*sy+.1,t.z+r));
+        bounds.union(box); trees.push({box,matrix,tint});
+      }
+      groups.push({trees,near:K.near,far:K.far});
+    }
+    treeCells.push({x:c.x,z:c.z,flat:c.flat,bounds,groups});
+  }
   for(const t of forestTrees.concat(canyonTrees)) world.createCollider(RAPIER.ColliderDesc.cylinder(1.4,0.26*t.k).setTranslation(t.x,height(t.x,t.z)+1.2,t.z));
 }
 
@@ -2852,7 +2878,7 @@ function prepareRun(site,mode){
   }
   if(mode==='Without ground'||mode==='Without ground and water') hide=[patchGround,...chunks.flatMap(c=>[c.hi,c.lo])];
   if(mode==='Without grass') hide=[debris.hold,...clumps.map(c=>c.grass).filter(Boolean),...flowerCells.map(c=>c.m)];
-  if(mode==='Without trees') hide=treeCells.flatMap(c=>[...c.near,...c.far]);
+  if(mode==='Without trees') hide=treeBatches;
   if(mode==='Without water'||mode==='Without ground and water') hide.push(...waters.map(w=>w.mesh));
   if(mode==='Without ford stones') hide=[fordStones.mesh];
   if(mode==='Without spray drawing') hide=[spray.points,surge.points];
@@ -3886,6 +3912,36 @@ function terrainVisible(c,eye,check){
   }
   return false;
 }
+function gatherTrees(ax,az,eye){
+  for(const m of treeBatches){ m.count=0; m.userData.first=Infinity; }
+  for(const cell of treeCells){
+    const d2=(cell.x-ax)**2+(cell.z-az)**2;
+    if(d2>=430*430||(eye&&!landView.intersectsBox(cell.bounds))) continue;
+    const close=!cell.flat&&d2<72*72;
+    for(const group of cell.groups){
+      const m=close?group.near:group.far, state=m.userData;
+      for(const t of group.trees){
+        if(eye&&close&&!landView.intersectsBox(t.box)) continue;
+        const i=m.count++;
+        if(state.order[i]===t) continue;
+        state.order[i]=t; state.end=i+1; state.first=Math.min(state.first,i);
+        m.instanceMatrix.array.set(t.matrix,i*16);
+        m.instanceColor.array.set(t.tint,i*3);
+      }
+    }
+  }
+  for(const m of treeBatches){
+    m.visible=m.count>0;
+    const first=m.userData.first;
+    if(first===Infinity) continue;
+    // The speed test can hide a batch for several frames. Keep pending updates until uploaded.
+    for(const attr of [m.instanceMatrix,m.instanceColor]){
+      const from=Math.min(attr.updateRanges[0]?.start??Infinity,first*attr.itemSize);
+      const prev=attr.updateRanges[0], end=Math.max(prev?prev.start+prev.count:0,m.userData.end*attr.itemSize);
+      attr.clearUpdateRanges(); attr.addUpdateRange(from,end-from); attr.needsUpdate=true;
+    }
+  }
+}
 function cull(ax,az,ayaw,eye){ // only what is near is drawn in full
   if(ax>1000){ SW.cull(ax,az); return; }
   for(const c of clumps){ const far=Math.hypot(c.x-ax,c.z-az); if(c.grass) c.grass.visible=far<84; if(c.rest) c.rest.visible=far<190; }
@@ -3906,7 +3962,7 @@ function cull(ax,az,ayaw,eye){ // only what is near is drawn in full
     c.hi.visible=visible&&c.near; c.lo.visible=visible&&!c.near;
   }
   debris.centre.value.set(ax+Math.cos(ayaw)*5,az-Math.sin(ayaw)*5);
-  for(const c of treeCells){ const d=Math.hypot(c.x-ax,c.z-az); for(const m of c.near) m.visible=d<72; for(const m of c.far) m.visible=(c.flat||d>=72)&&d<430; }
+  gatherTrees(ax,az,eye);
   for(const c of flowerCells) c.m.visible=Math.hypot(c.x-ax,c.z-az)<75;
   for(const c of crags){ c.hi.visible=Math.hypot(c.x-ax,c.z-az)<62; c.lo.visible=!c.hi.visible; }
   for(const c of piles.values()) c.mesh.visible=Math.hypot(c.x-ax,c.z-az)<(c.big?190:90);
