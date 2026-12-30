@@ -18,8 +18,22 @@ def compare(first, second):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("before", type=Path)
-    parser.add_argument("after", type=Path)
+    parser.add_argument("after", type=Path, nargs="?")
+    parser.add_argument("--river", action="store_true", help="Compare one river_capture.js folder")
     args = parser.parse_args()
+    if args.river:
+        if args.after:
+            parser.error("--river expects one folder")
+        for frame in (20, 52, 82):
+            ref = args.before / f"{frame}-Normal.png"
+            for mode in ("Repeat", "Cached", "Flat"):
+                count, peak = compare(ref, args.before / f"{frame}-{mode}.png")
+                print(frame, mode, "pixels >8", count, "peak", peak)
+                if mode == "Repeat" and count:
+                    raise ValueError("Control exceeds ground comparison threshold")
+        return
+    if not args.after:
+        parser.error("Specify both before and after folders")
     for site in ("mud", "ruts"):
         counts = []
         for folder in (args.before, args.after):

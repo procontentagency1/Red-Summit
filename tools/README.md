@@ -37,6 +37,24 @@ ialah selisih maksimum satu kanal. Lihat [catatan pengukuran](../IDEAS.md#kestab
 Hasil ini tidak mengukur FPS. Periksa juga saat berkendara,
 terutama belokan dan mundur. Jangan menghapus detail untuk mengejar angka rendah.
 
+## Gambar River test
+
+Sesudah membuat `_t2.html` sesuai HANDOFF bagian 6, dari `tools/test`:
+
+    node river_capture.js ../web/river-shots
+
+Skrip menjalankan fisika dan pembaruan cetakan di rute FOREST 660 m.
+Layar diambil setelah 20 frame pemanasan, lalu sesudah 32 dan 62 frame
+mengemudi. Di setiap titik, gambar Normal, Cached patch, Flat patch lalu
+Normal lagi tanpa memajukan simulasi. Jika berkas Normal berbeda, skrip melaporkan peringatan.
+Tes gagal jika ada piksel kontrol dengan selisih di atas 8/255 pada
+satu kanal RGB, sesuai ambang tes tanah. Hitung ulang dengan
+`python3 -I ground_diff.py --river ../web/river-shots`.
+Periksa konsol WebGL, batas petak, tekstur, kilap dan alur dalam PNG
+1100 × 494. Bandingkan piksel RGB Normal dan Cached dengan ambang 8/255
+per kanal. Flat hanya membantu menemukan lokasi perubahan. FPS Android
+diukur lewat menu game. Lihat [rencana uji](../IDEAS.md#petak-sungai-202612303).
+
 ## Tes otomatis dan pengukuran HP
 
 Dari `tools/test` dengan _t2 siap, jalankan `node speed.js`, `node speed.js terrain`

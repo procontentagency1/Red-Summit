@@ -39,8 +39,8 @@ require('./play.js')(async pg=>{
       scene.traverse(m=>{ if(m.userData.mats&&m.material?.uniforms?.uInk) patch=m; });
       if(!patch) throw Error('No near patch');
       const d=patch.material.defines;
-      if(('TRACK_CELLS' in d)!==(mode==='Tiles')||('SOFT_BED' in d)!==(mode==='Soft bed')||
-        (patch.material.fragmentShader.length<100)!==(mode==='Flat ground')) throw Error('Wrong material '+label);
+      if(('PATCH_CACHE' in d)!==(mode==='Cached patch')||('SOFT_BED' in d)!==(mode==='Soft bed')||
+        (patch.material.fragmentShader.length<100)!==(mode==='Flat patch')) throw Error('Wrong material '+label);
       order.push(label);
     };
     localStorage.setItem('rs-save','{"coins":323}');
@@ -54,12 +54,12 @@ require('./play.js')(async pg=>{
     function restored(){
       if(active||pending||state()!==before) throw Error('Player or GPU state leaked');
       currentScene.traverse(m=>{
-        if(m.material?.uniforms?.uCells) throw Error('Temporary shader leaked');
+        if(m.material?.uniforms?.baseMix||m.material?.defines?.SOFT_BED!==undefined) throw Error('Temporary shader leaked');
       });
     }
     window.requestAnimationFrame=cb=>{
       if(cancel&&halo) spdClose.click();
-      const rate=seen.endsWith('Soft bed')?30:seen.endsWith('Tiles')?27:25;
+      const rate=seen.endsWith('Soft bed')?30:seen.endsWith('Cached patch')?27:25;
       queueMicrotask(()=>cb(now+=1000/rate));
     };
     try{
@@ -81,11 +81,11 @@ require('./play.js')(async pg=>{
   for(let i=4;i<22;i+=3){
     const row=result.order.slice(i,i+3).map(l=>l.split(' · ').pop());
     orders.add(row.join('/'));
-    assert.deepEqual(row.sort(),['Normal','Soft bed','Tiles']);
+    assert.deepEqual(row.sort(),['Cached patch','Normal','Soft bed']);
   }
   assert.equal(orders.size,6);
   assert(!/Infinity|NaN/.test(result.report));
-  assert.match(result.report,/Tiles vs Normal 8.0% \(6\/6 wins\)/);
+  assert.match(result.report,/Cached patch vs Normal 8.0% \(6\/6 wins\)/);
   assert.match(result.report,/Soft bed vs Normal 20.0% \(6\/6 wins\)/);
   const rows=result.report.split('\n\n').slice(1);
   assert.equal(rows.length,7);

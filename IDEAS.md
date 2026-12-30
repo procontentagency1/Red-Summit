@@ -10,7 +10,7 @@ Mulai dari posisi sekarang dan urutan optimasi selanjutnya. Bagian bertanggal me
 
 ## Posisi sekarang
 
-**Acuan kode 20261230.2.** Tahap 1 selesai. Tanah dan alur di sekitar jeep
+**Acuan kode 20261230.3.** Tahap 1 selesai. Tanah dan alur di sekitar jeep
 sekarang lebih stabil pada uji kamera diam. Lihat [hasil gambar](#kestabilan-tanah-202612302)
 dan [prototipe sungai](#prototipe-sungai-202612301). Rincian lama di bawah
 menyimpan riwayat eksperimen. Angka dari versi berbeda tidak dapat dipakai
@@ -18,7 +18,7 @@ untuk mengklaim kenaikan FPS pada versi terbaru.
 
 - [River test HP 20261230.2](#river-test-hp-202612302) sudah diterima.
   Normal mencapai 25,0 FPS di sungai dan 22,5 FPS saat menyeberang.
-  Lanjut ke langkah 4 di bawah. Acuan Speed test lama 20261229.6 setelah
+  [Prototipe langkah 4](#petak-sungai-202612303) tersedia di River test .3. Acuan Speed test lama 20261229.6 setelah
   restart adalah Mud idle 31,0, River 24,7 dan Crossing 22,9 FPS. Protokol
   tesnya berbeda. Belum ada Speed test biasa untuk .2.
 - Pertahankan resolusi, ketajaman, kedalaman alur, kilap lumpur, tepi jejak,
@@ -26,19 +26,19 @@ untuk mengklaim kenaikan FPS pada versi terbaru.
   hanya jika ada peningkatan jauh lebih besar di area lain. Penurunan 4% di
   lumpur tidak diterima. Target praktis 30 FPS stabil, visual melampaui PS3
   dengan suasana alam, air dan lumpur mendekati referensi PS4 milik pemilik.
-- Grid cache, Tiles dan Soft bed masih khusus tes. Jangan menyimpulkan salah
+- Grid cache, Cached patch dan Soft bed masih khusus tes. Jangan menyimpulkan salah
   satunya menang dari hasil Chromium atau dari perubahan jumlah piksel.
 
 ## Urutan optimasi selanjutnya
 
-1. **Ukur satu perangkat lebih dulu.** River test .2 sudah ada. Pakai Speed test
+1. **Ukur satu perangkat lebih dulu.** Mulai dengan River test .3. Pakai Speed test
    biasa untuk memeriksa dampak di luar sungai saat membandingkan kandidat. Simpan hasil asli beserta nomor versi, resolusi, kendaraan,
    POM, muatan, Ford HD, kondisi baterai dan pemanasan. Usahakan satu sesi awal
    dan satu sesudah 10 menit bermain. Jika tidak ada angka perangkat, lanjutkan
    eksperimen terisolasi yang dapat dibalik tanpa mengaktifkannya di gameplay.
-2. **Pisahkan dua pertanyaan.** Bandingkan Normal dengan Flat ground pada
+2. **Pisahkan dua pertanyaan.** Bandingkan Normal dengan Flat patch pada
    River dan Control dalam sesi yang sama untuk memperkirakan ruang penghematan
-   material. Bandingkan Tiles dan Soft bed secara terpisah dengan Normal dalam
+   material dekat jeep. Bandingkan Cached patch dan Soft bed secara terpisah dengan Normal dalam
    Crossing. Gunakan median selisih berpasangan, jumlah kemenangan, 1% low dan
    sendatan per detik. GPU n/a bisa terjadi di Android. Pakai waktu frame
    aktual jika itu terjadi. Jangan mengurangkan waktu CPU dari total untuk
@@ -47,7 +47,7 @@ untuk mengklaim kenaikan FPS pada versi terbaru.
    jam berkendara normal. Sertakan kedua arah, mundur, ban terangkat, belokan
    tajam, genangan dangkal dan perjalanan lebih dari 32 m agar peta tapak
    bergeser. Periksa POM aktif dan mati, kamera rendah, perbatasan petak,
-   tanjakan, objek penarik dan muatan. Hybrid Tiles + Soft bed memerlukan
+   tanjakan, objek penarik dan muatan. Gabungan Cached patch + Soft bed memerlukan
    uji tersendiri. Sasaran awal kenaikan median Crossing minimal 10% dengan
    setidaknya 5 kemenangan dari 6 pasangan pada dua sesi. Periksa variasi
    Normal vs Normal sebelum menyebut selisih kecil sebagai kemajuan.
@@ -57,7 +57,7 @@ untuk mengklaim kenaikan FPS pada versi terbaru.
    Coba hilangkan cabang shader yang pasti tidak dipakai di seluruh petak.
    Sebelum membuat peta baru, cek data yang tersedia di maskT, lightT, fordAB
    dan fordC. Sasaran penghematan awal sekitar 4 ms per gambar pada acuan
-   22,9 FPS. Bandingkan waktu muat, memori, ketajaman dan sambungan antarpetak.
+   22,5 FPS. Bandingkan waktu muat, memori, ketajaman dan sambungan antarpetak.
    Lihat [rincian teknik](#arah-eksperimen-besar-setelah-tes-tanah).
 5. **Jika selisih kontrol material kecil**, ukur biaya pengiriman geometri,
    bayangan, objek di balik bukit dan persiapan CPU per langkah. Periksa
@@ -923,3 +923,61 @@ Control dan Crossing masing-masing 13,21 m dan 60 cetakan setiap putaran.
   dinamis. Uji terlebih dahulu di mode pembanding, dengan kamera tetap
   dan bergerak. Jika gambar berubah, periksa batas petak dan detail dekat
   ban sebelum menilai hasil FPS. Target awal 4 ms hanya langkah pertama.
+
+## Petak sungai 20261230.3
+
+Tujuan eksperimen adalah mengukur potensi menghemat 4 ms per gambar
+di sekitar jeep. River test masih 26 sesi. Tiles dipensiunkan setelah
+hasil +0,3% pada .2. Kodenya tersedia di revisi 955dd04. Soft bed tetap.
+Permainan biasa tidak menyiapkan peta baru.
+
+- Flat patch mengganti material petak detail 10 × 10 m di dekat jeep
+  dengan warna polos. Bentuk tanah dan geometri lain tetap. Ini mengukur
+  potensi di petak dekat. Flat ground di .2 mencakup seluruh tanah. Jangan
+  mengurangkan hasil dua versi untuk menebak waktu GPU tanah jauh.
+- Cached patch memakai bakeRiverBase sekali saat mode ini pertama dipilih.
+  Dua tekstur RGBA8 1536 × 1536 mencakup 44 × 44 m berpusat pada FORD.
+  UV dihitung dari posisi dunia dikurangi pusat, dibagi 44 lalu ditambah
+  0,5. Biaya sekitar 24 MiB termasuk mipmap, sebelum biaya driver.
+  Persiapan ini berada di luar pengukuran FPS. Tekstur dilepas saat
+  selesai atau dibatalkan. Periksa waktu persiapan dan tekanan memori di HP.
+- baseMix menyimpan akar warna campuran batu dan tanah kering serta tinggi
+  detail. baseBump menyimpan arah permukaan XY yang dipetakan dari ±1,7
+  ke 0–1 dan bobot lumpur. PATCH_CACHE hanya mengganti sampel material
+  dasar pada petak dekat. Tekstur lumpur, butiran halus, bentuk alur,
+  kontak roda, kilap, cahaya, air dan peta fordAB/fordC tetap dinamis.
+  Ketelitian peta sekitar 2,86 cm per texel. Penyaringan, pembulatan,
+  sudut pandang dan pergeseran koordinat di jejak bisa mengubah gambar.
+  Jangan menyebut hasil identik sebelum perbandingan. Jalur tes dibatasi
+  di dalam peta. Gameplay bebas memerlukan transisi dan pengelolaan batas.
+- Gunakan hasil Control untuk memutuskan arah. Jika Flat patch membantu
+  sedikit, pindahkan eksperimen ke material di luar petak dekat. Jika
+  Flat patch sangat membantu tetapi Cached patch lemah, pisahkan biaya
+  fordAB/fordC, pencahayaan basah, detail tepi dan dasar terendam.
+  Uji di tepi kering dan di air pada posisi tetap. Tes .3 membedakan
+  petak dekat dari seluruh medan, belum mengisolasi kedua jenis permukaan.
+  Jika Cached patch menang, periksa mutu saat bergerak, memori dan
+  keuntungan pada HP hangat sesuai urutan optimasi di atas.
+
+### Hasil gambar petak sungai di Chromium
+
+Rute FOREST 660 m, Rusty, tanpa muatan, POM 0, Ford HD aktif, 1100 × 494.
+Lihat [alat pengambilan gambar](tools/README.md#gambar-river-test). Per
+baris, bandingkan Normal dengan Cached patch dan ulangi Normal setelah
+mengganti material tanpa mengubah posisi. Ambang yang digunakan pada tes
+tanah adalah perubahan lebih dari 8 dari 255 pada setidaknya satu kanal RGB.
+
+| Frame | Cetakan | Maks. selisih kontrol | Piksel Cached di atas ambang | Maks. selisih Cached | Piksel Flat di atas ambang |
+|---|---:|---:|---:|---:|---:|
+| 20, awal | 0 | 1 | 10.437 | 68 | 82.051 |
+| 52, tengah | 28 | 2 | 3 | 9 | 14.949 |
+| 82, akhir | 60 | 1 | 1 | 9 | 12.510 |
+
+Kontrol berbeda sedikit sehingga perbandingan biner PNG gagal. Tidak ada
+piksel kontrol di atas ambang. Di tepi awal, tanah dekat kamera terlihat
+lebih lembut. Di tengah dan akhir, sebagian besar petak terlihat melalui air.
+Flat patch menunjukkan besarnya perubahan warna jika detail dihilangkan.
+Jumlah piksel berbeda tidak langsung mengukur cakupan atau waktu GPU.
+Jika penghematan di HP cukup besar, uji versi yang menjaga tekstur asli
+di tepi dan hanya memakai peta untuk bagian terendam. Jangan mengaktifkan
+versi ini saat bermain karena perbedaan di darat belum terselesaikan.

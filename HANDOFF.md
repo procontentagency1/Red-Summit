@@ -15,6 +15,32 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 - `IDEAS.md`: rencana bertahap yang sudah disetujui.
 
 ## 3. Kondisi sekarang
+**20261230.3 • Percobaan material dasar di River test.** Acuan kode
+`955dd04` (game .2). Perubahan hanya berlaku dalam tes. Pertahankan
+resolusi, kedalaman jejak, material normal dan fisika saat bermain.
+
+- Jalankan River test dari menu, idealnya Rusty, Sharp, POM 0, Ford HD
+  aktif, tanpa muatan dan 1100 × 494 seperti tes .2. Biarkan jeep bergerak
+  sendiri. Salin hasil 26 sesi dengan Copy results. Belum ada FPS Android .3.
+- Cached patch menggantikan Tiles. Flat patch membuat petak dekat jeep
+  polos sesaat, menggantikan Flat ground yang dahulu meliputi seluruh
+  tanah. Soft bed tetap sebagai pembanding. Peta baru hanya dibuat dalam
+  River test, sekitar 24 MiB. Lihat [implementasi dan keputusan berikutnya](IDEAS.md#petak-sungai-202612303).
+- Jangan pasang Cached patch di gameplay. Gambar tepi sungai terlihat
+  sedikit lebih lembut. [Perbandingan tiga titik](IDEAS.md#hasil-gambar-petak-sungai-di-chromium)
+  menunjukkan perbedaan jauh lebih kecil saat terendam.
+- Uji .2 lawan .2 dan .2 lawan .3 identik dalam 5.652 langkah, selisih
+  posisi maksimum 0 m. Pada river.js, masing-masing dari 18 penyeberangan
+  menghasilkan 60 cetakan dan 13,26 m. Pemulihan save dan muatan lulus.
+  Jam tes otomatis buatan. Gunakan FPS HP untuk keputusan performa.
+- deploy.js, r45.js, speed.js, speed.js terrain dan ground_tips.js lulus.
+  Hutan dua arah dan penyeberangan pelan bebas hambatan. Konsol bersih.
+  Kontrol PNG berbeda hingga 2/255. Penghitungan ulang 12 gambar dengan
+  ambang RGB tes tanah 8/255 lulus. Pembaruan pemeriksa diuji dengan
+  memutar ulang PNG dari Chromium.
+
+### Riwayat 20261230.2
+
 **20261230.2 • Kestabilan lumpur dan jejak.** Kode game `adf9f49` sudah
 tayang dan cocok dengan kedua alamat GitHub Pages. Pembanding kode 20261230.1
 (`e8cfe6a`). Versi aktif terlihat pada baris FPS. Setelah pull, cocokkan
