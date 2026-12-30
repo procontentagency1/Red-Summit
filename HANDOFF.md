@@ -16,18 +16,22 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 
 ## 3. Kondisi sekarang
 **20261230.4 • Tahap 1 pengukuran tanah luar.** Versi pembanding .3
-ada di `875a85c`. Pemilik meminta satu tahap per giliran. Belum ada
-penerapan material baru saat berkendara atau pengukuran Android .4.
+ada di `875a85c`. Pengukuran Android tahap 1 selesai. Pemilik meminta
+satu tahap per giliran. Belum ada perubahan material saat bermain.
 
-- Buka menu saat bermain lalu River test. Gunakan Rusty, Sharp, POM 0,
-  Ford HD aktif, tanpa muatan dan 1100 × 494 bila tersedia seperti di .3.
-  Jeep bergerak otomatis. Salin hasil setelah 24 sesi dengan Copy results.
+- [Hasil HP .4 dan usulan tahap 2](IDEAS.md#river-test-hp-202612304)
+  sudah dicatat. Tidak perlu mengulang tes yang sama. Crossing Normal
+  22,8 FPS, Flat patch 26,3 dan Flat outer 31,4. Median waktu tampilan
+  yang dihemat masing-masing 5,38 dan 11,96 ms per gambar, keduanya 6/6.
+- Prioritaskan tanah luar. Pisahkan biaya kelompok groundFordMat dan
+  groundMat sebelum memilih material yang akan dihitung di muka.
+  Pertahankan petak dekat asli. Tahap 2 belum dikerjakan.
 - Normal memakai tampilan biasa. Flat patch hanya memoloskan petak dekat
   10 × 10 m. Flat outer mempertahankan petak dan memoloskan tanah luar.
   Mode diagnostik berakhir saat tes selesai atau dibatalkan. Cached patch
   dan Soft bed ada di riwayat .3. Jangan mengaktifkannya saat bermain.
 - [Metode dan keputusan berikutnya](IDEAS.md#uji-tanah-luar-202612304).
-  Tunggu hasil HP untuk menentukan sasaran berikutnya. Angka Time saved
+  Angka Time saved
   mengukur selisih waktu tampilan per gambar dalam pasangan satu sesi.
   Tetap jaga ketajaman, lumpur, jejak, fisika dan rs-save.
 - Chromium lulus deploy.js, r45.js (hutan dua arah dan menyeberang

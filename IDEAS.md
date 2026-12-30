@@ -17,9 +17,11 @@ dan [prototipe sungai](#prototipe-sungai-202612301). Rincian lama di bawah
 menyimpan riwayat eksperimen. Angka dari versi berbeda tidak dapat dipakai
 untuk mengklaim kenaikan FPS pada versi terbaru.
 
+- [River test HP 20261230.4](#river-test-hp-202612304) selesai. Prioritas
+  tahap 2 adalah tanah luar. Mode polos hanya mengukur potensi.
 - [River test HP 20261230.3](#river-test-hp-202612303) sudah diterima.
   Cached patch menang 6/6, median +4,4%. Percobaan ini disimpan dalam
-  riwayat git. Sekarang ukur biaya tanah di luar petak dekat.
+  riwayat git.
 - [River test HP 20261230.2](#river-test-hp-202612302) sudah diterima.
   Normal mencapai 25,0 FPS di sungai dan 22,5 FPS saat menyeberang.
   [Prototipe langkah 4](#petak-sungai-202612303) tersedia di River test .3. Acuan Speed test lama 20261229.6 setelah
@@ -35,7 +37,7 @@ untuk mengklaim kenaikan FPS pada versi terbaru.
 
 ## Urutan optimasi selanjutnya
 
-1. **Ukur satu perangkat lebih dulu.** Ambil River test .4. Pakai Speed test
+1. **Ukur satu perangkat lebih dulu.** Gunakan laporan .4 yang sudah ada. Pakai Speed test
    biasa untuk memeriksa dampak di luar sungai saat membandingkan kandidat. Simpan hasil asli beserta nomor versi, resolusi, kendaraan,
    POM, muatan, Ford HD, kondisi baterai dan pemanasan. Usahakan satu sesi awal
    dan satu sesudah 10 menit bermain. Jika tidak ada angka perangkat, lanjutkan
@@ -1058,7 +1060,7 @@ mencakup pengaruh penggantian shader terhadap keseluruhan frame.
   Jika penghematan luar konsisten, ukur pemisahan material wilayah
   penyeberangan dari tanah lainnya pada tahap berikutnya. Jika kecil,
   tinjau geometri dan objek tertutup dahulu. Jangan mengerjakan beberapa
-  tahap sekaligus. Catat pengukuran Android di sini setelah diterima.
+  tahap sekaligus. Hasil Android dicatat di bawah.
 - Versi pembanding `875a85c` masih menyimpan dua kandidat terdahulu.
   Tes .4 tidak membuat peta Cached patch 24 MiB atau jejak tambahan
   untuk Soft bed. Jangan bandingkan FPS lintas sesi sebagai bukti utama.
@@ -1090,3 +1092,45 @@ Jika meneliti sisa kedipan, kunci kamera dan geser pusat detail di tepi
 sungai, periksa tinggi permukaan serta peralihan dua mesh. Hubungan
 dengan keluhan tanah bergerak masih hipotesis. Tidak ada perbaikan
 peralihan atau perubahan grafis gameplay di tahap ini.
+
+## River test HP 20261230.4
+
+Satu sesi Android, Rusty, Sharp, POM 0, Ford HD aktif, tanpa muatan,
+1100 × 494 tetap. Kondisi baterai dan suhu tidak dilaporkan. Simulasi
+23 Hz, interval layar nyata, timer GPU tidak tersedia. River dua putaran
+per mode (124 frame, 0,01 m dan nol cetakan per putaran). Crossing enam
+putaran per mode (372 frame, 13,21 m dan 60 cetakan setiap putaran).
+
+| Lokasi dan mode | FPS | FPS per putaran | 1% low | >50 / >100 ms | Maks ms | CPU fisika / persiapan / gambar (ms per frame) |
+|---|---:|---|---:|---|---:|---|
+| River Normal | 24,9 | 25,0 / 24,8 | 15,0 | 11 / 0 | 67 | 14,09 / 1,80 / 5,99 |
+| River Flat patch | 28,0 | 28,2 / 27,8 | 20,0 | 4 / 0 | 50 | 13,10 / 1,66 / 5,81 |
+| River Flat outer | 34,8 | 35,8 / 33,8 | 17,1 | 3 / 0 | 67 | 11,82 / 1,57 / 5,25 |
+| Crossing Normal | 22,8 | 23,1 / 22,5 / 23,1 / 23,1 / 21,9 / 23,1 | 10,9 | 87 / 1 | 100 | 13,97 / 2,28 / 6,29 |
+| Crossing Flat patch | 26,3 | 26,4 / 25,7 / 26,4 / 26,4 / 26,4 / 26,8 | 12,0 | 57 / 0 | 83 | 12,89 / 2,07 / 5,81 |
+| Crossing Flat outer | 31,4 | 31,0 / 31,0 / 31,5 / 32,1 / 31,0 / 31,8 | 15,0 | 19 / 0 | 67 | 12,05 / 2,03 / 5,53 |
+
+Median berpasangan terhadap Normal dari laporan asli.
+
+| Lokasi | Flat patch | Flat outer |
+|---|---|---|
+| River | +12,4%, 4,44 ms, 2/2 | +39,8%, 11,42 ms, 2/2 |
+| Crossing | +14,2%, 5,38 ms, 6/6 | +37,6%, 11,96 ms, 6/6 |
+
+Saat menyeberang, penghematan waktu layar Flat outer sekitar 2,22 kali
+Flat patch. Frekuensi frame di atas 50 ms turun dari sekitar 5,33 menjadi
+1,60 per detik. Target rata-rata 30 FPS dari 22,8 FPS membutuhkan sekitar
+10,53 ms per gambar. Bahkan Flat outer masih mencatat 1% low 15 FPS.
+Warna polos menghilangkan detail sehingga hasil ini hanya menunjukkan
+potensi. Angka waktu CPU tidak mengisolasi biaya GPU.
+
+### Usulan tahap 2
+
+Pertahankan petak dekat, resolusi, fisika, air dan jejak. Dalam River test
+pisahkan kelompok tanah luar dengan material penyeberangan (groundFordMat)
+dari tanah luar biasa (groundMat). Uji Normal dan satu kelompok polos
+bergantian dengan enam urutan seimbang. Catat kedua tingkat detail dan
+cek cakupan lewat tangkapan layar. Pengelompokan berdasarkan material
+mesh, bukan jarak atau kedalaman air. Jangan menjumlahkan hasil. Pilih
+kelompok yang paling menjanjikan untuk prototipe perhitungan di muka.
+Tuntut perbandingan gambar dan pengukuran HP sebelum aktivasi di gameplay.
