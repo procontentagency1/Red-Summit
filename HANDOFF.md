@@ -15,7 +15,8 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 - `IDEAS.md`: rencana bertahap yang sudah disetujui.
 
 ## 3. Kondisi sekarang
-**20261230.2 • Kestabilan lumpur dan jejak.** Pembanding kode 20261230.1
+**20261230.2 • Kestabilan lumpur dan jejak.** Kode game `adf9f49` sudah
+tayang dan cocok dengan kedua alamat GitHub Pages. Pembanding kode 20261230.1
 (`e8cfe6a`). Versi aktif terlihat pada baris FPS. Setelah pull, cocokkan
 `rs-version` di index.html dan hasil `git log -1 --oneline` dengan catatan ini.
 
@@ -34,8 +35,14 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
   [uji sambungan](IDEAS.md#uji-sambungan-jejak-saat-melaju).
 - Fisika .1 lawan .1 serta .1 lawan .2 identik pada 5.652 langkah. Selisih
   posisi maksimum 0 m. deploy.js lulus tanpa berkas hilang atau error.
-  speed.js dan ground_tips.js lulus. Saat menyiapkan rilis, hasil akhir
-  r45.js, speed.js terrain dan river.js masih ditunggu. Pemeriksaan gambar
+  speed.js, ground_tips.js dan speed.js terrain lulus. r45.js memeriksa
+  menu, versi di baris FPS dan tombol Ford. Jeep melewati hutan dua arah
+  dan menyeberang pelan tanpa tersangkut. Tidak ada error di konsol.
+- river.js lulus, termasuk pemulihan muatan, simpanan dan penyalinan hasil.
+  Normal, Tiles dan Soft bed masing-masing menjalani enam penyeberangan.
+  Semua mencatat 13,26 m dan 60 cetakan per penyeberangan. Tes memakai jam
+  buatan sehingga belum menentukan mode tercepat di HP.
+- Pemeriksaan gambar
   memakai skrip eksperimen di Chromium. Pembungkus baru ground_capture.js
   diuji dengan render tiruan dan ground_diff.py dengan gambar asli.
 - Langkah berikutnya ada di [urutan optimasi](IDEAS.md#urutan-optimasi-selanjutnya).
