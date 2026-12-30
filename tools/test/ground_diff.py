@@ -26,7 +26,7 @@ def main():
             parser.error("--river expects one folder")
         for frame in (20, 52, 82):
             ref = args.before / f"{frame}-Normal.png"
-            for mode in ("Repeat", "Cached", "Flat"):
+            for mode in ("Repeat", "outer", "patch"):
                 count, peak = compare(ref, args.before / f"{frame}-{mode}.png")
                 print(frame, mode, "pixels >8", count, "peak", peak)
                 if mode == "Repeat" and count:

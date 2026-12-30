@@ -24,12 +24,10 @@ require('./play.js')(async pg=>{
     gl.getQueryParameter=(_,key)=>key===gl.QUERY_RESULT_AVAILABLE?true:7500000;
     const raf=window.requestAnimationFrame, draw=sim.R.render;
     const order=[];
-    let seen='', currentScene, now=0, cancel=true, halo=false;
+    let seen='', currentScene, now=0, cancel=true, cancelOuter=false;
+    const stock=new Map();
     sim.R.render=(scene,cam)=>{
-      if(!cam.isPerspectiveCamera){
-        if(scene.children.some(m=>m.visible&&m.geometry?.attributes.edge)) halo=true;
-        return;
-      }
+      if(!cam.isPerspectiveCamera) return;
       currentScene=scene;
       const label=spdLabel.textContent;
       if(label===seen) return;
@@ -38,9 +36,17 @@ require('./play.js')(async pg=>{
       let patch;
       scene.traverse(m=>{ if(m.userData.mats&&m.material?.uniforms?.uInk) patch=m; });
       if(!patch) throw Error('No near patch');
-      const d=patch.material.defines;
-      if(('PATCH_CACHE' in d)!==(mode==='Cached patch')||('SOFT_BED' in d)!==(mode==='Soft bed')||
-        (patch.material.fragmentShader.length<100)!==(mode==='Flat patch')) throw Error('Wrong material '+label);
+      if((patch.material.fragmentShader.length<100)!==(mode==='Flat patch')) throw Error('Wrong patch '+label);
+      scene.traverse(m=>{
+        if(m===patch||!m.material?.uniforms?.uInk||!m.geometry?.attributes.ao) return;
+        if(!stock.has(m)) stock.set(m,m.material);
+        const original=stock.get(m);
+        if((m.material.fragmentShader.length<100)!==(mode==='Flat outer')||
+           m.material.vertexShader!==original.vertexShader||m.material.uniforms!==original.uniforms)
+          throw Error('Wrong outer terrain '+label);
+      });
+      if(!stock.size) throw Error('No outer terrain');
+      if(mode==='Flat outer') cancelOuter=true;
       order.push(label);
     };
     localStorage.setItem('rs-save','{"coins":323}');
@@ -53,19 +59,21 @@ require('./play.js')(async pg=>{
     const before=state();
     function restored(){
       if(active||pending||state()!==before) throw Error('Player or GPU state leaked');
+      for(const [m,original] of stock) if(m.material!==original) throw Error('Outer material leaked');
       currentScene.traverse(m=>{
-        if(m.material?.uniforms?.baseMix||m.material?.defines?.SOFT_BED!==undefined) throw Error('Temporary shader leaked');
+        if(m.userData.mats&&m.material?.uniforms?.uInk&&m.userData.mats.some(mat=>mat.fragmentShader.length<100))
+          throw Error('Temporary patch leaked');
       });
     }
     window.requestAnimationFrame=cb=>{
-      if(cancel&&halo) spdClose.click();
-      const rate=seen.endsWith('Soft bed')?30:seen.endsWith('Cached patch')?27:25;
+      if(cancel&&cancelOuter) spdClose.click();
+      const rate=seen.includes('Flat outer')?30:seen.includes('Flat patch')?27:25;
       queueMicrotask(()=>cb(now+=1000/rate));
     };
     try{
       await riverb.onclick();
       restored();
-      if(!halo||spd.open) throw Error('Cancel failed');
+      if(!cancelOuter||spd.open) throw Error('Cancel failed');
       cancel=false; enabled=true; seen=''; order.length=0;
       await riverb.onclick();
       restored();
@@ -76,19 +84,21 @@ require('./play.js')(async pg=>{
     }
   });
   assert.equal(result.disjoint,false);
-  assert.equal(result.order.length,26);
+  assert.equal(result.order.length,24);
   const orders=new Set();
-  for(let i=4;i<22;i+=3){
-    const row=result.order.slice(i,i+3).map(l=>l.split(' · ').pop());
+  for(let i=3;i<21;i+=3){
+    const row=result.order.slice(i,i+3).map(l=>l.split(' · ').pop().replace(' (diagnostic)',''));
     orders.add(row.join('/'));
-    assert.deepEqual(row.sort(),['Cached patch','Normal','Soft bed']);
+    assert.deepEqual(row.sort(),['Flat outer','Flat patch','Normal']);
   }
   assert.equal(orders.size,6);
   assert(!/Infinity|NaN/.test(result.report));
-  assert.match(result.report,/Cached patch vs Normal 8.0% \(6\/6 wins\)/);
-  assert.match(result.report,/Soft bed vs Normal 20.0% \(6\/6 wins\)/);
+  assert.match(result.report,/Flat patch vs Normal 8.0% \(6\/6 wins\)/);
+  assert.match(result.report,/Flat outer vs Normal 20.0% \(6\/6 wins\)/);
+  assert.match(result.report,/Flat outer vs Normal .*Time saved 6\.67 ms/);
+  assert.match(result.report,/Flat patch vs Normal .*Time saved 2\.96 ms/);
   const rows=result.report.split('\n\n').slice(1);
-  assert.equal(rows.length,7);
+  assert.equal(rows.length,6);
   assert.match(rows[0],/GPU 7.50 ms, 25 samples/);
   for(const r of rows.filter(r=>r.startsWith('Crossing'))){
     assert.match(r,/GPU 7.50 ms, 78 samples/);

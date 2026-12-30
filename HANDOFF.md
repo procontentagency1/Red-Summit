@@ -15,6 +15,30 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 - `IDEAS.md`: rencana bertahap yang sudah disetujui.
 
 ## 3. Kondisi sekarang
+**20261230.4 • Tahap 1 pengukuran tanah luar.** Versi pembanding .3
+ada di `875a85c`. Pemilik meminta satu tahap per giliran. Belum ada
+penerapan material baru saat berkendara atau pengukuran Android .4.
+
+- Buka menu saat bermain lalu River test. Gunakan Rusty, Sharp, POM 0,
+  Ford HD aktif, tanpa muatan dan 1100 × 494 bila tersedia seperti di .3.
+  Jeep bergerak otomatis. Salin hasil setelah 24 sesi dengan Copy results.
+- Normal memakai tampilan biasa. Flat patch hanya memoloskan petak dekat
+  10 × 10 m. Flat outer mempertahankan petak dan memoloskan tanah luar.
+  Mode diagnostik berakhir saat tes selesai atau dibatalkan. Cached patch
+  dan Soft bed ada di riwayat .3. Jangan mengaktifkannya saat bermain.
+- [Metode dan keputusan berikutnya](IDEAS.md#uji-tanah-luar-202612304).
+  Tunggu hasil HP untuk menentukan sasaran berikutnya. Angka Time saved
+  mengukur selisih waktu tampilan per gambar dalam pasangan satu sesi.
+  Tetap jaga ketajaman, lumpur, jejak, fisika dan rs-save.
+- Chromium lulus deploy.js, r45.js (hutan dua arah dan menyeberang
+  pelan), speed.js biasa dan terrain, river.js, river_capture.js serta
+  tes logika ground_tips.js. Fisika .3 lawan .3 dan .3 lawan .4 identik
+  selama 5.652 langkah, beda posisi maksimum 0 m. Di river.js semua
+  18 penyeberangan menghasilkan 60 cetakan dan 13,26 m per putaran.
+  Lihat [hasil gambar dan pita di tepi sungai](IDEAS.md#kontrol-gambar-tanah-luar).
+
+### Riwayat 20261230.3
+
 **20261230.3 • Percobaan material dasar di River test.** Acuan kode
 `955dd04` (game .2). Perubahan hanya berlaku dalam tes. Pertahankan
 resolusi, kedalaman jejak, material normal dan fisika saat bermain.

@@ -11,7 +11,7 @@ function capture(){
   sim.play(); sim.lock=true; groundMat.uniforms.uPOM.value=0;
   testing=true;
   const restore=testDrive(), draw=R.render, stats={steps:0,physics:0,prep:0,draw:0,prints:0};
-  riverTrial=makeRiverTrial();
+  const riverTrial=makeRiverTrial();
   const [dx,dz]=FOREST.dir(660);
   prepareRun({at:FOREST.at(660),yaw:Math.atan2(-dz,dx),rolling:true},'Normal');
   const start=body.translation();
@@ -37,13 +37,15 @@ function capture(){
     shot(mode){
       riverTrial.select(mode);
       patchGround.material=patchGround.userData.mats[variant];
-      if(mode==='Cached patch'&&!('PATCH_CACHE' in patchGround.material.defines)) throw Error('No cached shader');
+      if((patchGround.material.fragmentShader.length<100)!==(mode==='Flat patch')||
+         chunks.some(c=>[c.hi,c.lo].some(m=>(m.material.fragmentShader.length<100)!==(mode==='Flat outer'))))
+        throw Error('Wrong terrain group');
       draw.call(R,scene,cam);
       const data=R.domElement.toDataURL(), gl=R.getContext();
       if(gl.getError()!==gl.NO_ERROR) throw Error('WebGL error');
       return {data,calls:R.info.render.calls,tris:R.info.render.triangles};
     },
-    close(){riverTrial.dispose();riverTrial=null;restore();testing=false;}
+    close(){riverTrial.dispose();restore();testing=false;}
   };
 }
 process.env.PAGE=name;
@@ -56,10 +58,10 @@ require('./play.js')(async pg=>{
   for(const end of [20,52,82]){
     console.log('at',end,await pg.evaluate(n=>shots.advance(n),end));
     let control;
-    for(const mode of ['Normal','Cached patch','Flat patch','Normal']){
+    for(const mode of ['Normal','Flat outer','Flat patch','Normal']){
       const {data,calls,tris}=await pg.evaluate(m=>shots.shot(m),mode);
       const png=Buffer.from(data.split(',')[1],'base64');
-      const out=path.join(folder,end+'-'+mode.split(' ')[0]+'.png');
+      const out=path.join(folder,end+'-'+mode.split(' ').pop()+'.png');
       if(mode==='Normal'&&control){
         fs.writeFileSync(path.join(folder,end+'-Repeat.png'),png);
         if(!png.equals(control)) console.warn('Check repeat RGB differences for frame',end);

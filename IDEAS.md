@@ -10,15 +10,16 @@ Mulai dari posisi sekarang dan urutan optimasi selanjutnya. Bagian bertanggal me
 
 ## Posisi sekarang
 
-**Acuan kode 20261230.3.** Tahap 1 selesai. Tanah dan alur di sekitar jeep
+**Acuan kode 20261230.4.** [Pengukuran tanah luar](#uji-tanah-luar-202612304)
+adalah tahap 1 dari rangkaian optimasi baru. Tahap 1 rencana lama selesai. Tanah dan alur di sekitar jeep
 sekarang lebih stabil pada uji kamera diam. Lihat [hasil gambar](#kestabilan-tanah-202612302)
 dan [prototipe sungai](#prototipe-sungai-202612301). Rincian lama di bawah
 menyimpan riwayat eksperimen. Angka dari versi berbeda tidak dapat dipakai
 untuk mengklaim kenaikan FPS pada versi terbaru.
 
 - [River test HP 20261230.3](#river-test-hp-202612303) sudah diterima.
-  Cached patch menang 6/6, median +4,4%. Tetap khusus tes. Prioritas
-  berikutnya adalah mengisolasi biaya tanah di luar petak dekat.
+  Cached patch menang 6/6, median +4,4%. Percobaan ini disimpan dalam
+  riwayat git. Sekarang ukur biaya tanah di luar petak dekat.
 - [River test HP 20261230.2](#river-test-hp-202612302) sudah diterima.
   Normal mencapai 25,0 FPS di sungai dan 22,5 FPS saat menyeberang.
   [Prototipe langkah 4](#petak-sungai-202612303) tersedia di River test .3. Acuan Speed test lama 20261229.6 setelah
@@ -29,20 +30,19 @@ untuk mengklaim kenaikan FPS pada versi terbaru.
   hanya jika ada peningkatan jauh lebih besar di area lain. Penurunan 4% di
   lumpur tidak diterima. Target praktis 30 FPS stabil, visual melampaui PS3
   dengan suasana alam, air dan lumpur mendekati referensi PS4 milik pemilik.
-- Grid cache, Cached patch dan Soft bed masih khusus tes. Jangan menyimpulkan salah
+- Grid cache tetap khusus tes. Cached patch dan Soft bed diarsipkan di .3. Jangan menyimpulkan salah
   satunya menang dari hasil Chromium atau dari perubahan jumlah piksel.
 
 ## Urutan optimasi selanjutnya
 
-1. **Ukur satu perangkat lebih dulu.** Gunakan hasil .3 sebagai acuan. Pakai Speed test
+1. **Ukur satu perangkat lebih dulu.** Ambil River test .4. Pakai Speed test
    biasa untuk memeriksa dampak di luar sungai saat membandingkan kandidat. Simpan hasil asli beserta nomor versi, resolusi, kendaraan,
    POM, muatan, Ford HD, kondisi baterai dan pemanasan. Usahakan satu sesi awal
    dan satu sesudah 10 menit bermain. Jika tidak ada angka perangkat, lanjutkan
    eksperimen terisolasi yang dapat dibalik tanpa mengaktifkannya di gameplay.
-2. **Pisahkan dua pertanyaan.** Bandingkan Normal dengan Flat patch pada
-   River dan Control dalam sesi yang sama untuk memperkirakan ruang penghematan
-   material dekat jeep. Bandingkan Cached patch dan Soft bed secara terpisah dengan Normal dalam
-   Crossing. Gunakan median selisih berpasangan, jumlah kemenangan, 1% low dan
+2. **Pisahkan dua pertanyaan.** Bandingkan Normal dengan Flat patch dan Flat
+   outer secara terpisah di Crossing dan River dalam satu sesi. Perhatikan
+   apakah penghematan berubah saat bergerak. Gunakan median selisih berpasangan, jumlah kemenangan, 1% low dan
    sendatan per detik. GPU n/a bisa terjadi di Android. Pakai waktu frame
    aktual jika itu terjadi. Jangan mengurangkan waktu CPU dari total untuk
    menebak waktu GPU. Untuk cache simpul, jalankan Terrain test secara terpisah.
@@ -1024,3 +1024,69 @@ Jika kontrol luar menang besar, pisahkan petak yang memakai FORD dari
 petak biasa lalu uji pengurangan hitungan statis di kelompok termahal.
 Jika hasilnya kecil, uji biaya geometri dan penutupan objek. Simpan
 pembanding Normal dan jangan aktifkan mode diagnostik saat bermain.
+
+## Uji tanah luar 20261230.4
+
+Tahap 1 saja sesuai permintaan pemilik. Ukur biaya material di dua bagian
+tanah. Ketiga mode memakai posisi kamera dan rute tes yang sama.
+
+| Mode | Petak dekat 10 × 10 m | Tanah dasar di sekitarnya |
+|---|---|---|
+| Normal | Asli | Asli |
+| Flat patch | Polos | Asli |
+| Flat outer | Asli | Polos |
+
+makeRiverTrial menukar shader warna sementara. Semua varian petak dekat
+dan kedua tingkat detail tanah luar memakai shader posisi, geometri, data
+kontak, pengaturan kedalaman serta urutan gambar semula. Lapisan air,
+vegetasi dan jeep tetap aktif. Kategori luar mencakup mesh tanah dasar
+yang juga membentang di bawah petak dekat, dengan uji kedalaman semula.
+Ini pengukuran berdasarkan mesh, bukan radius jarak pandang. Hasil
+mencakup pengaruh penggantian shader terhadap keseluruhan frame.
+
+- River mengukur jeep diam dua kali tiap mode, sekali sebelum dan sekali
+  sesudah rangkaian Crossing dengan urutan dibalik. Crossing mengukur
+  enam putaran dari semua permutasi tiga mode. Total 24 sesi. Setiap
+  sesi memuat 20 frame pemanasan dan 62 frame pengukuran. Simulasi 23 Hz.
+- Time saved adalah median dari selisih 1000/FPS Normal dikurangi
+  1000/FPS diagnostik dalam setiap putaran. Angka positif berarti lebih
+  cepat. Persentase memakai median perubahan FPS berpasangan. Jangan
+  menjumlahkan penghematan dua mode. Timer GPU bisa tidak tersedia.
+- Bandingkan jarak, cetakan, kemenangan, 1% low dan frekuensi sendatan.
+  Penghematan mode polos menunjukkan bagian yang layak diselidiki.
+  Tampilan polos tidak layak dimainkan dan bukan target mutu akhir.
+  Jika penghematan luar konsisten, ukur pemisahan material wilayah
+  penyeberangan dari tanah lainnya pada tahap berikutnya. Jika kecil,
+  tinjau geometri dan objek tertutup dahulu. Jangan mengerjakan beberapa
+  tahap sekaligus. Catat pengukuran Android di sini setelah diterima.
+- Versi pembanding `875a85c` masih menyimpan dua kandidat terdahulu.
+  Tes .4 tidak membuat peta Cached patch 24 MiB atau jejak tambahan
+  untuk Soft bed. Jangan bandingkan FPS lintas sesi sebagai bukti utama.
+
+### Kontrol gambar tanah luar
+
+Chromium 1100 × 494, POM 0, tiga titik pada jalur yang sama. Jumlah
+panggilan gambar dan segitiga tetap sama untuk ketiga mode di setiap
+titik. Dibandingkan dengan Normal pada frame yang sama, hitung piksel
+dengan selisih di atas 8/255 pada sedikitnya satu kanal RGB.
+
+| Frame | Panggilan | Segitiga | Flat patch | Flat outer |
+|---|---:|---:|---:|---:|
+| 20 | 217 | 450.086 | 82.051 | 107.946 |
+| 52 | 219 | 452.462 | 15.159 | 64.551 |
+| 82 | 211 | 418.280 | 13.216 | 105.379 |
+
+Ulangan Normal setelah pergantian material berbeda maksimum 1/255.
+Antarversi .3 dan .4, gambar Normal pertama berbeda maksimum 1/255.
+Saat bergerak ada 5.793 dan 5.322 piksel di atas ambang, terutama di
+sekitar percikan. Posisi partikel dapat berubah karena urutan pemakaian
+Math.random berbeda saat membuat material. Gunakan perbandingan di dalam
+satu frame untuk menilai pemisahan tanah. Jangan menyimpulkan biaya GPU
+dari jumlah piksel atau menyatakan gambar bergerak identik antarversi.
+
+Pada frame 20 ada pita sempit di sisi kiri depan layar. Saat berganti
+mode, yang terlihat polos bergantian antara petak dekat dan tanah dasar.
+Jika meneliti sisa kedipan, kunci kamera dan geser pusat detail di tepi
+sungai, periksa tinggi permukaan serta peralihan dua mesh. Hubungan
+dengan keluhan tanah bergerak masih hipotesis. Tidak ada perbaikan
+peralihan atau perubahan grafis gameplay di tahap ini.

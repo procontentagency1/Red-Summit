@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Red Summit</title>
-<meta name="rs-version" content="20261230.3">
+<meta name="rs-version" content="20261230.4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1c0f09">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1184,9 +1184,6 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
   #endif
   #include <common>
   #include <fog_pars_fragment>
-  #ifdef PATCH_CACHE
-    uniform sampler2D baseMix,baseBump;
-  #endif
   uniform vec4 uInk; uniform float uPOM; uniform sampler2D ownT; uniform vec3 uOwn; uniform sampler2D turfT,hT,redT,dryT,mudT,rockT,nDry,nMud,nRock,maskT,lightT,trackT,skyT,fordAB,fordC;
   uniform vec4 uFord; uniform float uLevel;
   uniform vec2 uSmear; uniform float uTime,uCarK,uShadeRadius; uniform vec4 uCar,uW1,uW2;
@@ -1224,12 +1221,7 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
     float bed=fk*smoothstep(.23,.42,vBed.x)*(1.-smoothstep(5.6,6.9,vBed.y));
     if(bed>0.&&max(abs(p.x-uOwn.x),abs(p.y-uOwn.y))<uOwn.z){
       vec2 outside=max(uInk.xy-p,p-uInk.zw);
-      #ifdef SOFT_BED
-        // Follow individual wheel paths under water instead of a growing rectangle.
-        if(max(outside.x,outside.y)<1.2) bed*=1.-textureLod(ownT,p/32.,0.).a;
-      #else
         bed*=smoothstep(.35,1.2,max(outside.x,outside.y));
-      #endif
     }
     #else
     const float bed=0.;
@@ -1242,16 +1234,6 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
         float deepen=.085*uPOM*smoothstep(12.,7.,dist);
         if(deepen>0.&&V.y<0.) p+=V.xz/max(-V.y,.35)*deepen*.2*(TEX(hT,p*.23,gx*.23,gy*.23,-.95).r-.62);
         float nearK=smoothstep(40.,14.,dist);
-        #ifdef PATCH_CACHE
-        // Only for the close mesh on the controlled crossing. Keep tread parallax
-        // in the lookup coordinate and evaluate wetness and highlights live.
-        vec2 baseUV=(p-uFord.xy)/(2.*uFord.z)+.5;
-        vec4 base=texture2D(baseMix,baseUV,-.95), bumpMap=texture2D(baseBump,baseUV,-.95);
-        hh=base.a; md=bumpMap.b;
-        damp=max(m.g*smoothstep(.075,.15,vBroad.y)*.7,m.b);
-        vec3 tint=clamp(.72+wide*2.7,.84,1.18)*mix(vec3(1.),vec3(.62,.55,.55),damp*.8);
-        alb=base.rgb*base.rgb*tint;
-        #else
         if(nearK>0.) hh=mix(.5,TEX(hT,p*.23,gx*.23,gy*.23,-.95).r,nearK);
         float patchy=vBroad.y;
         md=clamp((m.r*1.4-hh*.62-.04)*2.8,0.,1.)*step(.02,m.r); // mud fills the hollows first, the stones keep their heads out
@@ -1264,7 +1246,6 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
           alb*=mix(1.,mix(.8,1.2,smoothstep(.1,.85,hh)),nearK);                        // dark between the stones, pale on top
           alb*=mix(vec3(1.),vec3(.8,.68,.6),smoothstep(.04,.65,m.r)*(1.-md)*.7);        // smeared all over, round every puddle
         }
-        #endif
         if(md>0.) alb=mix(alb,TEX(mudT,p*.19,gx*.19,gy*.19,-.95).rgb*vec3(1.08,.72,.5),md);
         tr=tk.r; float tx=0., tz=0.;
         if(close){
@@ -1272,12 +1253,8 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
             vec2 tk2=texture2D(trackT,st-uSmear*vec2(${(1/WIDE).toFixed(6)},.0022)).rg; tr=(tk.r+tk2.r)*.5;
             tx=texture2D(trackT,st+vec2(${(.22/WIDE).toFixed(6)},0.)).r-tk.r; tz=texture2D(trackT,st+vec2(0.,.0005)).r-tk.r;
             alb*=1.+(tk.g+tk2.g)*.22; }
-          #ifdef PATCH_CACHE
-          nt.xy=(bumpMap.xy-.5)*3.4;
-          #else
           vec3 n1=vec3(0.); if(md<1.) n1=TEX(nDry,p*.23,gx*.23,gy*.23,-.95).xyz*2.-1.;
           nt=md>0. ? mix(n1*1.5,(TEX(nMud,p*.19,gx*.19,gy*.19,-.95).xyz*2.-1.)*1.7,md) : n1*1.5;
-          #endif
           float grain=1.-smoothstep(9.,24.,dist); // small stones, only underfoot
           if(grain>0.) fine=(TEX(nDry,p*.93,gx*.93,gy*.93,-.95).xyz*2.-1.)*grain;
         }
@@ -2861,7 +2838,6 @@ function ruts(sample){
       q++;
       if(own){ const ux=dx/len, uz=dz/len, sx=-uz*.42, sz=ux*.42, soft=0.35+0.65*Math.min(1,m*1.4), a0=rolled[i]-.08, a1=rolled[i]+len+.08;
         const Q=[[was[0]-ux*.08+sx,was[1]-uz*.08+sz,1,a0],[was[0]-ux*.08-sx,was[1]-uz*.08-sz,-1,a0],[c.x+ux*.08-sx,c.z+uz*.08-sz,-1,a1],[c.x+ux*.08+sx,c.z+uz*.08+sz,1,a1]];
-        riverTrial?.stamp(Q,oq,ux,uz,len);
         let x0=Infinity,z0=Infinity;
         for(const v of Q){
           x0=Math.min(x0,v[0]); z0=Math.min(z0,v[1]);
@@ -2883,15 +2859,10 @@ function ruts(sample){
       x0=Math.min(x0,opos[i]); x1=Math.max(x1,opos[i]);
       y0=Math.min(y0,opos[i+1]); y1=Math.max(y1,opos[i+1]);
     }
-    const halo=riverTrial?.bounds(oq);
-    if(halo) for(let i=0;i<oq*18;i+=3){
-      x0=Math.min(x0,halo[i]); x1=Math.max(x1,halo[i]);
-      y0=Math.min(y0,halo[i+1]); y1=Math.max(y1,halo[i+1]);
-    }
     const wrapX=x1>=1, wrapY=y1>=1;
     for(const m of ownScene.children){
       const off=m.material.uniforms.off.value;
-      m.visible=(m.geometry===ogeo||!!halo)&&(!off.x||wrapX)&&(!off.y||wrapY);
+      m.visible=m.geometry===ogeo&&(!off.x||wrapX)&&(!off.y||wrapY);
     }
     const left=wrapX?0:Math.max(0,Math.floor(x0*OWN)-1), bottom=wrapY?0:Math.max(0,Math.floor(y0*OWN)-1);
     const right=wrapX?OWN:Math.min(OWN,Math.ceil(x1*OWN)+1), top=wrapY?OWN:Math.min(OWN,Math.ceil(y1*OWN)+1);
@@ -3226,121 +3197,30 @@ function makeTerrainCache(){
   return {select,dispose(){ select(false); for(const m of cached) m.dispose(); rt.dispose(); }};
 }
 // Temporary river materials. Keep the driving shaders, tyre map and saves intact.
-let riverTrial=null;
-// One test-only bake, 44 m across. Both targets are linear RGBA8 with mips.
-// Store square-root colour for dark tones. Mud detail stays live.
-function bakeRiverBase(){
-  const rt=new THREE.WebGLRenderTarget(1536,1536,{count:2,depthBuffer:false,
-    generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
-  const pass=new THREE.Scene(), geo=new THREE.PlaneGeometry(2,2);
-  const mat=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,uniforms:groundMat.uniforms,
-    depthTest:false,depthWrite:false,
-    vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader:`uniform sampler2D maskT,hT,redT,dryT,nDry,nMud;
-      uniform vec4 uFord;
-      layout(location=0) out vec4 base;
-      layout(location=1) out vec4 bump;
-      void main(){
-        vec2 p=(gl_FragCoord.xy/1536.-.5)*(2.*uFord.z)+uFord.xy;
-        vec2 m=texture(maskT,(p-vec2(${X0}.,-220.))/vec2(${WIDE}.,440.)).rg;
-        float hh=texture(hT,p*.23,-.95).r;
-        float md=clamp((m.r*1.4-hh*.62-.04)*2.8,0.,1.)*step(.02,m.r);
-        vec3 a=texture(redT,p*.17,-.95).rgb*vec3(1.08,1.12,1.14);
-        vec3 b=texture(dryT,p*.23,-.95).rgb*vec3(1.2,.93,.8);
-        vec3 dry=mix(a,b,.25+m.g*.55)*mix(.8,1.2,smoothstep(.1,.85,hh));
-        dry*=mix(vec3(1.),vec3(.8,.68,.6),smoothstep(.04,.65,m.r)*(1.-md)*.7);
-        vec2 nd=(texture(nDry,p*.23,-.95).xy*2.-1.)*1.5;
-        vec2 nm=(texture(nMud,p*.19,-.95).xy*2.-1.)*1.7;
-        base=vec4(sqrt(dry),hh);
-        bump=vec4(mix(nd,nm,md)/3.4+.5,md,1.);
-      }`});
-  const quad=new THREE.Mesh(geo,mat); quad.frustumCulled=false; pass.add(quad);
-  const prev=R.getRenderTarget();
-  try{
-    R.setRenderTarget(rt);
-    const gl=R.getContext();
-    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE) throw Error('River cache unavailable');
-    R.render(pass,flatCam);
-    return rt;
-  }catch(e){ rt.dispose(); throw e; }
-  finally{ R.setRenderTarget(prev); geo.dispose(); mat.dispose(); }
-}
 function makeRiverTrial(){
-  let baseRT;
-  const original=patchGround.userData.mats, current=patchGround.material;
-  const sets=new Map();
-  // A second set of quads writes only a feathered footprint into the unused alpha
-  // of the test tyre map. RGB and the actual tyre geometry remain unchanged.
-  const halo=new THREE.BufferGeometry(), coords=new Float32Array(TQ*18), local=new Float32Array(TQ*18);
-  halo.setAttribute('position',new THREE.BufferAttribute(coords,3));
-  halo.setAttribute('edge',new THREE.BufferAttribute(local,3));
-  const stamps=ownScene.children.slice(), halos=stamps.map(stamp=>{
-    const mat=new THREE.ShaderMaterial({uniforms:stamp.material.uniforms,side:THREE.DoubleSide,
-      transparent:true,depthWrite:false,depthTest:false,blending:THREE.CustomBlending,
-      blendEquation:THREE.MaxEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,
-      vertexShader:'uniform vec2 off; attribute vec3 edge; varying vec3 v; void main(){v=edge;gl_Position=vec4((position.xy+off)*2.-1.,0.,1.);}',
-      fragmentShader:`varying vec3 v; void main(){
-        vec2 q=vec2(v.x,max(0.,abs(v.y)-v.z));
-        gl_FragColor=vec4(0.,0.,0.,1.-smoothstep(.64,1.05,length(q)));
-      }`});
-    mat.forceSinglePass=true;
-    const mesh=new THREE.Mesh(halo,mat); mesh.frustumCulled=false; mesh.visible=false;
-    ownScene.add(mesh); return mesh;
-  });
-  const fordChunks=chunks.filter(c=>c.hi.material===groundFordMat);
-  const stock=[groundFordMat,...original];
-  function materials(mode){
-    if(mode==='Normal') return stock;
-    if(!sets.has(mode)){
-      const cached=mode==='Cached patch', flat=mode==='Flat patch';
-      if(cached) baseRT=bakeRiverBase();
-      sets.set(mode,stock.map(m=>{
-        if(m===groundFordMat&&mode!=='Soft bed') return m;
-        if(!flat&&!('FORD' in m.defines)) return m;
-        const uniforms={...m.uniforms};
-        if(cached) Object.assign(uniforms,{baseMix:{value:baseRT.textures[0]},baseBump:{value:baseRT.textures[1]}});
-        return new THREE.ShaderMaterial({fog:!flat,polygonOffset:m.polygonOffset,
-          polygonOffsetUnits:m.polygonOffsetUnits,polygonOffsetFactor:m.polygonOffsetFactor,
-          vertexShader:m.vertexShader,fragmentShader:flat?'void main(){gl_FragColor=vec4(.36,.29,.21,1.);}':m.fragmentShader,
-          uniforms,defines:{...m.defines,...(flat?{}:cached?{PATCH_CACHE:''}:{SOFT_BED:''})}});
-      }));
-    }
-    return sets.get(mode);
+  const near=patchGround.userData.mats, current=patchGround.material;
+  const outer=chunks.flatMap(c=>[c.hi,c.lo]).map(mesh=>[mesh,mesh.material]);
+  // Share a diagnostic material per original. Keep both LODs, ford variants,
+  // depth, vertex deformation and patch polygon offset identical.
+  const plain=new Map();
+  for(const m of new Set([...near,...outer.map(([,m])=>m)])){
+    plain.set(m,new THREE.ShaderMaterial({
+      uniforms:m.uniforms,defines:{...m.defines},vertexShader:m.vertexShader,
+      polygonOffset:m.polygonOffset,polygonOffsetUnits:m.polygonOffsetUnits,
+      polygonOffsetFactor:m.polygonOffsetFactor,
+      fragmentShader:'void main(){gl_FragColor=vec4(.36,.29,.21,1.);}'
+    }));
   }
-  let soft=false;
+  const plainNear=near.map(m=>plain.get(m));
   function select(mode){
-    soft=mode==='Soft bed';
-    const [ford,...near]=materials(mode);
-    for(const c of fordChunks) c.hi.material=c.lo.material=ford;
-    patchGround.userData.mats=near;
-    for(const m of halos) m.visible=false;
+    patchGround.userData.mats=mode==='Flat patch'?plainNear:near;
+    for(const [mesh,m] of outer) mesh.material=mode==='Flat outer'?plain.get(m):m;
   }
-  return {select,
-    stamp(Q,i,ux,uz,len){
-      if(!soft) return;
-      const cx=(Q[0][0]+Q[2][0])*.5, cz=(Q[0][1]+Q[2][1])*.5, half=len*.5+.08;
-      const ox=Math.floor((cx-Math.abs(ux)*half-1.5)/OSPAN), oz=Math.floor((cz-Math.abs(uz)*half-1.5)/OSPAN);
-      for(let j=0;j<6;j++){
-        const k=[0,1,2,0,2,3][j], a=k===0||k===3?1.06:-1.06, b=(k<2?-1:1)*(half+1.06);
-        const t=i*18+j*3;
-        coords[t]=(cx+ux*b-uz*a)/OSPAN-ox; coords[t+1]=(cz+uz*b+ux*a)/OSPAN-oz;
-        local[t]=a; local[t+1]=b; local[t+2]=half;
-      }
-    },
-    bounds(n){
-      if(!soft) return null;
-      halo.setDrawRange(0,n*6);
-      halo.attributes.position.needsUpdate=halo.attributes.edge.needsUpdate=true;
-      for(const m of halos) m.visible=true;
-      return coords;
-    },
-    dispose(){
-      select('Normal'); patchGround.userData.mats=original; patchGround.material=current;
-      for(const m of halos){ ownScene.remove(m); m.material.dispose(); }
-      halo.dispose(); baseRT?.dispose();
-      for(const set of sets.values()) for(const m of set) if(m!==groundMat&&m!==groundFordMat&&!original.includes(m)) m.dispose();
-    }
-  };
+  return {select,dispose(){
+    select('Normal');
+    patchGround.material=current;
+    for(const m of plain.values()) m.dispose();
+  }};
 }
 function prepareRun(site,mode){
   const [x,z]=site.at;
@@ -3484,13 +3364,13 @@ function riverOrder(forest){
     const rolling=location!=='River';
     list.push({name:location+' · '+mode,mode,round,site:{...forest(rolling?660:664),rolling}});
   }
-  // Bracket the candidate runs with matched controls. Flat patch preserves
-  // the exact same vertex shader, depth test and coverage, including the patch.
-  for(const site of ['River','Control']) for(const mode of ['Normal','Flat patch']) add(site,mode,1);
-  const modes=['Normal','Cached patch','Soft bed'];
+  // Each crossing mode runs twice in each position. Reverse the stationary
+  // sequence after driving to check the same views with a warmer phone.
+  const modes=['Normal','Flat patch','Flat outer'];
+  for(const mode of modes) add('River',mode,1);
   for(const [i,order] of ['012','210','120','021','201','102'].entries())
     for(const k of order) add('Crossing',modes[k],i+1);
-  for(const site of ['Control','River']) for(const mode of ['Flat patch','Normal']) add(site,mode,2);
+  for(const mode of modes.slice().reverse()) add('River',mode,2);
   return list;
 }
 function riverReport(rows,timer){
@@ -3503,12 +3383,13 @@ function riverReport(rows,timer){
     ride.id+' | '+quality+' | POM '+groundMat.uniforms.uPOM.value+' | Ford HD '+(fordOn?'on':'off')+' | cargo '+(job?'yes':'no'),
     'Fixed simulation at 23 Hz. FPS uses real display intervals.',
     'GPU = median scene draw in ms, excluding tyre map updates. '+(timer.available?'Missing samples ignored.':'Timer unavailable.'),
-    'Control = same crossing. Flat patch = plain 10 m square near jeep only.',
-    'Cached patch = baked colour and normals near jeep. Soft bed = follow wheel paths underwater.'];
-  for(const [site,mode] of [['Crossing','Cached patch'],['Crossing','Soft bed'],['Control','Flat patch'],['River','Flat patch']]){
+    'Flat patch = plain 10 m square near jeep. Flat outer = plain terrain outside that patch.',
+    'Diagnostic colours only. Time saved = median paired display ms/frame.'];
+  for(const site of ['Crossing','River']) for(const mode of ['Flat patch','Flat outer']){
     const a=rows.get(site+' · Normal'), b=rows.get(site+' · '+mode);
     const d=b.map((r,i)=>100*(fps(r)/fps(a[i])-1));
-    lines.push(site+' | '+mode+' vs Normal '+median(d).toFixed(1)+'% ('+d.filter(v=>v>0).length+'/'+d.length+' wins)');
+    const saved=b.map((r,i)=>1000/fps(a[i])-1000/fps(r));
+    lines.push(site+' | '+mode+' vs Normal '+median(d).toFixed(1)+'% ('+d.filter(v=>v>0).length+'/'+d.length+' wins) | Time saved '+median(saved).toFixed(2)+' ms/frame');
   }
   for(const [name,runs] of rows){
     const t=runs.flatMap(r=>r.times).sort((a,b)=>b-a), slow=t.slice(0,Math.ceil(t.length*.01));
@@ -3546,7 +3427,7 @@ async function speedTest(terrain=false,river=false){
   }
   const order=river?riverOrder(forest):terrain?terrainOrder(forest):[...runs,...runs.slice().reverse()];
   const next=()=>new Promise(resolve=>requestAnimationFrame(resolve));
-  let restore, report, cache, timer;
+  let restore, report, cache, timer, riverTrial;
   const cancel=()=>{ stopTest=true; };
   const visibility=()=>{ if(document.hidden) cancel(); };
   document.addEventListener('visibilitychange',visibility);
@@ -3559,7 +3440,7 @@ async function speedTest(terrain=false,river=false){
     if(river){ riverTrial=makeRiverTrial(); timer=riverTimer(R.getContext()); }
     for(const [i,{name,site,mode,round}] of order.entries()){
       if(stopTest) break;
-      label.textContent=title+' '+(i+1)+'/'+order.length+(terrain?' · Round '+round+'/6':'')+' · '+name+(mode==='Flat patch'?' (diagnostic)':'');
+      label.textContent=title+' '+(i+1)+'/'+order.length+(terrain?' · Round '+round+'/6':'')+' · '+name+(river&&mode!=='Normal'?' (diagnostic)':'');
       if(river) riverTrial.select(mode);
       if(cache) cache.select(mode==='Grid cache');
       const reset=prepareRun(site,mode);
@@ -4590,9 +4471,6 @@ function cull(ax,az,ayaw,eye){ // only what is near is drawn in full
     const cx=Math.round(fx/FINE)*FINE, cz=Math.round(fz/FINE)*FINE;
     const ford=atFord(cx-PATCH,cx+PATCH,cz-PATCH,cz+PATCH)?1:0;
     patchGround.material=patchGround.userData.mats[ford+(!fullPatchTest&&eye&&patchGround.visible&&levelPatch(cx,cz)?2:0)];
-    if(riverTrial&&patchGround.userData.mats[1].defines.PATCH_CACHE&&
-        (!ford||Math.max(Math.abs(cx-FORD.x),Math.abs(cz-FORD.z))>FORD.half-PATCH-1))
-      throw Error('River trial left cached area');
     patchGround.material.uniforms.uGrid.value.set(cx,cz);
     if(patchGround.visible) groundMat.uniforms.uPatch.value.set(fx,fz,RELIEF_EDGE);
     else groundMat.uniforms.uPatch.value.set(1e4,1e4,RELIEF_EDGE);
