@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Red Summit</title>
-<meta name="rs-version" content="20261230.4">
+<meta name="rs-version" content="20261230.5">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1c0f09">
 <meta name="mobile-web-app-capable" content="yes">
@@ -3198,27 +3198,22 @@ function makeTerrainCache(){
 }
 // Temporary river materials. Keep the driving shaders, tyre map and saves intact.
 function makeRiverTrial(){
-  const near=patchGround.userData.mats, current=patchGround.material;
+  // Partition both LODs by their original material. FORD chunks can include
+  // dry banks. Never swap the close mesh or the water surface.
   const outer=chunks.flatMap(c=>[c.hi,c.lo]).map(mesh=>[mesh,mesh.material]);
-  // Share a diagnostic material per original. Keep both LODs, ford variants,
-  // depth, vertex deformation and patch polygon offset identical.
   const plain=new Map();
-  for(const m of new Set([...near,...outer.map(([,m])=>m)])){
+  for(const m of [groundFordMat,groundMat]){
     plain.set(m,new THREE.ShaderMaterial({
       uniforms:m.uniforms,defines:{...m.defines},vertexShader:m.vertexShader,
-      polygonOffset:m.polygonOffset,polygonOffsetUnits:m.polygonOffsetUnits,
-      polygonOffsetFactor:m.polygonOffsetFactor,
       fragmentShader:'void main(){gl_FragColor=vec4(.36,.29,.21,1.);}'
     }));
   }
-  const plainNear=near.map(m=>plain.get(m));
   function select(mode){
-    patchGround.userData.mats=mode==='Flat patch'?plainNear:near;
-    for(const [mesh,m] of outer) mesh.material=mode==='Flat outer'?plain.get(m):m;
+    const target=mode==='Flat ford'?groundFordMat:mode==='Flat regular'?groundMat:null;
+    for(const [mesh,m] of outer) mesh.material=m===target?plain.get(m):m;
   }
   return {select,dispose(){
     select('Normal');
-    patchGround.material=current;
     for(const m of plain.values()) m.dispose();
   }};
 }
@@ -3366,7 +3361,7 @@ function riverOrder(forest){
   }
   // Each crossing mode runs twice in each position. Reverse the stationary
   // sequence after driving to check the same views with a warmer phone.
-  const modes=['Normal','Flat patch','Flat outer'];
+  const modes=['Normal','Flat ford','Flat regular'];
   for(const mode of modes) add('River',mode,1);
   for(const [i,order] of ['012','210','120','021','201','102'].entries())
     for(const k of order) add('Crossing',modes[k],i+1);
@@ -3383,9 +3378,9 @@ function riverReport(rows,timer){
     ride.id+' | '+quality+' | POM '+groundMat.uniforms.uPOM.value+' | Ford HD '+(fordOn?'on':'off')+' | cargo '+(job?'yes':'no'),
     'Fixed simulation at 23 Hz. FPS uses real display intervals.',
     'GPU = median scene draw in ms, excluding tyre map updates. '+(timer.available?'Missing samples ignored.':'Timer unavailable.'),
-    'Flat patch = plain 10 m square near jeep. Flat outer = plain terrain outside that patch.',
-    'Diagnostic colours only. Time saved = median paired display ms/frame.'];
-  for(const site of ['Crossing','River']) for(const mode of ['Flat patch','Flat outer']){
+    'Flat ford = plain ford terrain chunks. Flat regular = plain other terrain chunks.',
+    'Near patch and water unchanged. Diagnostic colours only. Time saved = median paired display ms/frame.'];
+  for(const site of ['Crossing','River']) for(const mode of ['Flat ford','Flat regular']){
     const a=rows.get(site+' · Normal'), b=rows.get(site+' · '+mode);
     const d=b.map((r,i)=>100*(fps(r)/fps(a[i])-1));
     const saved=b.map((r,i)=>1000/fps(a[i])-1000/fps(r));

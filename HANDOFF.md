@@ -17,6 +17,29 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 ## 3. Kondisi sekarang
 [Rencana game sirkuit Android](IDEAS.md#rencana-game-sirkuit-android) disimpan untuk proyek terpisah. Fokus aktif tetap Red Summit.
 
+**20261230.5 • Tahap 2 pengukuran tanah luar.** Acuan .4 di `de3837f`.
+Versi ini mengubah River test saja. Belum ada hasil Android .5.
+
+- Dari menu saat menyetir jalankan River test dengan Rusty, Sharp, POM 0,
+  Ford HD aktif, tanpa muatan dan 1100 × 494 seperti sesi .4 jika tersedia.
+  Biarkan 24 sesi berjalan otomatis lalu tekan Copy results. Untuk menghemat
+  token, empat baris perbandingan beserta versi dan pengaturan cukup untuk
+  menentukan arah awal. Simpan laporan lengkap untuk analisis sendatan.
+- Flat ford dan Flat regular memoloskan kelompok tanah luar bergantian.
+  Petak dekat jeep, air dan fisika tetap asli. Lihat
+  [metode dan keputusan berikutnya](IDEAS.md#kelompok-tanah-luar-202612305).
+  Tunggu hasil HP sebelum memilih material untuk prototipe. Pemilik
+  meminta tahap demi tahap. Belum ada optimasi grafis baru di gameplay.
+- Pengujian Chromium lulus untuk deploy, r45, Speed test, Terrain test,
+  River test dan [gambar tiga titik](IDEAS.md#kontrol-visual-tahap-2).
+  Logika jejak ban lulus. Hutan dua arah dan penyeberangan pelan bebas
+  hambatan. Fisika .4 lawan .4 dan .4 lawan .5 identik pada 5.652
+  langkah, selisih posisi maksimum 0 m. Pada 18 penyeberangan otomatis
+  dengan muatan, tiap putaran mencapai 13,26 m dan 60 cetakan. Waktu
+  simulasi buatan tidak dapat dipakai untuk menyimpulkan FPS Android.
+
+### Riwayat 20261230.4
+
 **20261230.4 • Tahap 1 pengukuran tanah luar.** Versi pembanding .3
 ada di `875a85c`. Pengukuran Android tahap 1 selesai. Pemilik meminta
 satu tahap per giliran. Belum ada perubahan material saat bermain.
@@ -27,7 +50,7 @@ satu tahap per giliran. Belum ada perubahan material saat bermain.
   yang dihemat masing-masing 5,38 dan 11,96 ms per gambar, keduanya 6/6.
 - Prioritaskan tanah luar. Pisahkan biaya kelompok groundFordMat dan
   groundMat sebelum memilih material yang akan dihitung di muka.
-  Pertahankan petak dekat asli. Tahap 2 belum dikerjakan.
+  Pertahankan petak dekat asli.
 - Normal memakai tampilan biasa. Flat patch hanya memoloskan petak dekat
   10 × 10 m. Flat outer mempertahankan petak dan memoloskan tanah luar.
   Mode diagnostik berakhir saat tes selesai atau dibatalkan. Cached patch

@@ -11,7 +11,8 @@ function capture(){
   sim.play(); sim.lock=true; groundMat.uniforms.uPOM.value=0;
   testing=true;
   const restore=testDrive(), draw=R.render, stats={steps:0,physics:0,prep:0,draw:0,prints:0};
-  const riverTrial=makeRiverTrial();
+  const near=patchGround.userData.mats, riverTrial=makeRiverTrial();
+  const outer=chunks.flatMap(c=>[c.hi,c.lo]).map(mesh=>[mesh,mesh.material]);
   const [dx,dz]=FOREST.dir(660);
   prepareRun({at:FOREST.at(660),yaw:Math.atan2(-dz,dx),rolling:true},'Normal');
   const start=body.translation();
@@ -37,9 +38,12 @@ function capture(){
     shot(mode){
       riverTrial.select(mode);
       patchGround.material=patchGround.userData.mats[variant];
-      if((patchGround.material.fragmentShader.length<100)!==(mode==='Flat patch')||
-         chunks.some(c=>[c.hi,c.lo].some(m=>(m.material.fragmentShader.length<100)!==(mode==='Flat outer'))))
-        throw Error('Wrong terrain group');
+      if(patchGround.material!==near[variant]) throw Error('Near patch changed');
+      for(const [mesh,m] of outer){
+        const group='FORD' in m.defines?'Flat ford':'Flat regular';
+        if(mode===group?mesh.material.fragmentShader.length>=100:mesh.material!==m)
+          throw Error('Wrong terrain group');
+      }
       draw.call(R,scene,cam);
       const data=R.domElement.toDataURL(), gl=R.getContext();
       if(gl.getError()!==gl.NO_ERROR) throw Error('WebGL error');
@@ -58,7 +62,7 @@ require('./play.js')(async pg=>{
   for(const end of [20,52,82]){
     console.log('at',end,await pg.evaluate(n=>shots.advance(n),end));
     let control;
-    for(const mode of ['Normal','Flat outer','Flat patch','Normal']){
+    for(const mode of ['Normal','Flat regular','Flat ford','Normal']){
       const {data,calls,tris}=await pg.evaluate(m=>shots.shot(m),mode);
       const png=Buffer.from(data.split(',')[1],'base64');
       const out=path.join(folder,end+'-'+mode.split(' ').pop()+'.png');

@@ -4,7 +4,7 @@ A browser off-road 4x4 game: start in River Village, haul loads through forest, 
 
 [Play Red Summit](https://procontentagency1.github.io/Red-Summit/) in landscape mode. Saves stay in the player's browser.
 
-While driving, open the menu and enable **Show FPS** to check the game version. **River test** compares terrain options during a controlled crossing. Flat patch temporarily shows a plain 10 m square near the jeep. Flat outer keeps that detail and turns the surrounding terrain plain. These options only run during the test. Let the test drive, then tap **Copy results**. **Speed test** covers the wider route. **Terrain test** compares the patch shader and grid cache.
+While driving, open the menu and enable **Show FPS** to check the game version. **River test** compares terrain options during a controlled crossing. Flat ford and Flat regular temporarily simplify the colour of different terrain groups. The 10 m patch near the jeep and the water surface keep their normal materials. These options only run during the test. Let the test drive, then tap **Copy results**. **Speed test** covers the wider route. **Terrain test** compares the patch shader and grid cache.
 
 ## Developing
 

@@ -45,17 +45,17 @@ Sesudah membuat `_t2.html` sesuai HANDOFF bagian 6, dari `tools/test`:
 
 Skrip menjalankan fisika dan pembaruan cetakan di rute FOREST 660 m.
 Layar diambil setelah 20 frame pemanasan, lalu sesudah 32 dan 62 frame
-mengemudi. Di setiap titik, gambar Normal, Flat outer, Flat patch lalu
+mengemudi. Di setiap titik, gambar Normal, Flat regular, Flat ford lalu
 Normal lagi tanpa memajukan simulasi. Jika berkas Normal berbeda, skrip melaporkan peringatan.
 Tes gagal jika ada piksel kontrol dengan selisih di atas 8/255 pada
 satu kanal RGB, sesuai ambang tes tanah. Hitung ulang dengan
 `python3 -I ground_diff.py --river ../web/river-shots`.
 Periksa konsol WebGL, batas petak, tekstur, kilap dan alur dalam PNG
-1100 × 494. Berkas *-outer.png memperlihatkan area luar dengan warna polos.
-Berkas *-patch.png memperlihatkan petak dekat dengan warna polos. Jumlah
+1100 × 494. Berkas `*-regular.png` memoloskan kelompok tanah biasa.
+Berkas `*-ford.png` memoloskan kelompok penyeberangan. Petak dekat tetap asli. Jumlah
 panggilan gambar dan segitiga per titik harus tetap sama. Periksa juga
 bahwa peralihan mode dan pembatalan mengembalikan material asli di river.js. FPS Android
-diukur lewat menu game. Lihat [rencana uji](../IDEAS.md#uji-tanah-luar-202612304).
+diukur lewat menu game. Lihat [rencana uji](../IDEAS.md#kelompok-tanah-luar-202612305).
 
 ## Tes otomatis dan pengukuran HP
 

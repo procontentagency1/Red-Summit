@@ -24,7 +24,7 @@ require('./play.js')(async pg=>{
     gl.getQueryParameter=(_,key)=>key===gl.QUERY_RESULT_AVAILABLE?true:7500000;
     const raf=window.requestAnimationFrame, draw=sim.R.render;
     const order=[];
-    let seen='', currentScene, now=0, cancel=true, cancelOuter=false;
+    let seen='', currentScene, now=0, cancel=true, cancelRegular=false;
     const stock=new Map();
     sim.R.render=(scene,cam)=>{
       if(!cam.isPerspectiveCamera) return;
@@ -36,17 +36,21 @@ require('./play.js')(async pg=>{
       let patch;
       scene.traverse(m=>{ if(m.userData.mats&&m.material?.uniforms?.uInk) patch=m; });
       if(!patch) throw Error('No near patch');
-      if((patch.material.fragmentShader.length<100)!==(mode==='Flat patch')) throw Error('Wrong patch '+label);
+      if(patch.material.fragmentShader.length<100) throw Error('Near patch changed '+label);
+      const groups=new Set();
       scene.traverse(m=>{
         if(m===patch||!m.material?.uniforms?.uInk||!m.geometry?.attributes.ao) return;
         if(!stock.has(m)) stock.set(m,m.material);
         const original=stock.get(m);
-        if((m.material.fragmentShader.length<100)!==(mode==='Flat outer')||
+        const group='FORD' in original.defines?'Flat ford':'Flat regular';
+        groups.add(group);
+        if((m.material.fragmentShader.length<100)!==(mode===group)||
+           (mode!==group&&m.material!==original)||
            m.material.vertexShader!==original.vertexShader||m.material.uniforms!==original.uniforms)
           throw Error('Wrong outer terrain '+label);
       });
-      if(!stock.size) throw Error('No outer terrain');
-      if(mode==='Flat outer') cancelOuter=true;
+      if(groups.size!==2) throw Error('Missing terrain group');
+      if(mode==='Flat regular') cancelRegular=true;
       order.push(label);
     };
     localStorage.setItem('rs-save','{"coins":323}');
@@ -66,14 +70,14 @@ require('./play.js')(async pg=>{
       });
     }
     window.requestAnimationFrame=cb=>{
-      if(cancel&&cancelOuter) spdClose.click();
-      const rate=seen.includes('Flat outer')?30:seen.includes('Flat patch')?27:25;
+      if(cancel&&cancelRegular) spdClose.click();
+      const rate=seen.includes('Flat regular')?30:seen.includes('Flat ford')?27:25;
       queueMicrotask(()=>cb(now+=1000/rate));
     };
     try{
       await riverb.onclick();
       restored();
-      if(!cancelOuter||spd.open) throw Error('Cancel failed');
+      if(!cancelRegular||spd.open) throw Error('Cancel failed');
       cancel=false; enabled=true; seen=''; order.length=0;
       await riverb.onclick();
       restored();
@@ -89,14 +93,14 @@ require('./play.js')(async pg=>{
   for(let i=3;i<21;i+=3){
     const row=result.order.slice(i,i+3).map(l=>l.split(' · ').pop().replace(' (diagnostic)',''));
     orders.add(row.join('/'));
-    assert.deepEqual(row.sort(),['Flat outer','Flat patch','Normal']);
+    assert.deepEqual(row.sort(),['Flat ford','Flat regular','Normal']);
   }
   assert.equal(orders.size,6);
   assert(!/Infinity|NaN/.test(result.report));
-  assert.match(result.report,/Flat patch vs Normal 8.0% \(6\/6 wins\)/);
-  assert.match(result.report,/Flat outer vs Normal 20.0% \(6\/6 wins\)/);
-  assert.match(result.report,/Flat outer vs Normal .*Time saved 6\.67 ms/);
-  assert.match(result.report,/Flat patch vs Normal .*Time saved 2\.96 ms/);
+  assert.match(result.report,/Flat ford vs Normal 8.0% \(6\/6 wins\)/);
+  assert.match(result.report,/Flat regular vs Normal 20.0% \(6\/6 wins\)/);
+  assert.match(result.report,/Flat regular vs Normal .*Time saved 6\.67 ms/);
+  assert.match(result.report,/Flat ford vs Normal .*Time saved 2\.96 ms/);
   const rows=result.report.split('\n\n').slice(1);
   assert.equal(rows.length,6);
   assert.match(rows[0],/GPU 7.50 ms, 25 samples/);

@@ -10,7 +10,8 @@ Mulai dari posisi sekarang dan urutan optimasi selanjutnya. Bagian bertanggal me
 
 ## Posisi sekarang
 
-**Acuan kode 20261230.4.** [Pengukuran tanah luar](#uji-tanah-luar-202612304)
+**Acuan kode 20261230.5.** [Tahap 2](#kelompok-tanah-luar-202612305)
+memisahkan kelompok material luar lewat River test. [Pengukuran tanah luar](#uji-tanah-luar-202612304)
 adalah tahap 1 dari rangkaian optimasi baru. Tahap 1 rencana lama selesai. Tanah dan alur di sekitar jeep
 sekarang lebih stabil pada uji kamera diam. Lihat [hasil gambar](#kestabilan-tanah-202612302)
 dan [prototipe sungai](#prototipe-sungai-202612301). Rincian lama di bawah
@@ -37,13 +38,13 @@ untuk mengklaim kenaikan FPS pada versi terbaru.
 
 ## Urutan optimasi selanjutnya
 
-1. **Ukur satu perangkat lebih dulu.** Gunakan laporan .4 yang sudah ada. Pakai Speed test
+1. **Ukur satu perangkat lebih dulu.** Ukur River test .5 setelah hasil .4. Pakai Speed test
    biasa untuk memeriksa dampak di luar sungai saat membandingkan kandidat. Simpan hasil asli beserta nomor versi, resolusi, kendaraan,
    POM, muatan, Ford HD, kondisi baterai dan pemanasan. Usahakan satu sesi awal
    dan satu sesudah 10 menit bermain. Jika tidak ada angka perangkat, lanjutkan
    eksperimen terisolasi yang dapat dibalik tanpa mengaktifkannya di gameplay.
-2. **Pisahkan dua pertanyaan.** Bandingkan Normal dengan Flat patch dan Flat
-   outer secara terpisah di Crossing dan River dalam satu sesi. Perhatikan
+2. **Pisahkan dua pertanyaan.** Bandingkan Normal dengan Flat ford dan Flat
+   regular secara terpisah di Crossing dan River dalam satu sesi. Perhatikan
    apakah penghematan berubah saat bergerak. Gunakan median selisih berpasangan, jumlah kemenangan, 1% low dan
    sendatan per detik. GPU n/a bisa terjadi di Android. Pakai waktu frame
    aktual jika itu terjadi. Jangan mengurangkan waktu CPU dari total untuk
@@ -1164,3 +1165,53 @@ Untuk setiap teknik Red Summit yang lolos uji, catat rumus, data yang
 dibutuhkan, biaya, batas, contoh pemakaian di sirkuit dan hal yang perlu
 diuji ulang. Pisahkan hasil terukur dari usulan. Keuntungan FPS di sungai
 tidak otomatis berlaku di sirkuit.
+
+## Kelompok tanah luar 20261230.5
+
+Pada .4, memoloskan seluruh tanah luar menghemat median 11,96 ms per gambar
+saat menyeberang. Tujuan .5 adalah menemukan kelompok material yang layak
+diteliti lebih dahulu. Kedua mode polos hanya untuk diagnosis.
+
+- Flat ford mengganti warna semua mesh luar yang memakai groundFordMat.
+  Penentunya adalah perpotongan petak 40 × 40 m dengan daerah uji
+  44 × 44 m di sekitar FORD. Satu petak dapat memuat tanah kering.
+- Flat regular mengganti warna kelompok groundMat. Kelompok ini dapat
+  mencakup tepian air atau rute lain. Ini pembagian berdasarkan material.
+- Normal tidak mengganti apa pun. Kedua tingkat detail mesh mengikuti
+  kelompok aslinya. Semua mode mempertahankan shader posisi, geometri,
+  tekstur jejak, petak dekat 10 × 10 m, kendaraan dan permukaan air.
+  Warna yang terlihat melalui air bisa berbeda karena dasar sungai berubah.
+- River menguji dua urutan berlawanan saat diam. Crossing menguji enam
+  permutasi ketiga mode. Periksa jarak, cetakan, median Time saved,
+  kemenangan, 1% low dan sendatan per detik. Waktu layar mencakup seluruh
+  frame. Jangan jumlahkan hasil, bandingkan langsung dengan Normal dalam
+  sesi yang sama dan jangan menafsirkan hasil sebagai biaya per piksel.
+- Jika Flat ford menghemat lebih banyak secara konsisten, periksa campuran
+  material sebelum fordAB dan fordC. Jika Flat regular lebih besar, periksa
+  tekstur dan pencahayaan tanah biasa di luar area detail. Jika berdekatan,
+  ulangi saat HP hangat. Pilih satu kelompok untuk percobaan perhitungan
+  di muka setelah hasil HP tersedia. Belum ada perubahan permanen.
+- Penerapan di sirkuit bisa memisahkan aspal, bahu lintasan dan tribun
+  dengan cara serupa. Gunakan satu putaran rekaman yang sama untuk
+  mengukur setiap kelompok. Besar manfaatnya perlu diuji terpisah.
+
+### Kontrol visual tahap 2
+
+Chromium 1100 × 494, POM 0, ambang perubahan lebih dari 8/255 pada
+sedikitnya satu kanal RGB. Bandingkan setiap mode dengan Normal pada
+frame yang sama sesuai [petunjuk tes](tools/README.md#gambar-river-test).
+
+| Frame | Piksel berubah Flat ford | Piksel berubah Flat regular | Panggilan gambar | Segitiga |
+|---|---:|---:|---:|---:|
+| 20 | 101.334 | 6.817 | 217 | 450.086 |
+| 52 | 57.701 | 7.071 | 219 | 452.462 |
+| 82 | 97.804 | 8.183 | 211 | 418.280 |
+
+Jumlah panggilan gambar dan segitiga tetap sama di ketiga mode pada
+setiap titik. Kontrol Normal yang diulang berselisih maksimum 1/255.
+Gambar awal Normal .4 dan .5 juga berbeda maksimum 1/255. Saat bergerak,
+6.803 dan 5.281 piksel berbeda di atas ambang antarversi. Percikan
+memakai angka acak, sehingga pengambilan antarversi tidak menjamin
+partikel identik. Dalam satu frame kedua kelompok dibedakan berdasarkan
+material asli tiap mesh. Kelompok FORD terlihat lebih luas di layar.
+Ukur dampak waktunya di HP sebelum memutuskan teknik optimasi.
