@@ -15,6 +15,35 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 - `IDEAS.md`: rencana bertahap yang sudah disetujui.
 
 ## 3. Kondisi sekarang
+**20261230.2 • Kestabilan lumpur dan jejak.** Pembanding kode 20261230.1
+(`e8cfe6a`). Versi aktif terlihat pada baris FPS. Setelah pull, cocokkan
+`rs-version` di index.html dan hasil `git log -1 --oneline` dengan catatan ini.
+
+- Perubahan aktif ada di `groundMat`, `patchGround`, `cull`, `updateRutTips`
+  dan `frame`. Posisi grid dan peralihan tinggi sekarang terpisah. Kontak
+  roda mengisi celah visual sementara sampai cetakan berikutnya. Tekstur
+  lumpur, tapak tajam, kedalaman maksimum alur 20 cm, resolusi dan jadwal
+  cetak tiap empat frame dipertahankan. Jangan mengubah setelan roda Rapier
+  untuk menangani cacat gambar ini.
+- Dalam uji kamera diam, jumlah piksel di atas ambang perubahan turun 50,6%
+  pada lumpur dan 94,4% di kamera rendah pada alur. Perubahan di pinggir
+  petak belum hilang seluruhnya. Angka tersebut khusus gambar. FPS .2 di HP
+  belum diketahui. Lihat [metode dan hasil](IDEAS.md#kestabilan-tanah-202612302).
+- Uji melaju 8,24 m menghasilkan 36 cetakan. Dari 40 frame, 9 membuat
+  cetakan dan 31 memakai alur sementara hingga keempat titik kontak. Lihat
+  [uji sambungan](IDEAS.md#uji-sambungan-jejak-saat-melaju).
+- Fisika .1 lawan .1 serta .1 lawan .2 identik pada 5.652 langkah. Selisih
+  posisi maksimum 0 m. deploy.js lulus tanpa berkas hilang atau error.
+  speed.js dan ground_tips.js lulus. Saat menyiapkan rilis, hasil akhir
+  r45.js, speed.js terrain dan river.js masih ditunggu. Pemeriksaan gambar
+  memakai skrip eksperimen di Chromium. Pembungkus baru ground_capture.js
+  diuji dengan render tiruan dan ground_diff.py dengan gambar asli.
+- Langkah berikutnya ada di [urutan optimasi](IDEAS.md#urutan-optimasi-selanjutnya).
+  Prioritas HP adalah River test, lalu Speed test biasa untuk melihat kondisi
+  berkendara. Cek laporan yang sudah diberikan pemilik sebelum meminta tes
+  ulang. Grid cache, Tiles dan Soft bed tetap hanya di mode pengujian.
+
+### Riwayat 20261230.1
 Versi 20261230.1 menambahkan **River test** di menu saat menyetir. Mode permainan
 normal tetap memakai material .7. Resolusi, fisika, alur ban dan air normal tetap.
 - Di HP, saat Ford HD aktif, jalankan River test tanpa menyetir. Tunggu 26 sesi
@@ -270,6 +299,16 @@ Membuktikan fisika tidak berubah (dari folder `tools`, setelah `setup.sh`):
     cd test && PAGE=_o2 OUT=ex_o1.txt node exact.js && PAGE=_o2 OUT=ex_o2.txt node exact.js && PAGE=_t2 OUT=ex_t1.txt node exact.js && python3 -I cmp.py
 
 Hasil yang benar: `old vs old` dan `old vs new` sama-sama `first difference at step None`. Perintah ini perlu bash.
+
+Setelah langkah di atas, masih di `tools/test` dengan `_t2.html`, jalankan juga
+
+    node speed.js
+    node speed.js terrain
+    node river.js
+
+Periksa semua baris PASS, daftar error kosong dan hasil r45.js tanpa tersangkut.
+Tes ini menggunakan jam buatan. Ukur FPS dengan menu game di perangkat nyata.
+Untuk perubahan material atau alur, lihat juga [tes gambar](tools/README.md#pemeriksaan-tanah).
 
 ## 7. Cara memasang
 1. Commit ke `main`, lalu push. GitHub Pages terbit sekitar 1 menit kemudian.

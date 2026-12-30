@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Red Summit</title>
-<meta name="rs-version" content="20261230.1">
+<meta name="rs-version" content="20261230.2">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1c0f09">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1158,7 +1158,10 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
   attribute float ao; varying float vAo; uniform vec3 uPatch; uniform sampler2D dryT; uniform float uTime;
   varying vec3 vW,vN,vBroad; varying vec2 st;
   void main(){ vAo=ao; vW=(modelMatrix*vec4(position,1.)).xyz; vN=normal; st=(vW.xz-vec2(${X0}.,-220.))/vec2(${WIDE}.,440.);
-    vW.y-=.8*step(max(abs(vW.x-uPatch.x),abs(vW.z-uPatch.y)),uPatch.z-1.5); /* ducks under the fine patch round the jeep */
+    // Lower only vertices whose entire 1.25 m neighbourhood is covered.
+    // Ease the base down so it cannot pop through a fading groove.
+    float inset=uPatch.z-max(abs(vW.x-uPatch.x),abs(vW.z-uPatch.y));
+    vW.y-=.8*smoothstep(${CELL.toFixed(6)},${(CELL+.65).toFixed(6)},inset);
     #ifdef GRID_CACHE
       // All chunk and skirt vertices are on this grid, including the far LOD.
       ivec2 cell=ivec2(round((vW.xz-vec2(${X0}.,-${HALF}.))/${CELL.toFixed(6)}));
@@ -1433,9 +1436,14 @@ for(let cz=0;cz<CHZ;cz++) for(let cx=0;cx<CHX;cx++){
   chunks.push({high:hi.geometry.boundingBox.max.y,near:true,x:(cx+0.5)*PER*CELL+X0, z:(cz+0.5)*PER*CELL-HALF, hi, lo});
 }
 const fieldTex=new THREE.DataTexture(field,NX+1,NZ+1,THREE.RGBAFormat,THREE.FloatType); fieldTex.needsUpdate=true;
-const PATCH=5, STEPP=0.3125;
+// Move the mesh in whole vertex steps, but move its blend continuously.
+// Both grids share the same world origin and diagonal. Leave half a step
+// around the blend so the displacement is zero at every outer vertex.
+const PATCH=5, FINE=CELL/8, RELIEF_EDGE=PATCH-FINE/2;
+// Only the near mesh needs the short, unprinted portion of each groove.
+const rutTips={value:new Float32Array(16)}, hasTips={value:false};
 const patchGround=(()=>{
-  const FINE=STEPP/2, n=Math.round(PATCH*2/FINE), pos=[], idx=[];
+  const n=Math.round(PATCH*2/FINE), pos=[], idx=[];
   for(let j=0;j<=n;j++) for(let i=0;i<=n;i++) pos.push(i*FINE-PATCH,0,j*FINE-PATCH);
   for(let j=0;j<n;j++) for(let i=0;i<n;i++){ const a=j*(n+1)+i, b=a+n+1; idx.push(a,b,a+1, b,b+1,a+1); }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx);
@@ -1444,18 +1452,32 @@ const patchGround=(()=>{
     vertexShader:`#include <common>
     #include <fog_pars_vertex>
     ${bedVertex}
-    uniform sampler2D fieldT,trackT,ownT,hT,maskT,dryT; uniform vec4 uInk; uniform vec3 uPatch,uOwn; uniform float uTime;
+    uniform vec4 uW1,uW2,uCar,uTips[4]; uniform bool uHasTips;
+    float pressure(vec2 q,vec4 tip){
+      if(tip.w==0.) return 0.;
+      float along=dot(q,tip.xy), side=abs(dot(q,vec2(-tip.y,tip.x)));
+      // The same 42 cm half-width as the print. Round the toe under the wheel.
+      float toe=max(along,-along-tip.z);
+      return tip.w*(1.-smoothstep(.15,.36,side))*(1.-smoothstep(-.08,.08,toe));
+    }
+    uniform vec2 uGrid; uniform sampler2D fieldT,trackT,ownT,hT,maskT,dryT; uniform vec4 uInk; uniform vec3 uPatch,uOwn; uniform float uTime;
     varying float vAo; varying vec3 vW,vN,vBroad; varying vec2 st;
     void main(){
-      vec2 w=uPatch.xy+position.xz, g=(w-vec2(${X0}.,-220.))/${CELL.toFixed(6)}, f=fract(g); ivec2 c=ivec2(floor(g));
+      vec2 w=uGrid+position.xz, g=(w-vec2(${X0}.,-220.))/${CELL.toFixed(6)}, f=fract(g); ivec2 c=ivec2(floor(g));
       vec4 a=texelFetch(fieldT,c,0), b=texelFetch(fieldT,c+ivec2(0,1),0), cc=texelFetch(fieldT,c+ivec2(1,1),0), d=texelFetch(fieldT,c+ivec2(1,0),0);
       vec4 v=f.x+f.y<=1. ? a+(d-a)*f.x+(b-a)*f.y : cc+(b-cc)*(1.-f.x)+(d-cc)*(1.-f.y); // the very surface the wheels run on
       st=(w-vec2(${X0}.,-220.))/vec2(${WIDE}.,440.);
-      float fade=smoothstep(uPatch.z,uPatch.z-1.5,max(abs(position.x),abs(position.z)));
+      vec2 edge=abs(w-uPatch.xy);
+      float fade=1.-smoothstep(3.65,uPatch.z,max(edge.x,edge.y));
       vec2 tk=textureLod(trackT,st,0.).rg; vec4 m=textureLod(maskT,st,0.);
       float stones=textureLod(hT,w*.23,0.).r, clods=textureLod(hT,w*.19,0.).g;
       vec2 ok=vec2(0.); // taken round each corner of the net, so that the walls of a groove come out smooth, not sawn
       if(max(abs(w.x-uOwn.x),abs(w.y-uOwn.y))<uOwn.z&&all(greaterThanEqual(w,uInk.xy))&&all(lessThanEqual(w,uInk.zw))) ok=.25*(textureLod(ownT,(w+vec2(.07,.03))/32.,0.).rg+textureLod(ownT,(w+vec2(-.03,.07))/32.,0.).rg+textureLod(ownT,(w+vec2(-.07,-.03))/32.,0.).rg+textureLod(ownT,(w+vec2(.03,-.07))/32.,0.).rg);
+      if(uHasTips&&all(lessThan(abs(w-uCar.xy),vec2(4.)))){
+        float front=max(pressure(w-uW1.xy,uTips[0]),pressure(w-uW1.zw,uTips[1]));
+        float rear=max(pressure(w-uW2.xy,uTips[2]),pressure(w-uW2.zw,uTips[3]));
+        ok.r=max(ok.r,max(front,rear));
+      }
       float y=v.x+fade*(-max(tk.r*.15,ok.r*.2)+max(tk.g*.06*(1.-tk.r),ok.g*.07*(1.-ok.r))+(clods-.45)*.12*m.r*(1.-tk.r*.6)+(stones-.5)*.045*max(m.g,.4));
       vW=vec3(w.x,y,w.y); { float cl=sin(vW.x*.043+uTime*.11+sin(vW.z*.031)*1.7)*sin(vW.z*.051-uTime*.08+sin(vW.x*.027)*1.9); vBroad=vec3(textureLod(dryT,vW.xz*.019+.37,3.5).r, textureLod(dryT,vW.xz*.047+.11,3.5).r, 1.-.45*smoothstep(.15,.6,cl)); } vAo=v.y; vN=vec3(v.z,sqrt(max(0.,1.-v.z*v.z-v.w*v.w)),v.w);
       #ifdef FORD
@@ -1464,7 +1486,7 @@ const patchGround=(()=>{
       vec4 mvPosition=viewMatrix*vec4(vW,1.); gl_Position=projectionMatrix*mvPosition;
       #include <fog_vertex>
     }`});
-  mat_.uniforms=Object.assign({fieldT:{value:map}},groundMat.uniforms); // the same ground, the same paint
+  mat_.uniforms=Object.assign({fieldT:{value:map},uGrid:{value:new THREE.Vector2()},uTips:rutTips,uHasTips:hasTips},groundMat.uniforms); // the same ground, the same paint
   const m=new THREE.Mesh(g,mat_); m.frustumCulled=false; m.renderOrder=-1; scene.add(m); // first, so the ground hidden beneath it is never painted
   const variant=defines=>new THREE.ShaderMaterial({fog:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,
     uniforms:mat_.uniforms,vertexShader:mat_.vertexShader,fragmentShader:mat_.fragmentShader,defines});
@@ -2795,6 +2817,27 @@ function settle(dt){ let m=0;
 
 /* tyre ruts */
 const lastHit=[null,null,null,null], rolled=[0,0,0,0];
+// Fill the gap between persistent stamps with vertex displacement only. Read
+// contacts already gathered for shadows. Never bridge a jump or a wheel in air.
+function updateRutTips(){
+  hasTips.value=false;
+  if(zone!=='canyon'||!patchGround.visible||skipPrints) return;
+  const tips=rutTips.value;
+  for(let i=0;i<4;i++){
+    const j=4*i, a=lastHit[i], pair=(i<2?carU.uW1:carU.uW2).value;
+    const x=i&1?pair.z:pair.x, z=i&1?pair.w:pair.y;
+    tips[j+3]=0;
+    if(!a||x===1e4) continue;
+    const dx=x-a[0], dz=z-a[1], d2=dx*dx+dz*dz;
+    if(d2<.0064||d2>2.25) continue;
+    const mud=mudMask(x,z);
+    if(mud<=.02) continue;
+    const len=Math.sqrt(d2);
+    tips[j]=dx/len; tips[j+1]=dz/len; tips[j+2]=len;
+    tips[j+3]=(.35+.65*Math.min(1,mud*1.4))*smooth(.08,.2,len)*smooth(.02,.2,mud);
+    hasTips.value=true;
+  }
+}
 function ruts(sample){
   let q=0, oq=0;
   const own=zone!=='swamp'&&!skipPrints; if(own) ownMove(car.position.x,car.position.z);
@@ -4504,10 +4547,19 @@ function gatherTrees(ax,az,eye,check){
 function cull(ax,az,ayaw,eye){ // only what is near is drawn in full
   if(ax>1000){ SW.cull(ax,az); return; }
   for(const c of clumps){ const far=Math.hypot(c.x-ax,c.z-az); if(c.grass) c.grass.visible=far<84; if(c.rest) c.rest.visible=far<190; }
-  { const cx=Math.round((ax+Math.cos(ayaw)*0.6)/STEPP)*STEPP, cz=Math.round((az+Math.sin(ayaw)*0.6)/STEPP)*STEPP; // the fine patch sits where the new ruts are, just behind
+  {
+    // Keep the wheels and the visible trail on the full-depth part of the mesh.
+    // Use the actual camera side, including orbit, reverse and both X headings.
+    const dx=eye?eye.x-ax:0, dz=eye?eye.z-az:0;
+    const pull=1.55/Math.max(4,Math.hypot(dx,dz));
+    const fx=ax+dx*pull, fz=az+dz*pull;
+    const cx=Math.round(fx/FINE)*FINE, cz=Math.round(fz/FINE)*FINE;
     const ford=atFord(cx-PATCH,cx+PATCH,cz-PATCH,cz+PATCH)?1:0;
     patchGround.material=patchGround.userData.mats[ford+(!fullPatchTest&&eye&&patchGround.visible&&levelPatch(cx,cz)?2:0)];
-    if(patchGround.visible) groundMat.uniforms.uPatch.value.set(cx,cz,PATCH); else groundMat.uniforms.uPatch.value.set(1e4,1e4,PATCH); }
+    patchGround.material.uniforms.uGrid.value.set(cx,cz);
+    if(patchGround.visible) groundMat.uniforms.uPatch.value.set(fx,fz,RELIEF_EDGE);
+    else groundMat.uniforms.uPatch.value.set(1e4,1e4,RELIEF_EDGE);
+  }
   for(const c of chunks){
     const dx=c.x-ax, dz=c.z-az, range=c.near?98:88;
     c.near=dx*dx+dz*dz<range*range;
@@ -4678,6 +4730,7 @@ function frame(now,sample){
   spray.tick(dt); surge.tick(dt); muck.tick(dt); slop.tick(dt);
   if((frameNo++&3)===0){ ruts(sample); mapDial(x,z,yaw,job&&(PLACES[job.to].zone===zone?PLACES[job.to]:zone==='swamp'?SW.gate:SWAMPGATE)); } // ruts and map are redrawn only now and then
 
+  updateRutTips();
   let at=car.position;
   if(stage==='play') follow(dt,x,y,z,yaw,speed); else at=cine(dt);
   const ax=at.x, az=at.z, ayaw=stage==='play'?yaw:Math.atan2(-(az-cam.position.z),ax-cam.position.x);

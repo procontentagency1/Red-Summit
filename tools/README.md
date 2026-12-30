@@ -1,13 +1,48 @@
 # Alat tes dan skrip pembuat aset
 
-Game yang dimainkan ada di akar repo. Folder ini hanya alat; mengubahnya tidak mengubah game.
+Game yang dimainkan ada di akar repo. Folder ini berisi alat bantu. Sumber permainan tetap di akar repo.
 
 ## Menyiapkan
     sh tools/setup.sh          # membuat tools/web (salinan game) dan memasang pustaka tes
-Perlu: Python 3.13 (Pillow 13.0, numpy 2.5), Node 22, Playwright dengan Chromium, Blender sebagai modul Python (bpy 5.3.1), ffmpeg.
+Untuk menguji game siapkan Python 3 dengan Pillow dan NumPy, Node 22 serta Playwright dengan Chromium. Skrip pembuatan aset tertentu juga memerlukan Blender sebagai modul Python (bpy 5.3.1) atau ffmpeg.
 
 **Sumber asli game adalah `index.html` di akar repo.** `build.sh`, `index.pre-ford.html`, dan `ford/patch|splash|perf|lean.py` hanyalah arsip
 cara game disusun sampai 27 Desember 2026. Jangan dipakai untuk membuat game: perubahan yang lebih baru akan hilang.
+
+## Pemeriksaan tanah
+
+Dari `tools/test`, jalankan `node ground_tips.js` untuk menguji perhitungan
+ujung alur dari kode asli dengan masukan buatan. Tes ini tidak memerlukan
+browser. Untuk menguji gambar, ikuti [HANDOFF bagian 6](../HANDOFF.md#6-cara-menguji) sampai ada dua salinan
+di `tools/web`. Gunakan `_o2.html` untuk versi sebelum perubahan dan `_t2.html`
+untuk versi baru. Jika perbaikan sudah ada di HEAD, gunakan revisi pembanding
+yang sesuai saat membuat _o2. Untuk versi 20261230.2 acuannya `e8cfe6a:index.html`.
+Dari direktori `tools/test` jalankan
+
+    node ground_capture.js _o2 ../web/ground-before
+    node ground_capture.js _t2 ../web/ground-after
+    python3 -I ground_diff.py ../web/ground-before ../web/ground-after
+
+Kedua sesi memotret dua kondisi di rute hutan pada 64 m, 1100 × 494, POM 0.
+Berkas `mud-*.png` memakai kamera berkendara. `ruts-*.png` memakai kamera rendah
+setelah membuat jejak. Tiap pasangan membandingkan gambar awal dengan
+pergeseran pusat detail 31,25 cm tanpa menggerakkan kamera, jeep atau waktu.
+Versi dengan uGrid juga memotret pergeseran 1 mm melintasi batas pembulatan.
+Buka PNG untuk menilai bentuk alur, ketajaman tapak dan kilap lumpur secara visual.
+Simpan hasil di direktori terpisah agar pengujian berikutnya tidak menimpa acuan.
+
+`ground_diff.py` menghitung piksel yang berubah lebih dari 8 tingkat pada
+salah satu kanal RGB. `control` harus nol untuk render ulang diam. `peak`
+ialah selisih maksimum satu kanal. Lihat [catatan pengukuran](../IDEAS.md#kestabilan-tanah-202612302).
+Hasil ini tidak mengukur FPS. Periksa juga saat berkendara,
+terutama belokan dan mundur. Jangan menghapus detail untuk mengejar angka rendah.
+
+## Tes otomatis dan pengukuran HP
+
+Dari `tools/test` dengan _t2 siap, jalankan `node speed.js`, `node speed.js terrain`
+dan `node river.js`. Periksa pemulihan save, posisi kendaraan, muatan, pergantian
+shader dan penyalinan hasil. Tes otomatis menggunakan waktu buatan. Angka HP
+diambil dari tombol Speed test, Terrain test atau River test dalam permainan.
 
 ## Isi
 - `build.sh`, `chk.sh`, `index.pre-ford.html`, `ford/patch|splash|perf|lean.py`: arsip, jangan dipakai.

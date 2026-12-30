@@ -1,22 +1,78 @@
 # Rencana Red Summit
 
-Belum dikerjakan kecuali disebut lain. Urutan dari atas ke bawah.
+Mulai dari posisi sekarang dan urutan optimasi selanjutnya. Bagian bertanggal mencatat keputusan pada saat pengujian masing-masing.
 
 ## Tujuan
-- Di HP: grafis setara game PS3 yang bagus, stabil 30 fps. Di laptop/PC: setelan lebih tinggi.
+- Di HP, pertahankan 30 FPS stabil dan arahkan mutu visual melampaui PS3. Sediakan setelan lebih tinggi di laptop dan PC.
 - Tetap jalan di browser.
 - Open world yang saling terhubung, tanpa gerbang dan tanpa layar loading.
 - Lebih seru dari sekadar simulasi lumpur: selalu ada alasan untuk jalan lagi.
 
 ## Posisi sekarang
-- Cara baru menggambar tanah terukur di HP Android: 19-21 fps jadi 28-30 fps (di jalur lumpur hutan).
-- Tahap 1 utama selesai. Di HP pada versi 20261228.1, fisika saat diam turun dari 10,00 ke 4,78 ms per langkah.
-- Paket jejak dalam saat melaju menambah sekitar 4,2 ms per gambar pada versi tersebut. Pemilik ingin efeknya tetap utuh.
-- Optimasi tanah dan jejak 20261228.2 sudah tayang. Prioritas sekarang adalah [FPS sungai](#sungai-dekat-desa-awal).
 
-## Tahap
+**Acuan kode 20261230.2.** Tahap 1 selesai. Tanah dan alur di sekitar jeep
+sekarang lebih stabil pada uji kamera diam. Lihat [hasil gambar](#kestabilan-tanah-202612302)
+dan [prototipe sungai](#prototipe-sungai-202612301). Rincian lama di bawah
+menyimpan riwayat eksperimen. Angka dari versi berbeda tidak dapat dipakai
+untuk mengklaim kenaikan FPS pada versi terbaru.
+
+- Belum ada pengukuran Android untuk .2 ini. Angka terakhir yang dipakai
+  sebagai acuan berasal dari 20261229.6 sesudah HP dihidupkan ulang. Pada
+  1100 × 494, Rusty, Sharp, POM 0, Ford HD aktif tanpa muatan, Mud idle
+  mencapai 31,0 FPS, River 24,7 dan Crossing 22,9. Dua putaran saja.
+- Pertahankan resolusi, ketajaman, kedalaman alur, kilap lumpur, tepi jejak,
+  percikan, fisika dan rasa menyetir. Pemilik menerima penurunan lokal 1–2%
+  hanya jika ada peningkatan jauh lebih besar di area lain. Penurunan 4% di
+  lumpur tidak diterima. Target praktis 30 FPS stabil, visual melampaui PS3
+  dengan suasana alam, air dan lumpur mendekati referensi PS4 milik pemilik.
+- Grid cache, Tiles dan Soft bed masih khusus tes. Jangan menyimpulkan salah
+  satunya menang dari hasil Chromium atau dari perubahan jumlah piksel.
+
+## Urutan optimasi selanjutnya
+
+1. **Ukur satu perangkat lebih dulu.** Prioritaskan River test dan Speed test .2
+   di HP pemilik. Simpan hasil asli beserta nomor versi, resolusi, kendaraan,
+   POM, muatan, Ford HD, kondisi baterai dan pemanasan. Usahakan satu sesi awal
+   dan satu sesudah 10 menit bermain. Jika tidak ada angka perangkat, lanjutkan
+   eksperimen terisolasi yang dapat dibalik tanpa mengaktifkannya di gameplay.
+2. **Pisahkan dua pertanyaan.** Bandingkan Normal dengan Flat ground pada
+   River dan Control dalam sesi yang sama untuk memperkirakan ruang penghematan
+   material. Bandingkan Tiles dan Soft bed secara terpisah dengan Normal dalam
+   Crossing. Gunakan median selisih berpasangan, jumlah kemenangan, 1% low dan
+   sendatan per detik. GPU n/a bisa terjadi di Android. Pakai waktu frame
+   aktual jika itu terjadi. Jangan mengurangkan waktu CPU dari total untuk
+   menebak waktu GPU. Untuk cache simpul, jalankan Terrain test secara terpisah.
+3. **Jika satu kandidat menang konsisten**, siapkan uji A/B berikutnya pada
+   jam berkendara normal. Sertakan kedua arah, mundur, ban terangkat, belokan
+   tajam, genangan dangkal dan perjalanan lebih dari 32 m agar peta tapak
+   bergeser. Periksa POM aktif dan mati, kamera rendah, perbatasan petak,
+   tanjakan, objek penarik dan muatan. Hybrid Tiles + Soft bed memerlukan
+   uji tersendiri. Sasaran awal kenaikan median Crossing minimal 10% dengan
+   setidaknya 5 kemenangan dari 6 pasangan pada dua sesi. Periksa variasi
+   Normal vs Normal sebelum menyebut selisih kecil sebagai kemajuan.
+4. **Jika material polos jauh lebih ringan dan dua kandidat lemah**, ambil
+   satu area desa 44 × 44 m. Pisahkan warna dasar, kemiringan dan campuran
+   material tetap dari cahaya, kilap, arah pandang, jejak ban dan gerak air.
+   Coba hilangkan cabang shader yang pasti tidak dipakai di seluruh petak.
+   Sebelum membuat peta baru, cek data yang tersedia di maskT, lightT, fordAB
+   dan fordC. Sasaran penghematan awal sekitar 4 ms per gambar pada acuan
+   22,9 FPS. Bandingkan waktu muat, memori, ketajaman dan sambungan antarpetak.
+   Lihat [rincian teknik](#arah-eksperimen-besar-setelah-tes-tanah).
+5. **Jika selisih kontrol material kecil**, ukur biaya pengiriman geometri,
+   bayangan, objek di balik bukit dan persiapan CPU per langkah. Periksa
+   pekerjaan nyata sebelum memilih Web Worker, WebGPU atau merombak mesin.
+   Bila ada kedipan tersisa, isolasi perubahan warna dan normal pada garis
+   batas kedua grid dengan kamera tetap. Uji perubahan pusat dan gerakan
+   kamera secara terpisah. Jangan meratakan relief agar hasil tes terlihat baik.
+6. **Sesudah ada ruang performa**, perbaiki aliran di belakang batu, arah
+   pecahnya busa, pantulan tepi dan interaksi ban dengan air. Lanjutkan
+   variasi siluet daun, warna vegetasi dan bayangan. Ukur tiap perubahan
+   terpisah dengan sudut dan pencahayaan setara. Rencana memecah kode dan
+   memperluas wilayah tetap ada dalam daftar jangka panjang.
+
+## Tahap jangka panjang
 0. SELESAI: alat tes dan skrip pembuat aset ada di `tools/` (lihat tools/README.md).
-1. SELESAI. Pengukuran FPS dan fisika di HP (lihat HANDOFF bagian 3). Paksa game ambil versi terbaru (sekarang bisa telat 10 menit). Speed test lebih teliti: nomor versi, diulang bergantian, waktu hitung dipisah, sendatan dihitung, pindah otomatis ke sungai/desa/ngarai, tombol salin.
+1. SELESAI. Pengukuran FPS dan fisika di HP (lihat HANDOFF bagian 3). Pemeriksaan pembaruan saat online sudah terpasang. Speed test lebih teliti: nomor versi, diulang bergantian, waktu hitung dipisah, sendatan dihitung, pindah otomatis ke sungai/desa/ngarai, tombol salin.
    - Beban jejak diukur dengan "Without deep tracks". Pertahankan ukuran dan ketajaman petak jejak.
    - Waktu fisika dan persiapan gambar sudah diukur. Belum ada keputusan untuk memindahkan fisika ke Web Worker.
 2. Pecah kode jadi file kecil per urusan. Tampilan dan perilaku harus sama persis, dibuktikan dengan uji.
@@ -712,3 +768,81 @@ otomatis river.js dengan muatan mencatat 60 cetakan dan 13,26 m per sesi
 di semua 18 penyeberangan utama. Waktu layar dan GPU pada pengujian ini
 disimulasikan untuk memeriksa laporan, urutan dan pemulihan. Uji WebGL
 terpisah di Chromium mengembalikan hasil timer asinkron. Belum ada data GPU HP.
+
+## Kestabilan tanah 20261230.2
+
+Gejala awal paling terlihat saat melihat alur basah dari belakang jeep. Di versi
+lama, petak 10 × 10 m mempunyai satu pusat untuk posisi grid sekaligus kekuatan
+relief. Begitu pusat bergeser 31,25 cm, tinggi tanah di seluruh pita pinggir
+langsung berubah. Titik kasar di bawahnya juga langsung turun atau naik 80 cm.
+Pada arah tertentu pusat detail berada di depan kendaraan sehingga daerah
+peralihan persis melewati alur di belakang. Pola itu sudah ada sejak ea3b5fa.
+
+- Sekarang uGrid bergeser mengikuti kelipatan 15,625 cm. Simpul di area yang
+  bertumpang tindih tetap di koordinat dunia yang sama. uPatch mengikuti posisi
+  tanpa pembulatan, bergeser sampai 1,55 m dari jeep ke arah kamera. Pertahankan
+  kondisi ini saat mengubah kamera atau shader pengujian.
+- Kekuatan relief tetap penuh sampai 3,65 m dari pusat pada kedua sumbu. Batas
+  luarnya 5 m dikurangi setengah langkah grid. Ini menjaga simpul tepi tepat
+  di permukaan dasar walau pusat halus berada di tengah dua posisi grid.
+  Permukaan kasar mulai turun secara bertahap dengan jarak aman satu sel
+  1,25 m. Besar penurunan maksimum tetap 0,8 m seperti asumsi culling.
+- updateRutTips menghubungkan cetakan terakhir dan posisi kontak roda dari
+  placeShadow untuk sementara. Lekukan hanya dihitung di vertex lokal saat ada
+  kontak di lumpur dan jaraknya 8 cm sampai 1,5 m. Tidak ada pembacaan roda
+  Rapier tambahan. Cetakan permanen dan peta tetap diperbarui setiap empat
+  frame. Bentuk timbul sesaat ini tidak mengubah warna atau pola karet permanen.
+- Biaya ekstra mencakup hitungan pusat, peralihan tinggi pada simpul tanah,
+  empat titik kontak dan hitungan alur sementara jika aktif. Tetap 4.225 simpul
+  dan 8.192 segitiga pada petak detail, tanpa tekstur baru atau pass tambahan.
+  Jumlah segitiga seluruh adegan bisa berubah menurut pandangan. Biaya GPU
+  dan FPS Android perlu diukur dengan Speed test biasa, terutama Mud launch,
+  Driving dan Crossing, dan dibandingkan dalam kondisi HP serupa.
+
+### Pengukuran kamera diam di Chromium
+
+Kamera, jeep, waktu dan bekas ban tetap di setiap pasangan gambar, POM 0,
+1100 × 494. Geser pusat detail sejauh 31,25 cm ke arah X negatif, lalu hitung
+piksel dengan perubahan lebih dari 8 pada satu kanal RGB dari 255. Angka lama
+berasal dari 20261229.7 dengan logika pusat yang sama seperti 20261230.1.
+Uji baru memisahkan perubahan petak dari lekukan sementara di bawah ban.
+Posisi jeep antarpengambilan versi lama dan baru berbeda kurang dari 1 cm.
+Ini ukuran perubahan gambar khusus tes tersebut. Tidak menyatakan perubahan
+FPS atau persentase kualitas keseluruhan.
+
+| Kamera di rute hutan 64 m | Lama | Baru | Penurunan |
+|---|---:|---:|---:|
+| Berkendara, lumpur | 9.638 | 4.761 | 50,6% |
+| Rendah, alur ban | 41.916 | 2.366 | 94,4% |
+
+Kontrol render ulang tanpa pergeseran menghasilkan nol piksel di atas ambang.
+Untuk sudut rendah, ambil 35 kali empat langkah maju dengan ruts, tahan 55
+langkah lalu posisikan kamera 6 m di belakang dan 1,55 m lebih tinggi, arahkan
+ke titik 2 m di belakang dan 14 cm di atas posisi jeep. Uji batas grid
+terpisah memakai dua posisi pusat masing-masing 0,5 mm dari titik pembulatan
+yang sama pada sumbu X. Masih ada 211 piksel di atas ambang pada sudut biasa
+dan 306 di kamera rendah. Periksa sisi luar petak, perubahan material antara
+dua grid, lereng, kamera diputar dan zoom sebelum menyimpulkan semua sisa
+perubahan berasal dari satu penyebab. Jangan mengurangi kedalaman alur.
+
+### Uji sambungan jejak saat melaju
+
+Di Chromium dengan POM 0, mulai di FOREST 64 m, arah FOREST.dir(64). Gunakan
+prepareRun, 20 frame pemanasan dan 40 frame uji dengan jam simulasi 23 Hz.
+Kecepatan awal 5 m/detik dengan gas aktif saat di bawah 5 m/detik. Simulasikan
+langkah dunia dan gambar cetakan ke tekstur secara normal. Saat memeriksa
+hasil, hentikan hanya render adegan utama di luar frame pilihan.
+
+- Jeep maju 8,24 m. Ada 156 langkah termasuk pemanasan. Pada bagian melaju,
+  9 frame menghasilkan 36 cetakan. Di 31 frame lainnya keempat segmen
+  sementara mencapai titik kontak dalam toleransi 0,1 mm. Ini pengukuran
+  koordinat masukan shader. Permukaan akhir masih mengikuti jarak simpul.
+- Bandingkan frame ke-32 dengan dan tanpa hasTips, tanpa melangkahkan dunia.
+  Keduanya menghasilkan 136 panggilan gambar dan 306.843 segitiga. Ada 189
+  piksel di atas ambang perubahan 8/255, di sekitar roda. Bandingkan dengan
+  frame ke-33 saat cetakan permanen masuk. Biaya hitung shader tetap perlu
+  diukur di perangkat.
+- Uji logika terpisah dengan input buatan memeriksa 1.501 jarak dari 0 sampai
+  1,5 m, arah maju/mundur, lompatan jauh, kontak hilang, tanah kering, rawa
+  dan mode tanpa cetakan. Ulangi saat mengubah updateRutTips. Verifikasi juga
+  belokan dan roda yang terangkat dalam game sebelum memperluas efek.
