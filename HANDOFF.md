@@ -15,6 +15,8 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 - `IDEAS.md`: rencana bertahap yang sudah disetujui.
 
 ## 3. Kondisi sekarang
+[Rencana game sirkuit Android](IDEAS.md#rencana-game-sirkuit-android) disimpan untuk proyek terpisah. Fokus aktif tetap Red Summit.
+
 **20261230.4 • Tahap 1 pengukuran tanah luar.** Versi pembanding .3
 ada di `875a85c`. Pengukuran Android tahap 1 selesai. Pemilik meminta
 satu tahap per giliran. Belum ada perubahan material saat bermain.

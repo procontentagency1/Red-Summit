@@ -1134,3 +1134,33 @@ cek cakupan lewat tangkapan layar. Pengelompokan berdasarkan material
 mesh, bukan jarak atau kedalaman air. Jangan menjumlahkan hasil. Pilih
 kelompok yang paling menjanjikan untuk prototipe perhitungan di muka.
 Tuntut perbandingan gambar dan pengukuran HP sebelum aktivasi di gameplay.
+
+## Rencana game sirkuit Android
+
+Proyek masa depan yang terpisah dari Red Summit. Tujuan awalnya satu
+segmen sirkuit orisinal yang terlihat realistis dan dapat dimainkan
+dengan lancar di HP acuan. Pilihan engine mengikuti [uji portabilitas](#persiapan-migrasi-ke-godot-atau-engine-lain).
+
+1. Buat lintasan uji dengan trek lurus cepat, tikungan tertutup tribun,
+   kerb dan aspal basah. Rekam putaran dengan kamera kokpit dan belakang.
+   Tetapkan acuan visual dan waktu frame sebelum menambah teknik baru.
+2. Uji daftar objek yang mungkin terlihat per segmen, lalu saring sesuai
+   kamera aktual. Muat aset di depan berdasarkan kecepatan dan arah.
+   Siapkan cadangan untuk mobil berputar, keluar lintasan atau mundur.
+3. Hitung pencahayaan tidak langsung dan bayangan statis sebelum bermain.
+   Pisahkan lapisan aspal, marka dan kerb dari karet ban, air, mobil,
+   bayangan bergerak dan pantulan. Uji pantulan statis lokal bersama
+   pantulan dinamis terbatas pada bodi, kaca dan aspal basah.
+4. Gunakan fotogrametri berlisensi dan aset GLB. Bandingkan tekstur
+   bertingkat biasa dengan pemuatan halaman tekstur sesuai kebutuhan.
+   Pantau kilau garis tipis, perubahan detail dan tekstur yang terlambat
+   saat melaju cepat. Validasi ulang fisika ban, pengereman dan kerb.
+5. Adaptasi tes A/B Red Summit pada HP yang sama, resolusi tetap, kondisi
+   dingin dan hangat. Ukur FPS, 1% low, sendatan per detik, puncak memori,
+   waktu muat dan gambar di titik yang sama. Kejar 30 FPS stabil dahulu.
+   Putuskan kelayakan ekspansi setelah satu segmen terbukti.
+
+Untuk setiap teknik Red Summit yang lolos uji, catat rumus, data yang
+dibutuhkan, biaya, batas, contoh pemakaian di sirkuit dan hal yang perlu
+diuji ulang. Pisahkan hasil terukur dari usulan. Keuntungan FPS di sungai
+tidak otomatis berlaku di sirkuit.
