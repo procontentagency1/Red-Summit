@@ -16,10 +16,11 @@ dan [prototipe sungai](#prototipe-sungai-202612301). Rincian lama di bawah
 menyimpan riwayat eksperimen. Angka dari versi berbeda tidak dapat dipakai
 untuk mengklaim kenaikan FPS pada versi terbaru.
 
-- Belum ada pengukuran Android untuk .2 ini. Angka terakhir yang dipakai
-  sebagai acuan berasal dari 20261229.6 sesudah HP dihidupkan ulang. Pada
-  1100 × 494, Rusty, Sharp, POM 0, Ford HD aktif tanpa muatan, Mud idle
-  mencapai 31,0 FPS, River 24,7 dan Crossing 22,9. Dua putaran saja.
+- [River test HP 20261230.2](#river-test-hp-202612302) sudah diterima.
+  Normal mencapai 25,0 FPS di sungai dan 22,5 FPS saat menyeberang.
+  Lanjut ke langkah 4 di bawah. Acuan Speed test lama 20261229.6 setelah
+  restart adalah Mud idle 31,0, River 24,7 dan Crossing 22,9 FPS. Protokol
+  tesnya berbeda. Belum ada Speed test biasa untuk .2.
 - Pertahankan resolusi, ketajaman, kedalaman alur, kilap lumpur, tepi jejak,
   percikan, fisika dan rasa menyetir. Pemilik menerima penurunan lokal 1–2%
   hanya jika ada peningkatan jauh lebih besar di area lain. Penurunan 4% di
@@ -30,8 +31,8 @@ untuk mengklaim kenaikan FPS pada versi terbaru.
 
 ## Urutan optimasi selanjutnya
 
-1. **Ukur satu perangkat lebih dulu.** Prioritaskan River test dan Speed test .2
-   di HP pemilik. Simpan hasil asli beserta nomor versi, resolusi, kendaraan,
+1. **Ukur satu perangkat lebih dulu.** River test .2 sudah ada. Pakai Speed test
+   biasa untuk memeriksa dampak di luar sungai saat membandingkan kandidat. Simpan hasil asli beserta nomor versi, resolusi, kendaraan,
    POM, muatan, Ford HD, kondisi baterai dan pemanasan. Usahakan satu sesi awal
    dan satu sesudah 10 menit bermain. Jika tidak ada angka perangkat, lanjutkan
    eksperimen terisolasi yang dapat dibalik tanpa mengaktifkannya di gameplay.
@@ -887,3 +888,38 @@ hasil, hentikan hanya render adegan utama di luar frame pilihan.
   1,5 m, arah maju/mundur, lompatan jauh, kontak hilang, tanah kering, rawa
   dan mode tanpa cetakan. Ulangi saat mengubah updateRutTips. Verifikasi juga
   belokan dan roda yang terangkat dalam game sebelum memperluas efek.
+
+## River test HP 20261230.2
+
+Satu sesi Android, 1100 × 494 tetap, Rusty, Sharp, POM 0, Ford HD aktif,
+tanpa muatan. Kondisi panas dan baterai tidak dilaporkan. Simulasi tetap
+23 Hz, FPS dari interval tampilan nyata. Timer GPU tidak tersedia.
+Setiap putaran mengukur 62 frame. River diam 0,01 m tanpa cetakan.
+Control dan Crossing masing-masing 13,21 m dan 60 cetakan setiap putaran.
+
+| Lokasi dan mode | FPS | FPS per putaran | 1% low | >50 / >100 ms | Maks ms | CPU fisika / persiapan / gambar (ms per frame) |
+|---|---:|---|---:|---|---:|---|
+| River Normal | 25,0 | 25,0 / 25,0 | 15,0 | 7 / 0 | 67 | 13,45 / 1,75 / 5,94 |
+| River Flat ground | 38,9 | 41,3 / 36,8 | 20,0 | 0 / 0 | 50 | 11,06 / 1,50 / 4,99 |
+| Control Normal | 22,5 | 22,4 / 22,7 | 10,9 | 36 / 0 | 100 | 13,07 / 2,18 / 6,35 |
+| Control Flat ground | 35,4 | 36,5 / 34,4 | 15,0 | 7 / 0 | 67 | 11,67 / 1,90 / 5,28 |
+| Crossing Normal | 22,5 | 22,5 / 22,4 / 22,5 / 22,7 / 22,5 / 22,1 | 10,0 | 83 / 3 | 100 | 13,97 / 2,18 / 6,19 |
+| Crossing Tiles | 22,5 | 22,5 / 22,7 / 22,4 / 23,0 / 22,3 / 22,3 | 10,0 | 90 / 0 | 100 | 14,26 / 2,28 / 6,24 |
+| Crossing Soft bed | 23,4 | 22,7 / 23,7 / 23,5 / 23,4 / 23,3 / 23,7 | 12,0 | 72 / 0 | 84 | 14,18 / 2,22 / 6,15 |
+
+- Median selisih berpasangan dari laporan HP untuk Crossing adalah Tiles +0,3% (3/6), Soft bed +3,8% (6/6).
+  Tiles diparkir. Pertahankan Soft bed sebagai pembanding di mode tes.
+  Sendatan di atas 50 ms turun dari sekitar 5,0 ke 4,5 per detik pada
+  Soft bed. Belum mencapai target kenaikan 10% dalam dua sesi.
+- Flat ground menang 2/2 di River (+56,5%) dan Control (+57,3%). Kontrol
+  ini mengganti material tanah dengan warna polos. Selisih waktu layar
+  saat menyeberang sekitar 16,2 ms per frame. Belum diketahui berapa
+  yang dapat dihemat tanpa mengubah gambar. Jangan aktifkan mode polos.
+- Dari 22,5 menuju 30 FPS perlu menghemat sekitar 11,1 ms per frame.
+  Eksperimen pertama di area 44 × 44 m sebaiknya mengukur campuran dasar
+  dryT, mudT dan nDry di groundMat. Pisahkan uji tepi dari bagian terendam
+  agar biaya masing-masing terlihat. Periksa pemakaian fordAB dan fordC
+  yang sudah dihitung sebelumnya. Jaga relief, jejak, kilap dan cahaya
+  dinamis. Uji terlebih dahulu di mode pembanding, dengan kamera tetap
+  dan bergerak. Jika gambar berubah, periksa batas petak dan detail dekat
+  ban sebelum menilai hasil FPS. Target awal 4 ms hanya langkah pertama.

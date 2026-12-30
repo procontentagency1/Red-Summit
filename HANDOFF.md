@@ -28,8 +28,8 @@ tayang dan cocok dengan kedua alamat GitHub Pages. Pembanding kode 20261230.1
   untuk menangani cacat gambar ini.
 - Dalam uji kamera diam, jumlah piksel di atas ambang perubahan turun 50,6%
   pada lumpur dan 94,4% di kamera rendah pada alur. Perubahan di pinggir
-  petak belum hilang seluruhnya. Angka tersebut khusus gambar. FPS .2 di HP
-  belum diketahui. Lihat [metode dan hasil](IDEAS.md#kestabilan-tanah-202612302).
+  petak belum hilang seluruhnya. Angka tersebut khusus gambar. FPS saat berkendara biasa
+  di lumpur pada .2 belum diukur di HP. Lihat [metode dan hasil](IDEAS.md#kestabilan-tanah-202612302).
 - Uji melaju 8,24 m menghasilkan 36 cetakan. Dari 40 frame, 9 membuat
   cetakan dan 31 memakai alur sementara hingga keempat titik kontak. Lihat
   [uji sambungan](IDEAS.md#uji-sambungan-jejak-saat-melaju).
@@ -49,9 +49,12 @@ tayang dan cocok dengan kedua alamat GitHub Pages. Pembanding kode 20261230.1
   disetujui sebagai bagian tahap 2. Catat rumus dan batas antarbagian saat
   mengembangkan fitur. Browser tetap utama. Prototipe native belum dibuat.
 - Langkah berikutnya ada di [urutan optimasi](IDEAS.md#urutan-optimasi-selanjutnya).
-  Prioritas HP adalah River test, lalu Speed test biasa untuk melihat kondisi
-  berkendara. Cek laporan yang sudah diberikan pemilik sebelum meminta tes
-  ulang. Grid cache, Tiles dan Soft bed tetap hanya di mode pengujian.
+  [River test HP .2](IDEAS.md#river-test-hp-202612302) sudah diterima.
+  Crossing 22,5 FPS. Tiles +0,3% (3/6), Soft bed +3,8% (6/6), material
+  polos di Control +57,3% (2/2). Lanjutkan langkah 4, isolasi biaya
+  material dasar di area sungai. Grid cache, Tiles dan Soft bed tetap
+  khusus tes. Jangan meminta ulang laporan yang sama. Ukur kembali
+  setelah ada kandidat baru, sertakan Speed test biasa untuk lumpur.
 
 ### Riwayat 20261230.1
 Versi 20261230.1 menambahkan **River test** di menu saat menyetir. Mode permainan
