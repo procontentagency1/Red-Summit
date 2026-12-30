@@ -45,6 +45,9 @@ tayang dan cocok dengan kedua alamat GitHub Pages. Pembanding kode 20261230.1
 - Pemeriksaan gambar
   memakai skrip eksperimen di Chromium. Pembungkus baru ground_capture.js
   diuji dengan render tiruan dan ground_diff.py dengan gambar asli.
+- [Persiapan migrasi ke Godot atau engine lain](IDEAS.md#persiapan-migrasi-ke-godot-atau-engine-lain)
+  disetujui sebagai bagian tahap 2. Catat rumus dan batas antarbagian saat
+  mengembangkan fitur. Browser tetap utama. Prototipe native belum dibuat.
 - Langkah berikutnya ada di [urutan optimasi](IDEAS.md#urutan-optimasi-selanjutnya).
   Prioritas HP adalah River test, lalu Speed test biasa untuk melihat kondisi
   berkendara. Cek laporan yang sudah diberikan pemilik sebelum meminta tes

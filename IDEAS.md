@@ -75,7 +75,7 @@ untuk mengklaim kenaikan FPS pada versi terbaru.
 1. SELESAI. Pengukuran FPS dan fisika di HP (lihat HANDOFF bagian 3). Pemeriksaan pembaruan saat online sudah terpasang. Speed test lebih teliti: nomor versi, diulang bergantian, waktu hitung dipisah, sendatan dihitung, pindah otomatis ke sungai/desa/ngarai, tombol salin.
    - Beban jejak diukur dengan "Without deep tracks". Pertahankan ukuran dan ketajaman petak jejak.
    - Waktu fisika dan persiapan gambar sudah diukur. Belum ada keputusan untuk memindahkan fisika ke Web Worker.
-2. Pecah kode jadi file kecil per urusan. Tampilan dan perilaku harus sama persis, dibuktikan dengan uji.
+2. Pecah kode jadi file kecil per urusan mengikuti [rencana portabilitas](#persiapan-migrasi-ke-godot-atau-engine-lain). Tampilan dan perilaku harus sama persis, dibuktikan dengan uji.
 3. Satu sudut contoh mutu tinggi (pohon, rumput, rumah, batu, jalan, air), dinilai dengan mata dan Speed test. Dipakai sebagai patokan.
    - Foto tekstur untuk rumah, jembatan, pagar, papan (mulai dari desa awal).
    - Pohon dan semak jauh dari foto utuh; aset foto/pindaian yang gratis dan boleh dipakai; warna diseragamkan.
@@ -85,6 +85,47 @@ untuk mengklaim kenaikan FPS pada versi terbaru.
 6. Sebarkan mutu sudut contoh ke semua rute (termasuk tampilan sungai yang baru ada di satu titik).
 7. Rute menuju puncak diperpanjang: berkelok, curam, bercabang banyak, semua sempit; makin dekat puncak makin menantang.
 8. Wilayah baru: gunung salju (licin, badai), pesisir dan bukit pasir (amblas, pasang laut).
+
+## Persiapan migrasi ke Godot atau engine lain
+
+Pemilik menyetujui persiapan bertahap. Browser Android tetap platform utama
+dan pengukuran performa sungai tetap prioritas. Keputusan pindah engine
+menunggu bukti dari prototipe.
+
+### Saat mengembangkan fitur browser
+
+- Pisahkan aturan kendaraan, medan, lumpur, air dan misi dari cara Three.js
+  menggambar, Rapier menghitung kontak, serta browser membaca input dan
+  menyimpan progres. Contohnya, logika jejak menerima posisi kontak roda,
+  arah dan kadar lumpur. Kode gambar menerjemahkannya menjadi lekukan dan
+  tekstur. Hindari membuat salinan data besar setiap frame.
+- Simpan parameter kendaraan, rute dan material dalam data berversi yang
+  bisa dibaca lintas engine seperti JSON. Catat satuan, sumbu, titik asal,
+  langkah waktu, ID aset dan nilai bawaan. Pertahankan aset GLB, tekstur,
+  suara, sumber dan lisensinya. Jaga kompatibilitas rs-save. Untuk aplikasi
+  native, rancang ekspor dan impor karena penyimpanan browser terpisah.
+- Untuk tiap optimasi, dokumentasikan rumus, masukan, keluaran, asumsi,
+  biaya terukur, kasus gagal dan cara mengulang pengujian. Tandai bagian
+  yang perlu ditulis ulang seperti shader, antarmuka HTML dan integrasi fisika.
+- Saat tahap 2 dimulai, pisahkan satu bagian per commit. Awali dengan data
+  satu jeep. Bandingkan fisika langkah demi langkah, gambar, performa,
+  simpanan lama dan pemuatan offline sesuai HANDOFF bagian 6. Perbarui
+  daftar berkas offline serta petunjuk sumber kode saat modul dipisahkan.
+
+### Percobaan Godot native di Android
+
+Buat prototipe terpisah dengan satu jeep, satu area lumpur dan satu sungai.
+Rekam input dan lintasan versi browser sebagai acuan. Ulangi start di lumpur,
+pengereman, belokan, mundur dan menyeberang. Bandingkan jarak, kecepatan,
+respons suspensi, rasa menyetir, alur hingga 20 cm dan interaksi air.
+Tetapkan toleransi lintas engine sebelum menguji dan catat penyimpangannya.
+
+Pakai HP, resolusi gambar, kamera, muatan dan detail yang setara. Ulangi
+bergantian saat HP dingin dan hangat. Bandingkan FPS median, 1% low,
+sendatan, memori, waktu muat dan tangkapan layar. Hitung juga pekerjaan
+untuk memindahkan aset, shader, UI, fisika dan progres pemain. Ajukan
+migrasi penuh hanya bila keuntungan konsisten dan sepadan dengan biaya,
+dengan kualitas visual dan rasa berkendara tetap terjaga.
 
 ## Prosesor membantu chip grafis
 Seperti PS3: prosesor mengurangi kerja chip grafis, bukan menggantikannya.
