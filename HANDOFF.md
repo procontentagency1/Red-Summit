@@ -21,7 +21,13 @@ resolusi, kedalaman jejak, material normal dan fisika saat bermain.
 
 - Jalankan River test dari menu, idealnya Rusty, Sharp, POM 0, Ford HD
   aktif, tanpa muatan dan 1100 × 494 seperti tes .2. Biarkan jeep bergerak
-  sendiri. Salin hasil 26 sesi dengan Copy results. Belum ada FPS Android .3.
+  sendiri. Salin hasil 26 sesi dengan Copy results. [Hasil Android .3](IDEAS.md#river-test-hp-202612303)
+  sudah diterima. Jangan minta ulang sesi ini.
+- Crossing Normal 22,8 FPS, Cached patch 23,9 (+4,4% median), Soft bed
+  23,4 (+2,9%). Keduanya menang 6/6. Control Flat patch hanya 26,5 FPS.
+  Selanjutnya isolasi material tanah di luar petak 10 × 10 m dalam tes
+  berimbang. Pertahankan tampilan normal dan verifikasi di HP setelah
+  kandidat baru siap.
 - Cached patch menggantikan Tiles. Flat patch membuat petak dekat jeep
   polos sesaat, menggantikan Flat ground yang dahulu meliputi seluruh
   tanah. Soft bed tetap sebagai pembanding. Peta baru hanya dibuat dalam

@@ -16,6 +16,9 @@ dan [prototipe sungai](#prototipe-sungai-202612301). Rincian lama di bawah
 menyimpan riwayat eksperimen. Angka dari versi berbeda tidak dapat dipakai
 untuk mengklaim kenaikan FPS pada versi terbaru.
 
+- [River test HP 20261230.3](#river-test-hp-202612303) sudah diterima.
+  Cached patch menang 6/6, median +4,4%. Tetap khusus tes. Prioritas
+  berikutnya adalah mengisolasi biaya tanah di luar petak dekat.
 - [River test HP 20261230.2](#river-test-hp-202612302) sudah diterima.
   Normal mencapai 25,0 FPS di sungai dan 22,5 FPS saat menyeberang.
   [Prototipe langkah 4](#petak-sungai-202612303) tersedia di River test .3. Acuan Speed test lama 20261229.6 setelah
@@ -31,7 +34,7 @@ untuk mengklaim kenaikan FPS pada versi terbaru.
 
 ## Urutan optimasi selanjutnya
 
-1. **Ukur satu perangkat lebih dulu.** Mulai dengan River test .3. Pakai Speed test
+1. **Ukur satu perangkat lebih dulu.** Gunakan hasil .3 sebagai acuan. Pakai Speed test
    biasa untuk memeriksa dampak di luar sungai saat membandingkan kandidat. Simpan hasil asli beserta nomor versi, resolusi, kendaraan,
    POM, muatan, Ford HD, kondisi baterai dan pemanasan. Usahakan satu sesi awal
    dan satu sesudah 10 menit bermain. Jika tidak ada angka perangkat, lanjutkan
@@ -981,3 +984,43 @@ Jumlah piksel berbeda tidak langsung mengukur cakupan atau waktu GPU.
 Jika penghematan di HP cukup besar, uji versi yang menjaga tekstur asli
 di tepi dan hanya memakai peta untuk bagian terendam. Jangan mengaktifkan
 versi ini saat bermain karena perbedaan di darat belum terselesaikan.
+
+## River test HP 20261230.3
+
+Satu sesi, Android, Rusty, Sharp, 1100 × 494 tetap, POM 0, Ford HD aktif,
+tanpa muatan. Suhu dan kondisi baterai tidak dilaporkan. Simulasi 23 Hz,
+interval layar nyata. Timer GPU tidak tersedia. Tiap putaran 62 frame.
+River 0,01 m tanpa cetakan. Control dan Crossing 13,21 m dan 60 cetakan
+pada setiap putaran. Tidak ada frame di atas 100 ms.
+
+| Lokasi dan mode | FPS | FPS per putaran | 1% low | >50 ms | Maks ms | CPU fisika / persiapan / gambar (ms per frame) |
+|---|---:|---|---:|---:|---:|---|
+| River Normal | 25,0 | 25,0 / 25,0 | 13,3 | 9 | 83 | 14,05 / 1,78 / 6,14 |
+| River Flat patch | 28,0 | 28,0 / 28,0 | 17,1 | 7 | 67 | 12,71 / 1,70 / 5,81 |
+| Control Normal | 22,6 | 22,5 / 22,7 | 10,0 | 29 | 100 | 13,94 / 2,27 / 6,20 |
+| Control Flat patch | 26,5 | 26,8 / 26,2 | 12,0 | 24 | 84 | 13,11 / 2,13 / 5,86 |
+| Crossing Normal | 22,8 | 23,4 / 22,5 / 22,5 / 22,7 / 22,3 / 23,1 | 10,0 | 88 | 100 | 14,12 / 2,18 / 6,22 |
+| Crossing Cached patch | 23,9 | 25,3 / 24,0 / 23,4 / 23,5 / 23,4 / 24,0 | 11,4 | 64 | 100 | 14,02 / 2,18 / 6,09 |
+| Crossing Soft bed | 23,4 | 24,0 / 23,1 / 23,5 / 23,4 / 22,8 / 23,8 | 12,0 | 69 | 84 | 14,26 / 2,30 / 6,24 |
+
+Median selisih berpasangan dari laporan asli. Cached patch +4,4% dan Soft bed
++2,9%, masing-masing 6/6. Sendatan di atas 50 ms per detik sekitar 5,39
+untuk Normal, 4,11 untuk Cached patch dan 4,34 untuk Soft bed. Cached patch
+menghemat sekitar 2,02 ms per gambar secara keseluruhan. Untuk mencapai
+30 FPS masih perlu 8,51 ms dari Cached patch atau 10,53 ms dari Normal.
+Ini waktu layar, biaya GPU terpisah tidak diketahui.
+
+Flat patch menang 2/2 di Control (+17,1%) dan River (+12,0%). Bahkan warna
+polos pada petak dekat hanya mencapai 26,5 FPS ketika melaju. Jangan
+menjumlahkan keuntungan kedua kandidat atau mengurangkan hasil Flat ground
+.2 dengan Flat patch .3. Keduanya belum memenuhi sasaran 10% pada dua sesi.
+Cached patch juga membutuhkan sekitar 24 MiB dan melembutkan tepi darat.
+
+Eksperimen berikutnya khusus River test. Pertahankan petak jeep asli,
+ganti hanya material tanah di luar petak dengan warna polos sebagai kontrol.
+Bandingkan Normal, petak dekat polos dan tanah luar polos dalam enam urutan
+berimbang pada jalur yang sama. Pertahankan geometri, air, jejak dan fisika.
+Jika kontrol luar menang besar, pisahkan petak yang memakai FORD dari
+petak biasa lalu uji pengurangan hitungan statis di kelompok termahal.
+Jika hasilnya kecil, uji biaya geometri dan penutupan objek. Simpan
+pembanding Normal dan jangan aktifkan mode diagnostik saat bermain.
