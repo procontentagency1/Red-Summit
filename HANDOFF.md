@@ -1,6 +1,6 @@
 # Handoff Red Summit
 
-Terakhir diperbarui: 28 Desember 2026.
+Terakhir diperbarui: 30 Desember 2026.
 
 ## 1. Apa ini
 Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai puncak. Dimainkan di HP Android (layar mendatar) dan komputer.
@@ -8,14 +8,36 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 - Teknologi: three.js 0.170.0 dan Rapier 0.14.0 dari jsDelivr. Model dibuat dengan Blender. Tidak ada build: file disajikan apa adanya.
 
 ## 2. Susunan repo
-- `index.html`: SELURUH kode game (sekitar 3.600 baris, satu modul). Ini sumber aslinya.
+- `index.html`: SELURUH kode game (sekitar 4.800 baris, satu modul). Ini sumber aslinya.
 - `tex/`, `snd/`, `*.glb`, `sky.hdr`: aset.
 - `sw.js`, `manifest.webmanifest`, ikon: supaya bisa dipasang sebagai aplikasi.
 - `tools/`: alat tes dan skrip pembuat aset. Bukan bagian game. Lihat `tools/README.md`.
 - `IDEAS.md`: rencana bertahap yang sudah disetujui.
 
 ## 3. Kondisi sekarang
-Versi 20261229.7 (4ad50c9) tayang. Halaman utama dan index.html sama persis dengan hasil uji.
+Versi 20261230.1 menambahkan **River test** di menu saat menyetir. Mode permainan
+normal tetap memakai material .7. Resolusi, fisika, alur ban dan air normal tetap.
+- Di HP, saat Ford HD aktif, jalankan River test tanpa menyetir. Tunggu 26 sesi
+  otomatis (sekitar 1–2 menit tergantung perangkat), lalu Copy results. Tanah
+  sesekali polos saat Flat ground. Ini kontrol khusus tes. Tetap kirim hasil bila
+  GPU n/a. Ulangi setelah bermain sekitar 10 menit jika memungkinkan.
+- Crossing membandingkan Normal dengan Tiles (lewati petak ban kosong) dan Soft bed
+  (peralihan dasar sungai mengikuti jalur roda). Enam putaran dengan urutan berbeda.
+  Control mengulangi penyeberangan dan River mengukur saat diam. Baca IDEAS.md
+  bagian prototipe sungai untuk metode, batas bukti, gambar dan keputusan berikut.
+- Tes memakai jam simulasi tetap untuk gerak jeep. FPS di HP berasal dari waktu
+  layar nyata dan GPU mengukur render utama bila didukung. Jangan menyamakan
+  FPS tes ini dengan FPS menyetir normal. Tunggu bukti Android sebelum mengaktifkan
+  kandidat. Speed test dan Terrain test .7 masih tersedia.
+- Pemeriksaan fisika terhadap .7 identik di 5.652 langkah. Chromium memuat semua
+  berkas tanpa kesalahan. Tambahkan `node river.js` dari tools/test setelah
+  menyiapkan _t2 sesuai bagian 6. Angka waktu dalam tes otomatis tersebut buatan.
+- deploy.js, r45.js, speed.js dan speed.js terrain lulus, termasuk hutan dua arah
+  dan sungai pelan. river.js lulus termasuk pembatalan, pemulihan kendaraan dan muatan, rs-save,
+  urutan enam putaran, GPU tidak tersedia, sampel disjoint dan salin hasil.
+
+### Riwayat 20261229.7
+Versi 20261229.7 (4ad50c9) telah diuji. Halaman utama dan index.html sama persis dengan hasil uji.
 - Saat menyetir buka menu, Terrain test, biarkan sekitar 3–4 menit lalu Copy results.
   Ada 54 sesi pendek. Enam urutan di tiga lokasi membandingkan Full patch shader (A),
   As it is (B, normal .6) dan Grid cache (C, hanya tes). Speed test biasa tetap tersedia.

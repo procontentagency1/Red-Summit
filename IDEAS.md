@@ -638,3 +638,77 @@ menunggu data GPU HP. Hindari menambah biaya memori ke permainan utama tanpa buk
    10,3 ms. Bandingkan median, 1% low dan sendatan per detik setelah HP panas. Jaga fisika
    dan kualitas gambar. Catat hasil per perangkat, termasuk saat tambahan bandwidth
    menghabiskan penghematan komputasi.
+
+## Prototipe sungai 20261230.1
+
+**Pertanyaan utama.** Bisakah kita mengurangi beban gambar tanah di penyeberangan
+tanpa mengubah bentuk dan kilap alur ban? Sasaran awal dari 22,9 FPS ke 25,2 FPS
+membutuhkan sekitar 4 ms lebih sedikit per gambar. Target 30 FPS perlu sekitar
+10,3 ms. Acuan ini dari dua putaran .6 setelah restart HP. Bandingkan selalu dengan
+Normal pada sesi dan resolusi yang sama.
+
+**Bukti dari salinan riset .7.** Di 11,04 m dari awal Crossing, 109.318 dari 299.966
+piksel tanah beralih dari jalur dasar sungai ringan karena kotak uInk. Hanya 16.800
+di antaranya punya data tapak pada sampel tengah. Kotak juga mengubah material tanah
+di sekitarnya. Dua sampel tetangga menentukan tepian alur. Jangan menghapus kotak
+hanya dari data sampel tengah. Pada tujuh gambar rute, simulasi petak 0,5 m menandai
+127.778 dari 365.078 pemeriksaan detail bisa dilewati, tanpa kehilangan sinyal
+di tiga sampel dalam rangkaian ini. Persentase itu mengukur cakupan kerja tertentu
+sebelum lapisan air. Keuntungan FPS masih harus diukur di perangkat.
+
+**River test saat menyetir.** Resolusi mengikuti kondisi saat tes dimulai.
+Setiap sesi menjalankan 20 frame pemanasan lalu 62 frame dengan jam simulasi
+23 Hz. Waktu layar aktual berasal dari requestAnimationFrame. Ban dicetak setiap
+empat frame, jadi penguncian jam menjaga jarak dan jumlah cetakan lebih sebanding.
+Efek partikel masih bisa berbeda secara acak. Ini uji beban terkontrol. Ulangi
+dengan jam normal dalam Speed test sebelum mengaktifkan kandidat di permainan.
+
+- Crossing membandingkan Normal, Tiles dan Soft bed dalam enam putaran, seluruh
+  permutasi. Laporan memakai median perubahan FPS berpasangan dan jumlah kemenangan.
+- Tiles menguji peta 64 × 64 bit, 512 byte, dililitkan mengikuti ownT. Tandai batas
+  cetakan ditambah 15 cm. Bersihkan pita yang ikut terhapus saat peta bergerak.
+  Lewati hanya tiga pembacaan ownT di fragmen kosong setelah pergeseran koordinat.
+  Periksa biaya pengiriman uniform dan percabangan. Jalur ini tidak mengubah bed.
+- Soft bed menguji ide visual terpisah. Cetakan tambahan mengisi kanal alfa ownT
+  lewat MAX dengan pinggir memudar dari 64 hingga 105 cm terhadap garis roda.
+  Pertahankan RGB, bentuk tanah, bayangan kontak dan tepian genangan. Gunakan
+  alfa untuk memilih material dasar sungai mengikuti tiap jalur roda. Ada tambahan
+  kerja saat mencetak dan membaca alfa. Tidak ada slot sampler baru.
+- Delapan sesi kontrol mengapit 18 sesi di atas. Di River (diam) dan Control (rute
+  Crossing), Normal dibandingkan dengan Flat ground dua kali dengan urutan dibalik.
+  Tanah sengaja berwarna polos sebentar. Shader simpul, jumlah segitiga dan depth
+  tetap. Pada komputer di 11,04 m totalnya 215 panggilan, 439.058 segitiga untuk
+  keempat mode. Selisih waktu kontrol hanya petunjuk batas penghematan material.
+- Jika EXT_disjoint_timer_query_webgl2 tersedia, ukur panggilan gambar utama
+  setiap lima frame agar bergeser terhadap jadwal pencetakan. Hasil dibaca kemudian,
+  sampel tertunda dibuang saat disjoint. Pembaruan peta jejak berada di luar timer.
+  FPS mencakup seluruh frame. GPU n/a wajar bila pengukur tidak tersedia.
+
+**Perbandingan gambar.** Chromium SwiftShader 1100 × 494, POM 0, kamera dan peta
+jejak sama di tiap pasangan. Tabel memakai selisih kanal RGB maksimum per piksel
+terhadap Normal. Jalur visual diambil dengan cetakan alfa dan data petak disiapkan
+bersama demi perbandingan posisi yang persis sama. Pengukuran HP menjalankan
+masing-masing kandidat sendiri.
+
+| Jarak | Piksel berbeda Tiles | Maksimum dari 255 | Piksel berbeda Soft bed | Maksimum dari 255 |
+|---|---:|---:|---:|---:|
+| 4,25 m | 41 | 3 | 33.737 | 25 |
+| 11,04 m | 10 | 1 | 69.860 | 17 |
+| 13,21 m | 6 | 1 | 76.438 | 17 |
+
+Perbedaan Soft bed terlihat halus di belakang jeep. Perlu penilaian pada layar HP.
+Uji putar balik, kamera rendah, tepi tekstur, POM aktif dan riwayat lebih dari
+32 m sebelum penerapan luas. Ambil dua sesi termasuk HP hangat. Kejar median
+kenaikan minimal 10% dan 5/6 kemenangan konsisten tanpa penurunan 1% low atau
+sendatan berulang. Tolak penurunan 4% di lumpur. Toleransi 1–2% hanya bila
+manfaat lain cukup besar. Jika kontrol material jauh lebih cepat tetapi kedua
+prototipe hanya berbeda sedikit, prioritaskan pemisahan material statis tepi
+sungai dan detail dinamis seperti rencana sebelumnya.
+
+Validasi lokal tambahan memakai 300.000 koordinat sampel pada 1.000 cetakan
+dengan posisi dan arah berbeda, termasuk pita yang membungkus batas peta.
+Penanda petak tidak melewatkan sampel dalam uji CPU tersebut. Pengujian
+otomatis river.js dengan muatan mencatat 60 cetakan dan 13,26 m per sesi
+di semua 18 penyeberangan utama. Waktu layar dan GPU pada pengujian ini
+disimulasikan untuk memeriksa laporan, urutan dan pemulihan. Uji WebGL
+terpisah di Chromium mengembalikan hasil timer asinkron. Belum ada data GPU HP.

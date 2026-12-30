@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Red Summit</title>
-<meta name="rs-version" content="20261229.7">
+<meta name="rs-version" content="20261230.1">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1c0f09">
 <meta name="mobile-web-app-capable" content="yes">
@@ -108,8 +108,9 @@ body.shop #shop{display:flex}
 #fps,#alt{display:none}
 body.showfps #fps{display:block;white-space:nowrap;left:calc(112px + env(safe-area-inset-left));top:calc(34px + env(safe-area-inset-top));font-size:11px;font-weight:700;background:rgba(20,16,12,.4);border-radius:8px;padding:2px 7px;text-shadow:none}
 #spdb{right:calc(270px + env(safe-area-inset-right));width:104px;z-index:4;top:calc(248px + env(safe-area-inset-top))}
+#riverb{right:calc(270px + env(safe-area-inset-right));width:104px;z-index:4;top:calc(208px + env(safe-area-inset-top))}
 #terrainb{right:calc(140px + env(safe-area-inset-right));width:124px;z-index:4;top:calc(208px + env(safe-area-inset-top))}
-body:not(.more) :is(#spdb,#terrainb),body:not(.play) :is(#spdb,#terrainb){visibility:hidden}
+body:not(.more) :is(#spdb,#terrainb,#riverb),body:not(.play) :is(#spdb,#terrainb,#riverb){visibility:hidden}
 #spd{box-sizing:border-box;max-width:94vw;max-height:93vh;border:1px solid #ffffff42;background:rgba(28,18,12,.96);color:white;border-radius:14px;padding:12px 16px;font:600 14px system-ui}
 #spd::backdrop{background:#170d0824}
 #spd[open]{display:flex;flex-direction:column;gap:10px}
@@ -218,6 +219,7 @@ body:not(.play) :is(#winch,#totravel,#restart,#demo){visibility:hidden}
 <button class="top drop" id="restart">Restart at village</button>
 <button class="top drop" id="fpsb">Show FPS: off</button>
 <button class="top drop" id="spdb">Speed test</button>
+<button class="top drop" id="riverb">River test</button>
 <button class="top drop" id="terrainb">Terrain test</button>
 <dialog id="spd" aria-labelledby="spdLabel">
   <header><span id="spdLabel"></span><button id="spdCopy" hidden>Copy results</button><button id="spdClose">Cancel</button></header>
@@ -1067,12 +1069,12 @@ for(const ox of [0,-1]) for(const oz of [0,-1]){ // drawn four times over: a pri
         gl_FragColor=vec4(groove,lip,groove*lug*smoothstep(.56,.4,a),1.); }`}));
   m.material.forceSinglePass=true; m.frustumCulled=false; ownScene.add(m); }
 let ownAt=null; // the middle of the picture, in whole dots
-function ownStrip(x,y,w,h){ ownRT.scissor.set(x,y,w,h); ownRT.scissorTest=true; R.setRenderTarget(ownRT); R.clear(); }
+function ownStrip(x,y,w,h){ riverTrial?.clear(x,y,w,h); ownRT.scissor.set(x,y,w,h); ownRT.scissorTest=true; R.setRenderTarget(ownRT); R.clear(); }
 function ownMove(x,z){ // follow the jeep, rubbing out only the band of ground newly come into the picture
   const at=[Math.round(x*OPX/16)*16,Math.round(z*OPX/16)*16];
   if(ownAt&&at[0]===ownAt[0]&&at[1]===ownAt[1]) return;
   const was=new THREE.Color(), alpha=R.getClearAlpha(); R.getClearColor(was); R.setClearColor(0,0);
-  if(!ownAt||Math.abs(at[0]-ownAt[0])>=OWN/2||Math.abs(at[1]-ownAt[1])>=OWN/2){ ink.set(1e4,1e4,-1e4,-1e4); ownRT.scissorTest=false; R.setRenderTarget(ownRT); R.clear(); }
+  if(!ownAt||Math.abs(at[0]-ownAt[0])>=OWN/2||Math.abs(at[1]-ownAt[1])>=OWN/2){ riverTrial?.clear(0,0,OWN,OWN); ink.set(1e4,1e4,-1e4,-1e4); ownRT.scissorTest=false; R.setRenderTarget(ownRT); R.clear(); }
   else for(let k=0;k<2;k++){ const d=at[k]-ownAt[k]; if(!d) continue;
     const from=(((d>0?ownAt[k]+OWN/2:at[k]-OWN/2)%OWN)+OWN)%OWN, len=Math.abs(d);
     for(const [a,l] of [[from,Math.min(len,OWN-from)],[0,len-(OWN-from)]]) if(l>0) k?ownStrip(0,a,OWN,l):ownStrip(a,0,l,OWN); }
@@ -1179,6 +1181,14 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
   #endif
   #include <common>
   #include <fog_pars_fragment>
+  #ifdef TRACK_CELLS
+    uniform highp uvec4 uCells[32];
+    bool hasTrack(vec2 p){
+      ivec2 c=ivec2(floor(p*2.))&ivec2(63);
+      int i=c.y*64+c.x;
+      return (uCells[i>>7][(i>>5)&3] & (1u<<uint(i&31)))!=0u;
+    }
+  #endif
   uniform vec4 uInk; uniform float uPOM; uniform sampler2D ownT; uniform vec3 uOwn; uniform sampler2D turfT,hT,redT,dryT,mudT,rockT,nDry,nMud,nRock,maskT,lightT,trackT,skyT,fordAB,fordC;
   uniform vec4 uFord; uniform float uLevel;
   uniform vec2 uSmear; uniform float uTime,uCarK,uShadeRadius; uniform vec4 uCar,uW1,uW2;
@@ -1216,7 +1226,12 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
     float bed=fk*smoothstep(.23,.42,vBed.x)*(1.-smoothstep(5.6,6.9,vBed.y));
     if(bed>0.&&max(abs(p.x-uOwn.x),abs(p.y-uOwn.y))<uOwn.z){
       vec2 outside=max(uInk.xy-p,p-uInk.zw);
-      bed*=smoothstep(.35,1.2,max(outside.x,outside.y));
+      #ifdef SOFT_BED
+        // Follow individual wheel paths under water instead of a growing rectangle.
+        if(max(outside.x,outside.y)<1.2) bed*=1.-textureLod(ownT,p/32.,0.).a;
+      #else
+        bed*=smoothstep(.35,1.2,max(outside.x,outside.y));
+      #endif
     }
     #else
     const float bed=0.;
@@ -1255,7 +1270,11 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
         }
         alb*=(1.-tr*.48)*(1.+(fine.x-fine.y)*.1*(1.-md));
         vec2 ownN=vec2(0.);
-        if(close&&max(abs(p.x-uOwn.x),abs(p.y-uOwn.y))<uOwn.z&&all(greaterThanEqual(p,uInk.xy))&&all(lessThanEqual(p,uInk.zw))){ // the jeep's own fresh marks, sharp enough to show every lug
+        if(close&&max(abs(p.x-uOwn.x),abs(p.y-uOwn.y))<uOwn.z&&all(greaterThanEqual(p,uInk.xy))&&all(lessThanEqual(p,uInk.zw))
+          #ifdef TRACK_CELLS
+            &&hasTrack(p)
+          #endif
+        ){ // the jeep's own fresh marks, sharp enough to show every lug
           vec3 o0=texture2D(ownT,p/32.).rgb, o1=texture2D(ownT,(p+vec2(.06,0.))/32.).rgb-o0, o2=texture2D(ownT,(p+vec2(0.,.06))/32.).rgb-o0;
           ownN=vec2(o1.r+o1.b*.7-o1.g*.6, o2.r+o2.b*.7-o2.g*.6)*1.7; ownR=o0.r;
           alb*=mix(vec3(1.),vec3(.58,.48,.40),smoothstep(.04,.5,o0.r)); // turned up wet earth
@@ -2792,6 +2811,7 @@ function ruts(sample){
       q++;
       if(own){ const ux=dx/len, uz=dz/len, sx=-uz*.42, sz=ux*.42, soft=0.35+0.65*Math.min(1,m*1.4), a0=rolled[i]-.08, a1=rolled[i]+len+.08;
         const Q=[[was[0]-ux*.08+sx,was[1]-uz*.08+sz,1,a0],[was[0]-ux*.08-sx,was[1]-uz*.08-sz,-1,a0],[c.x+ux*.08-sx,c.z+uz*.08-sz,-1,a1],[c.x+ux*.08+sx,c.z+uz*.08+sz,1,a1]];
+        riverTrial?.stamp(Q,oq,ux,uz,len);
         let x0=Infinity,z0=Infinity;
         for(const v of Q){
           x0=Math.min(x0,v[0]); z0=Math.min(z0,v[1]);
@@ -2813,10 +2833,15 @@ function ruts(sample){
       x0=Math.min(x0,opos[i]); x1=Math.max(x1,opos[i]);
       y0=Math.min(y0,opos[i+1]); y1=Math.max(y1,opos[i+1]);
     }
+    const halo=riverTrial?.bounds(oq);
+    if(halo) for(let i=0;i<oq*18;i+=3){
+      x0=Math.min(x0,halo[i]); x1=Math.max(x1,halo[i]);
+      y0=Math.min(y0,halo[i+1]); y1=Math.max(y1,halo[i+1]);
+    }
     const wrapX=x1>=1, wrapY=y1>=1;
     for(const m of ownScene.children){
       const off=m.material.uniforms.off.value;
-      m.visible=(!off.x||wrapX)&&(!off.y||wrapY);
+      m.visible=(m.geometry===ogeo||!!halo)&&(!off.x||wrapX)&&(!off.y||wrapY);
     }
     const left=wrapX?0:Math.max(0,Math.floor(x0*OWN)-1), bottom=wrapY?0:Math.max(0,Math.floor(y0*OWN)-1);
     const right=wrapX?OWN:Math.min(OWN,Math.ceil(x1*OWN)+1), top=wrapY?OWN:Math.min(OWN,Math.ceil(y1*OWN)+1);
@@ -3048,7 +3073,7 @@ function follow(dt,x,y,z,yaw,speed){
 }
 $('up').onclick=()=>upright();
 $('more').onclick=()=>document.body.classList.toggle('more');
-addEventListener('pointerdown',e=>{ if(!e.target.closest('#more,#togarage,#tomenu,#totravel,#mode,#snd,#restart,#fpsb,#spdb,#terrainb')) document.body.classList.remove('more'); });
+addEventListener('pointerdown',e=>{ if(!e.target.closest('#more,#togarage,#tomenu,#totravel,#mode,#snd,#restart,#fpsb,#spdb,#terrainb,#riverb')) document.body.classList.remove('more'); });
 
 /* ---------- menu and intro ---------- */
 let held=null, shown=0;
@@ -3149,6 +3174,96 @@ function makeTerrainCache(){
     }
   }
   return {select,dispose(){ select(false); for(const m of cached) m.dispose(); rt.dispose(); }};
+}
+// Temporary river materials. Keep the driving shaders, tyre map and saves intact.
+let riverTrial=null;
+function makeRiverTrial(){
+  const bits=new Uint32Array(128); // 64x64 half-metre cells in the same wrapping 32 m as ownT
+  const original=patchGround.userData.mats, current=patchGround.material;
+  const sets=new Map();
+  // A second set of quads writes only a feathered footprint into the unused alpha
+  // of the test tyre map. RGB and the actual tyre geometry remain unchanged.
+  const halo=new THREE.BufferGeometry(), coords=new Float32Array(TQ*18), local=new Float32Array(TQ*18);
+  halo.setAttribute('position',new THREE.BufferAttribute(coords,3));
+  halo.setAttribute('edge',new THREE.BufferAttribute(local,3));
+  const stamps=ownScene.children.slice(), halos=stamps.map(stamp=>{
+    const mat=new THREE.ShaderMaterial({uniforms:stamp.material.uniforms,side:THREE.DoubleSide,
+      transparent:true,depthWrite:false,depthTest:false,blending:THREE.CustomBlending,
+      blendEquation:THREE.MaxEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,
+      vertexShader:'uniform vec2 off; attribute vec3 edge; varying vec3 v; void main(){v=edge;gl_Position=vec4((position.xy+off)*2.-1.,0.,1.);}',
+      fragmentShader:`varying vec3 v; void main(){
+        vec2 q=vec2(v.x,max(0.,abs(v.y)-v.z));
+        gl_FragColor=vec4(0.,0.,0.,1.-smoothstep(.64,1.05,length(q)));
+      }`});
+    mat.forceSinglePass=true;
+    const mesh=new THREE.Mesh(halo,mat); mesh.frustumCulled=false; mesh.visible=false;
+    ownScene.add(mesh); return mesh;
+  });
+  function materials(mode){
+    if(mode==='Normal') return [groundMat,groundFordMat,...original];
+    if(!sets.has(mode)){
+      sets.set(mode,[groundMat,groundFordMat,...original].map(m=>{
+        const flat=mode==='Flat ground';
+        if(mode==='Soft bed'&&!('FORD' in m.defines)) return m;
+        return new THREE.ShaderMaterial({fog:!flat,polygonOffset:m.polygonOffset,
+          polygonOffsetUnits:m.polygonOffsetUnits,polygonOffsetFactor:m.polygonOffsetFactor,
+          vertexShader:m.vertexShader,fragmentShader:flat?'void main(){gl_FragColor=vec4(.36,.29,.21,1.);}':m.fragmentShader,
+          uniforms:{...m.uniforms,uCells:{value:bits}},
+          defines:{...m.defines,...(flat?{}:mode==='Tiles'?{TRACK_CELLS:''}:{SOFT_BED:''})}});
+      }));
+    }
+    return sets.get(mode);
+  }
+  const fordChunks=chunks.map(c=>c.hi.material===groundFordMat);
+  let tiles=false, soft=false, active;
+  function select(mode){
+    tiles=mode==='Tiles'; soft=mode==='Soft bed'; bits.fill(0);
+    active=materials(mode);
+    chunks.forEach((c,i)=>{ c.hi.material=c.lo.material=active[+fordChunks[i]]; });
+    patchGround.userData.mats=active.slice(2);
+    for(const m of halos) m.visible=false;
+  }
+  return {select,
+    clear(x,y,w,h){
+      if(!tiles) return;
+      // ownMove clears strips aligned to 16 texels. Keep any partially covered cell.
+      for(let j=Math.ceil(y/16);j<Math.floor((y+h)/16);j++)
+        for(let i=Math.ceil(x/16);i<Math.floor((x+w)/16);i++) bits[2*j+(i>>5)]&=~(1<<(i&31));
+    },
+    stamp(Q,i,ux,uz,len){
+      if(tiles){
+        let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;
+        for(const [x,z] of Q){ x0=Math.min(x0,x); x1=Math.max(x1,x); z0=Math.min(z0,z); z1=Math.max(z1,z); }
+        // Include linear filtering and both 6 cm neighbour samples.
+        for(let z=Math.floor((z0-.15)*2);z<=Math.floor((z1+.15)*2);z++)
+          for(let x=Math.floor((x0-.15)*2);x<=Math.floor((x1+.15)*2);x++)
+            bits[(z&63)*2+((x&63)>>5)]|=1<<(x&31);
+      }
+      if(!soft) return;
+      const cx=(Q[0][0]+Q[2][0])*.5, cz=(Q[0][1]+Q[2][1])*.5, half=len*.5+.08;
+      const ox=Math.floor((cx-Math.abs(ux)*half-1.5)/OSPAN), oz=Math.floor((cz-Math.abs(uz)*half-1.5)/OSPAN);
+      for(let j=0;j<6;j++){
+        const k=[0,1,2,0,2,3][j], a=k===0||k===3?1.06:-1.06, b=(k<2?-1:1)*(half+1.06);
+        const t=i*18+j*3;
+        coords[t]=(cx+ux*b-uz*a)/OSPAN-ox; coords[t+1]=(cz+uz*b+ux*a)/OSPAN-oz;
+        local[t]=a; local[t+1]=b; local[t+2]=half;
+      }
+    },
+    bounds(n){
+      if(tiles) for(const m of active) m.uniformsNeedUpdate=true;
+      if(!soft) return null;
+      halo.setDrawRange(0,n*6);
+      halo.attributes.position.needsUpdate=halo.attributes.edge.needsUpdate=true;
+      for(const m of halos) m.visible=true;
+      return coords;
+    },
+    dispose(){
+      select('Normal'); patchGround.userData.mats=original; patchGround.material=current;
+      for(const m of halos){ ownScene.remove(m); m.material.dispose(); }
+      halo.dispose();
+      for(const set of sets.values()) for(const m of set) if(m!==groundMat&&m!==groundFordMat&&!original.includes(m)) m.dispose();
+    }
+  };
 }
 function prepareRun(site,mode){
   const [x,z]=site.at;
@@ -3259,11 +3374,82 @@ function speedReport(rows,terrain){
   }
   return lines.join('\n');
 }
-async function speedTest(terrain=false){
+// Query only the main scene draw. WebGL results arrive later, so retain the
+// originating run and discard all pending samples across a GPU clock reset.
+function riverTimer(gl){
+  const ext=gl.getExtension('EXT_disjoint_timer_query_webgl2'), pending=[];
+  const target=ext?.TIME_ELAPSED_EXT;
+  function dispose(){ for(const {q} of pending) gl.deleteQuery(q); pending.length=0; }
+  function poll(){
+    if(!ext||!pending.length) return;
+    while(pending.length&&gl.getQueryParameter(pending[0].q,gl.QUERY_RESULT_AVAILABLE)){
+      if(gl.getParameter(ext.GPU_DISJOINT_EXT)){ dispose(); return; }
+      const {q,out}=pending.shift(), ns=gl.getQueryParameter(q,gl.QUERY_RESULT);
+      if(ns>0&&Number.isFinite(ns)) out.push(ns/1e6);
+      gl.deleteQuery(q);
+    }
+  }
+  return {poll,dispose,available:!!ext,
+    draw(out){
+      if(!ext||pending.length>=8) return drawWorld();
+      const q=gl.createQuery();
+      if(!q) return drawWorld();
+      gl.beginQuery(target,q);
+      try{ drawWorld(); }
+      finally{ gl.endQuery(target); pending.push({q,out}); }
+    },
+    get waiting(){ return pending.length>0; }
+  };
+}
+function riverOrder(forest){
+  const list=[];
+  function add(location,mode,round){
+    const rolling=location!=='River';
+    list.push({name:location+' · '+mode,mode,round,site:{...forest(rolling?660:664),rolling}});
+  }
+  // Bracket the candidate runs with matched controls. Flat ground preserves
+  // the exact same vertex shader, depth test and coverage, including the patch.
+  for(const site of ['River','Control']) for(const mode of ['Normal','Flat ground']) add(site,mode,1);
+  const modes=['Normal','Tiles','Soft bed'];
+  for(const [i,order] of ['012','210','120','021','201','102'].entries())
+    for(const k of order) add('Crossing',modes[k],i+1);
+  for(const site of ['Control','River']) for(const mode of ['Flat ground','Normal']) add(site,mode,2);
+  return list;
+}
+function riverReport(rows,timer){
+  const sum=a=>a.reduce((a,b)=>a+b,0), median=a=>{
+    const v=a.slice().sort((x,y)=>x-y), n=v.length;
+    return (v[(n-1)>>1]+v[n>>1])/2;
+  };
+  const fps=r=>1000*r.times.length/sum(r.times);
+  const lines=['Red Summit '+version+' | River test | '+R.domElement.width+'×'+R.domElement.height+' fixed',
+    ride.id+' | '+quality+' | POM '+groundMat.uniforms.uPOM.value+' | Ford HD '+(fordOn?'on':'off')+' | cargo '+(job?'yes':'no'),
+    'Fixed simulation at 23 Hz. FPS uses real display intervals.',
+    'GPU = median scene draw in ms, excluding tyre map updates. '+(timer.available?'Missing samples ignored.':'Timer unavailable.'),
+    'Control = same crossing. Flat ground = diagnostic material only.',
+    'Tiles = skip empty tread cells. Soft bed = follow wheel paths underwater.'];
+  for(const [site,mode] of [['Crossing','Tiles'],['Crossing','Soft bed'],['Control','Flat ground'],['River','Flat ground']]){
+    const a=rows.get(site+' · Normal'), b=rows.get(site+' · '+mode);
+    const d=b.map((r,i)=>100*(fps(r)/fps(a[i])-1));
+    lines.push(site+' | '+mode+' vs Normal '+median(d).toFixed(1)+'% ('+d.filter(v=>v>0).length+'/'+d.length+' wins)');
+  }
+  for(const [name,runs] of rows){
+    const t=runs.flatMap(r=>r.times).sort((a,b)=>b-a), slow=t.slice(0,Math.ceil(t.length*.01));
+    const gpu=runs.flatMap(r=>r.gpu), avg=k=>(sum(runs.map(r=>r[k]))/t.length).toFixed(2);
+    const per=fn=>runs.map(fn).join(' / ');
+    lines.push('',name,'FPS '+(1000*t.length/sum(t)).toFixed(1)+' ('+per(r=>fps(r).toFixed(1))+') | 1% low '+(1000*slow.length/sum(slow)).toFixed(1),
+      'GPU '+(gpu.length?median(gpu).toFixed(2)+' ms, '+gpu.length+' samples ('+per(r=>r.gpu.length?median(r.gpu).toFixed(2):'-')+')':'n/a'),
+      'Hitches >50 / >100 ms '+t.filter(v=>v>50).length+' / '+t.filter(v=>v>100).length+' | worst '+Math.round(t[0])+' ms | '+t.length+' frames',
+      'CPU ms/frame Physics '+avg('physics')+' Prep '+avg('prep')+' Draw '+avg('draw'),
+      'Prints '+per(r=>r.prints)+' | m '+per(r=>r.distance.toFixed(2)));
+  }
+  return lines.join('\n');
+}
+async function speedTest(terrain=false,river=false){
   if(testing||stage!=='play'||travelling) return;
   testing=true; stopTest=false; document.body.classList.remove('more');
   const panel=speedPanel, label=$('spdLabel'), output=$('spdOut'), copy=$('spdCopy'), close=$('spdClose');
-  const title=terrain?'Terrain test':'Speed test';
+  const title=river?'River test':terrain?'Terrain test':'Speed test';
   output.hidden=copy.hidden=true; close.textContent='Cancel'; label.textContent='Preparing '+title.toLowerCase()+'…';
   panel.showModal();
   const forest=u=>{ const [dx,dz]=FOREST.dir(u); return {at:FOREST.at(u),yaw:Math.atan2(-dz,dx)}; };
@@ -3271,7 +3457,7 @@ async function speedTest(terrain=false){
   function add(name,site,modes=[normal]){
     for(const mode of modes) runs.push({name:name+' · '+mode,site,mode});
   }
-  if(!terrain){
+  if(!terrain&&!river){
     add('Mud idle',forest(64),[normal,'Full patch shader',tracks,'Without ground','Physics, old way','Ground, old way','Without grass','Without trees']);
     add('Driving',{...forest(92),rolling:true},[normal,tracks]);
     add('Mud launch',{...forest(64),launch:true},[normal,tracks]);
@@ -3281,9 +3467,9 @@ async function speedTest(terrain=false){
     add('Village',forest(VILLAGE.u));
     add('Canyon',{at:onTrack(300),yaw:yawAt(300)});
   }
-  const order=terrain?terrainOrder(forest):[...runs,...runs.slice().reverse()];
+  const order=river?riverOrder(forest):terrain?terrainOrder(forest):[...runs,...runs.slice().reverse()];
   const next=()=>new Promise(resolve=>requestAnimationFrame(resolve));
-  let restore, report, cache;
+  let restore, report, cache, timer;
   const cancel=()=>{ stopTest=true; };
   const visibility=()=>{ if(document.hidden) cancel(); };
   document.addEventListener('visibilitychange',visibility);
@@ -3293,32 +3479,47 @@ async function speedTest(terrain=false){
     if(stopTest) return;
     restore=testDrive();
     if(terrain) cache=makeTerrainCache();
+    if(river){ riverTrial=makeRiverTrial(); timer=riverTimer(R.getContext()); }
     for(const [i,{name,site,mode,round}] of order.entries()){
       if(stopTest) break;
-      label.textContent=title+' '+(i+1)+'/'+order.length+(terrain?' · Round '+round+'/6':'')+' · '+name;
+      label.textContent=title+' '+(i+1)+'/'+order.length+(terrain?' · Round '+round+'/6':'')+' · '+name+(mode==='Flat ground'?' (diagnostic)':'');
+      if(river) riverTrial.select(mode);
       if(cache) cache.select(mode==='Grid cache');
       const reset=prepareRun(site,mode);
       try{
         const counters=()=>({steps:0,physics:0,prep:0,draw:0,prints:0});
         const warmup=counters();
-        last=await next();
-        // First use may compile a program. Start the timed warmup after drawing.
-        if(terrain){ frame(await next(),warmup); last=await next(); }
-        const warm=last;
-        do{ frame(await next(),warmup); }while(!stopTest&&last-warm<850);
+        if(river){
+          // Fixed clock for identical wheel sampling. Keep real display timestamps
+          // for the frame measurements, even if a slow phone needs longer.
+          last=12500; clock.value=last/1000; idle=9;
+          for(let k=1;k<=20&&!stopTest;k++){
+            await next(); timer.poll(); frame(12500+k*1000/23,warmup);
+          }
+        }else{
+          last=await next();
+          // First use may compile a program. Start the timed warmup after drawing.
+          if(terrain){ frame(await next(),warmup); last=await next(); }
+          const warm=last;
+          do{ frame(await next(),warmup); }while(!stopTest&&last-warm<850);
+        }
         if(stopTest) break;
-        const sample={times:[],...counters()};
+        const sample={times:[],...counters(),gpu:[]};
         if(site.rolling) body.setLinvel({x:5*Math.cos(site.yaw),y:0,z:-5*Math.sin(site.yaw)},true);
         const start=body.translation(), emitted=spray.emitted+surge.emitted;
         let now=await next();
-        const begin=now;
+        const begin=now; let tick=0;
         do{
           key.g=!!site.launch||!!site.rolling&&veh.currentVehicleSpeed()<5;
-          frame(now,sample);
+          if(river){
+            timer.poll();
+            sample.timer=(tick%5===0)?timer:null;
+            frame(12500+(21+tick++)*1000/23,sample);
+          }else frame(now,sample);
           const end=await next();
           if(end>now) sample.times.push(end-now);
           now=end;
-        }while(!stopTest&&now-begin<2700);
+        }while(!stopTest&&(river?tick<62:now-begin<2700));
         const finish=body.translation();
         sample.spray=spray.emitted+surge.emitted-emitted;
         sample.distance=Math.hypot(finish.x-start.x,finish.z-start.z);
@@ -3326,11 +3527,13 @@ async function speedTest(terrain=false){
         rows.get(name).push(sample);
       }finally{ reset(); }
     }
-    if(!stopTest) report=speedReport(rows,terrain);
+    if(timer) for(let k=0;k<8&&timer.waiting&&!stopTest;k++){ await next(); timer.poll(); }
+    if(!stopTest) report=river?riverReport(rows,timer):speedReport(rows,terrain);
   }catch(err){ console.error(err); report=title+' interrupted. Please try again.'; }
   finally{
     document.removeEventListener('visibilitychange',visibility);
     removeEventListener('resize',cancel);
+    timer?.dispose(); riverTrial?.dispose(); riverTrial=null;
     cache?.dispose(); restore?.(); testing=false;
     last=since=performance.now(); frames=0;
     if(!report) panel.close();
@@ -3343,6 +3546,7 @@ async function speedTest(terrain=false){
 }
 $('spdb').onclick=()=>speedTest();
 $('terrainb').onclick=()=>speedTest(true);
+$('riverb').onclick=()=>speedTest(false,true);
 $('spdClose').onclick=()=>{ if(testing) stopTest=true; else $('spd').close(); };
 $('spd').oncancel=e=>{ if(testing){ e.preventDefault(); stopTest=true; } };
 $('spd').onclose=()=>{ last=since=performance.now(); frames=0; };
@@ -4441,6 +4645,7 @@ snap();
 const camAim=new THREE.Vector3();
 let last=performance.now(), frames=0, since=last, good=0, rest=0, slow_=0, shownKmh=-1;
 camYaw=startYaw; aimY=startY; camY=startY+3.5; cam.position.set(START[0]-Math.cos(startYaw)*9,camY,START[1]+Math.sin(startYaw)*9);
+function drawWorld(){ R.render(scene,cam); }
 function frame(now,sample){
   if(!sample && speedPanel.open) return;
   const beginPhysics=sample?performance.now():0;
@@ -4501,7 +4706,8 @@ function frame(now,sample){
   cull(ax,az,ayaw,cam.position);
   brakeMat.opacity+=((key.b?0.95:0.18)-brakeMat.opacity)*Math.min(1,dt*14);
   const beginDraw=sample?performance.now():0;
-  R.render(scene,cam);
+  if(sample?.timer) sample.timer.draw(sample.gpu);
+  else drawWorld();
   if(sample){
     sample.draw+=performance.now()-beginDraw;
     sample.physics+=beginPrep-beginPhysics;
