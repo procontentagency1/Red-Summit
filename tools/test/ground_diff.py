@@ -20,25 +20,19 @@ def main():
     parser.add_argument("before", type=Path)
     parser.add_argument("after", type=Path, nargs="?")
     parser.add_argument("--river", action="store_true", help="Compare one river_capture.js folder")
-    parser.add_argument("--strict", action="store_true", help="Require the experimental shader to pass the same threshold as the control")
     args = parser.parse_args()
     if args.river:
         if args.after:
             parser.error("--river expects one folder")
-        flagged = []
         for frame in (20, 52, 82):
             ref = args.before / f"{frame}-Normal.png"
-            for mode in ("Repeat", "split", "ford"):
+            for mode in ("Repeat", "colour", "normals"):
                 count, peak = compare(ref, args.before / f"{frame}-{mode}.png")
                 print(frame, mode, "pixels >8", count, "peak", peak)
                 if mode == "Repeat" and count:
                     raise ValueError("Control exceeds ground comparison threshold")
-                if mode == "split" and count:
-                    flagged.append(frame)
-        if flagged:
-            print("WARNING: Slope split exceeds 8/255 at frames", flagged)
-            if args.strict:
-                raise ValueError("Slope split exceeds ground comparison threshold")
+                if mode != "Repeat" and not count:
+                    raise ValueError(f"Diagnostic {mode} had no visible effect")
         return
     if not args.after:
         parser.error("Specify both before and after folders")

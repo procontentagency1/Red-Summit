@@ -10,11 +10,11 @@ Mulai dari posisi sekarang dan urutan optimasi selanjutnya. Bagian bertanggal me
 
 ## Posisi sekarang
 
-**Acuan kode 20261231.1.** [Tahap 3](#pemisahan-lereng-202612311)
-selesai. [Hasil HP](#river-test-hp-202612311) tidak mendukung Slope split.
-Kandidat hanya tersedia di River test. Hasil HP .5 belum tersedia.
-Penyeberangan dipilih sementara berdasarkan luas yang tampak di gambar.
- [Tahap 2](#kelompok-tanah-luar-202612305)
+**Acuan kode 20261231.2.** [Tahap 4](#warna-dan-normal-202612312)
+mengukur campuran warna dasar dan peta normal di kelompok FORD.
+[Hasil HP tahap 3](#river-test-hp-202612311) tidak mendukung Slope split.
+Eksperimen itu diarsipkan di `e028da8`. Hasil HP 20261230.5 belum tersedia.
+[Tahap 2](#kelompok-tanah-luar-202612305)
 memisahkan kelompok material luar lewat River test. [Pengukuran tanah luar](#uji-tanah-luar-202612304)
 adalah tahap 1 dari rangkaian optimasi baru. Tahap 1 rencana lama selesai. Tanah dan alur di sekitar jeep
 sekarang lebih stabil pada uji kamera diam. Lihat [hasil gambar](#kestabilan-tanah-202612302)
@@ -42,7 +42,7 @@ untuk mengklaim kenaikan FPS pada versi terbaru.
 
 ## Urutan optimasi selanjutnya
 
-1. **Ukur satu perangkat lebih dulu.** River test 20261231.1 sudah diukur. Pakai Speed test
+1. **Ukur satu perangkat lebih dulu.** Ukur River test 20261231.2 di Android. Pakai Speed test
    biasa untuk memeriksa dampak di luar sungai saat membandingkan kandidat. Simpan hasil asli beserta nomor versi, resolusi, kendaraan,
    POM, muatan, Ford HD, kondisi baterai dan pemanasan. Usahakan satu sesi awal
    dan satu sesudah 10 menit bermain. Jika tidak ada angka perangkat, lanjutkan
@@ -1332,3 +1332,56 @@ Jika satu jalur mahal, coba hitung bagian tetapnya di muka untuk area
 44 × 44 m. Pertahankan pencahayaan, kilap dan respons jejak saat berjalan.
 Bahkan Flat ford hanya mencapai 23 FPS saat menyeberang. Untuk mengejar
 30 FPS, perlu juga mengukur sisa beban di luar material FORD.
+
+
+## Warna dan normal 20261231.2
+
+Tahap 4. Dua mode diagnostik menggantikan Flat ford dan Slope split.
+Keduanya memakai vertex shader, indeks, geometri dan uniform asli FORD.
+Petak dekat jeep, material lain dan air tetap memakai kode biasa. Hanya
+material tanah luar FORD di kedua tingkat detail yang diganti selama tes.
+Saat selesai atau batal, pulihkan material dan lepaskan kedua varian.
+
+- **Skip colour** mengganti campuran redT, dryT, mudT dan turfT di tanah
+  landai dengan warna tetap. Warna batu terjal dan lapisan lokal fordC
+  tetap dihitung. dryT masih dibaca untuk pasir dasar sungai dan variasi
+  skala besar. Kelembapan dan tinggi tetap berpengaruh pada kilap dan lumpur.
+- **Skip normals** melewati nDry, nMud dan detail butiran halus. Perubahan
+  juga memengaruhi kilap, pantulan genangan dan sedikit kecerahan. Normal
+  bentuk tanah, tebing, lapisan fordAB dan alur ban dipertahankan.
+- Penghematan mencakup hitungan lanjutan yang bisa dibuang kompiler.
+  Efeknya bisa saling bergantung. Jangan menjumlahkan angka kedua tes
+  atau menganggap waktu layar sebagai waktu GPU. Tampilan kedua mode
+  sengaja berbeda dan tidak layak dijadikan setelan bermain.
+
+Jalankan 24 putaran otomatis seperti .1. Prioritaskan median berpasangan
+Crossing, jumlah kemenangan dari enam, waktu per gambar, 1% low dan
+sendatan. Ulangi sesi hangat bila selisih kecil. Jika salah satu jalur
+berat, uji penyimpanan bagian tetapnya pada area 44 × 44 m, dengan masukan
+dinamis tetap dihitung saat bermain. Jika keduanya lemah, isolasi lapisan
+lokal FORD dan pencahayaan sebelum membuat cache. Jangan mengubah
+resolusi, detail jejak atau kualitas air untuk mengejar hasil tes.
+
+### Kontrol visual tahap 4
+
+Chromium 1100 × 494. Jumlah piksel yang sengaja berubah lebih dari 8/255
+pada satu kanal RGB dibanding Normal di frame sama. Jumlah panggilan dan
+segitiga harus sama antarvarian untuk satu frame. Luas perubahan gambar
+tidak mengukur biaya GPU.
+
+| POM | Frame | Skip colour | Skip normals | Panggilan | Segitiga |
+|---|---:|---:|---:|---:|---:|
+| 0 | 20 | 50.863 | 12.189 | 217 | 450.086 |
+| 0 | 52 | 33.902 | 1.328 | 219 | 452.462 |
+| 0 | 82 | 63.721 | 5.983 | 211 | 418.280 |
+| 1 | 20 | 50.929 | 12.347 | 217 | 450.086 |
+| 1 | 52 | 33.902 | 1.328 | 219 | 452.462 |
+| 1 | 82 | 63.721 | 5.983 | 211 | 418.280 |
+
+Kontrol Normal berulang dalam frame yang sama berselisih maksimum 3/255.
+Sesudah menonaktifkan kedua makro tes, kode shader tanah cocok dengan
+versi 20261231.1. Gambar awal Normal POM 0 antarversi berselisih maksimum
+2/255. Pada frame 52 dan 82 ada 7.017 dan 5.679 piksel berbeda di atas
+ambang antarversi, terpusat di sekitar jeep dan percikan. Partikel dapat
+berbeda antarsesi. Jangan mengklaim gambar bergerak identik antarversi.
+Bandingkan mode dalam satu sesi dengan [alat gambar](tools/README.md#gambar-river-test).

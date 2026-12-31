@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Red Summit</title>
-<meta name="rs-version" content="20261231.1">
+<meta name="rs-version" content="20261231.2">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1c0f09">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1238,6 +1238,9 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
         float patchy=vBroad.y;
         md=clamp((m.r*1.4-hh*.62-.04)*2.8,0.,1.)*step(.02,m.r); // mud fills the hollows first, the stones keep their heads out
         damp=max(m.g*smoothstep(.075,.15,patchy)*.7,m.b);
+        #ifdef SKIP_BASE_COLOUR
+          alb=vec3(.19,.14,.095); // Diagnostic only. Retain wetness, tracks and ford overlays.
+        #else
         if(md<1.){
           vec3 red=TEX(redT,p*.17,gx*.17,gy*.17,-.95).rgb, loose=TEX(dryT,p*.23,gx*.23,gy*.23,-.95).rgb;
           alb=mix(red*vec3(1.08,1.12,1.14), loose*vec3(1.2,.93,.8), .25+m.g*.55);
@@ -1247,16 +1250,19 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
           alb*=mix(vec3(1.),vec3(.8,.68,.6),smoothstep(.04,.65,m.r)*(1.-md)*.7);        // smeared all over, round every puddle
         }
         if(md>0.) alb=mix(alb,TEX(mudT,p*.19,gx*.19,gy*.19,-.95).rgb*vec3(1.08,.72,.5),md);
+        #endif
         tr=tk.r; float tx=0., tz=0.;
         if(close){
           if(tk.r+tk.g>.004){
             vec2 tk2=texture2D(trackT,st-uSmear*vec2(${(1/WIDE).toFixed(6)},.0022)).rg; tr=(tk.r+tk2.r)*.5;
             tx=texture2D(trackT,st+vec2(${(.22/WIDE).toFixed(6)},0.)).r-tk.r; tz=texture2D(trackT,st+vec2(0.,.0005)).r-tk.r;
             alb*=1.+(tk.g+tk2.g)*.22; }
+          #ifndef SKIP_SOIL_NORMALS
           vec3 n1=vec3(0.); if(md<1.) n1=TEX(nDry,p*.23,gx*.23,gy*.23,-.95).xyz*2.-1.;
           nt=md>0. ? mix(n1*1.5,(TEX(nMud,p*.19,gx*.19,gy*.19,-.95).xyz*2.-1.)*1.7,md) : n1*1.5;
           float grain=1.-smoothstep(9.,24.,dist); // small stones, only underfoot
           if(grain>0.) fine=(TEX(nDry,p*.93,gx*.93,gy*.93,-.95).xyz*2.-1.)*grain;
+          #endif
         }
         alb*=(1.-tr*.48)*(1.+(fine.x-fine.y)*.1*(1.-md));
         vec2 ownN=vec2(0.);
@@ -1267,6 +1273,7 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
           alb*=mix(vec3(1.),vec3(.58,.48,.40),smoothstep(.04,.5,o0.r)); // turned up wet earth
           alb*=(1.+o0.g*(1.-o0.r)*.55)*(1.-o0.b*.3);                    // pale pushed-up edges, dark lug prints
         } // grit: every small stone has a lit and a dark side
+        #ifndef SKIP_BASE_COLOUR
         if(fo>0.){
           float lum=dot(alb,vec3(.3,.55,.15)), tone=vBroad.y, road=max(smoothstep(.2,.75,m.g+(tone-.15)*.9),md);
           vec3 moss=vec3(0.);
@@ -1278,6 +1285,7 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
           vec3 loam=mix(alb,vec3(lum)*vec3(1.12,.88,.62),.7);
           alb=mix(alb,mix(moss,loam,road),fo);
         }
+        #endif
         if(fk>0.){ // the showpiece: what the baked maps say about this very spot
           vec2 fu=(p-uFord.xy)/(2.*uFord.z)+.5;
           fu+=vec2(sin(p.y*5.+uTime*2.1),cos(p.x*4.3+uTime*1.7))*.0008*clamp(under*5.,0.,1.); // seen through moving water
@@ -3197,57 +3205,20 @@ function makeTerrainCache(){
   return {select,dispose(){ select(false); for(const m of cached) m.dispose(); rt.dispose(); }};
 }
 // Temporary river materials. Keep the driving shaders, tyre map and saves intact.
-// River test only. Group the existing triangles once for every visibility
-// mask. Vertex normals are unit length, so normalizing their interpolation
-// cannot reduce y below the smallest vertex y. Rock starts below .93.
-function splitFordGeometry(source,lod){
-  const g=source.clone(), normals=g.attributes.normal, indices=[], ranges=[];
-  const gentle=i=>normals.getY(i)>.934;
-  for(const variant of groundIndices[lod]){
-    const start=indices.length, steep=[], a=variant.array;
-    for(let i=0;i<a.length;i+=3){
-      const x=a[i],y=a[i+1],z=a[i+2];
-      (gentle(x)&&gentle(y)&&gentle(z)?indices:steep).push(x,y,z);
-    }
-    const mid=indices.length;
-    indices.push(...steep);
-    const groups=[];
-    if(mid>start) groups.push({start,count:mid-start,materialIndex:0});
-    if(steep.length) groups.push({start:mid,count:steep.length,materialIndex:1});
-    ranges.push(groups);
-  }
-  g.setIndex(indices);
-  g.userData.fordRanges=ranges;
-  return g;
-}
+const riverModes=['Normal','Skip colour','Skip normals'];
 function makeRiverTrial(){
-  const m=groundFordMat;
-  const plain=new THREE.ShaderMaterial({
-    uniforms:m.uniforms,defines:{...m.defines},vertexShader:m.vertexShader,
-    fragmentShader:'void main(){gl_FragColor=vec4(.36,.29,.21,1.);}'
-  });
-  const gentle=new THREE.ShaderMaterial({fog:true,uniforms:m.uniforms,
-    defines:{...m.defines,LEVEL_PATCH:''},vertexShader:m.vertexShader,fragmentShader:m.fragmentShader});
-  const pair=[gentle,m], outer=[];
-  for(const c of chunks) for(const [lod,mesh] of [c.hi,c.lo].entries()){
-    if(mesh.material!==m) continue;
-    const original=mesh.geometry;
-    outer.push({mesh,original,lod,split:splitFordGeometry(original,lod)});
-  }
+  // Both LODs of the original ford chunks. Keep the near patch and ordinary terrain intact.
+  const m=groundFordMat, outer=chunks.flatMap(c=>[c.hi,c.lo]).filter(mesh=>mesh.material===m);
+  const variant=flag=>new THREE.ShaderMaterial({fog:m.fog,uniforms:m.uniforms,
+    defines:{...m.defines,[flag]:''},vertexShader:m.vertexShader,fragmentShader:m.fragmentShader});
+  const variants=new Map([['Skip colour',variant('SKIP_BASE_COLOUR')],['Skip normals',variant('SKIP_SOIL_NORMALS')]]);
   function select(mode){
-    for(const {mesh,original,lod,split} of outer){
-      if(mode==='Slope split'){
-        split.groups=split.userData.fordRanges[groundIndices[lod].indexOf(original.index)];
-        mesh.geometry=split; mesh.material=pair;
-      }else{
-        mesh.geometry=original; mesh.material=mode==='Flat ford'?plain:m;
-      }
-    }
+    const material=variants.get(mode)||m;
+    for(const mesh of outer) mesh.material=material;
   }
   return {select,dispose(){
     select('Normal');
-    for(const {split} of outer) split.dispose();
-    gentle.dispose(); plain.dispose();
+    for(const material of variants.values()) material.dispose();
   }};
 }
 function prepareRun(site,mode){
@@ -3394,7 +3365,7 @@ function riverOrder(forest){
   }
   // Each crossing mode runs twice in each position. Reverse the stationary
   // sequence after driving to check the same views with a warmer phone.
-  const modes=['Normal','Flat ford','Slope split'];
+  const modes=riverModes;
   for(const mode of modes) add('River',mode,1);
   for(const [i,order] of ['012','210','120','021','201','102'].entries())
     for(const k of order) add('Crossing',modes[k],i+1);
@@ -3411,9 +3382,9 @@ function riverReport(rows,timer){
     ride.id+' | '+quality+' | POM '+groundMat.uniforms.uPOM.value+' | Ford HD '+(fordOn?'on':'off')+' | cargo '+(job?'yes':'no'),
     'Fixed simulation at 23 Hz. FPS uses real display intervals.',
     'GPU = median scene draw in ms, excluding tyre map updates. '+(timer.available?'Missing samples ignored.':'Timer unavailable.'),
-    'Flat ford = plain ford terrain chunks. Slope split = skip cliff shading on gentle ford triangles.',
-    'Near patch and water unchanged. Time saved = median paired display ms/frame.'];
-  for(const site of ['Crossing','River']) for(const mode of ['Flat ford','Slope split']){
+    'Skip colour = no base soil colour mix. Skip normals = no soil normal maps.',
+    'Outer ford terrain only. Near patch and water unchanged. Time saved = median paired display ms/frame.'];
+  for(const site of ['Crossing','River']) for(const mode of riverModes.slice(1)){
     const a=rows.get(site+' · Normal'), b=rows.get(site+' · '+mode);
     const d=b.map((r,i)=>100*(fps(r)/fps(a[i])-1));
     const saved=b.map((r,i)=>1000/fps(a[i])-1000/fps(r));
@@ -3468,7 +3439,7 @@ async function speedTest(terrain=false,river=false){
     if(river){ riverTrial=makeRiverTrial(); timer=riverTimer(R.getContext()); }
     for(const [i,{name,site,mode,round}] of order.entries()){
       if(stopTest) break;
-      label.textContent=title+' '+(i+1)+'/'+order.length+(terrain?' · Round '+round+'/6':'')+' · '+name+(river&&mode==='Flat ford'?' (diagnostic)':'');
+      label.textContent=title+' '+(i+1)+'/'+order.length+(terrain?' · Round '+round+'/6':'')+' · '+name+(river&&mode!=='Normal'?' (diagnostic)':'');
       if(river) riverTrial.select(mode);
       if(cache) cache.select(mode==='Grid cache');
       const reset=prepareRun(site,mode);
@@ -4515,11 +4486,7 @@ function cull(ax,az,ayaw,eye){ // only what is near is drawn in full
   for(const c of chunks){
     const mask=eye?terrainMask(c,eye,check):15;
     c.hi.visible=mask!==0&&c.near; c.lo.visible=mask!==0&&!c.near;
-    if(mask){
-      const g=(c.near?c.hi:c.lo).geometry;
-      if(g.userData.fordRanges) g.groups=g.userData.fordRanges[mask];
-      else g.setIndex(groundIndices[c.near?0:1][mask]);
-    }
+    if(mask) (c.near?c.hi:c.lo).geometry.setIndex(groundIndices[c.near?0:1][mask]);
   }
   debris.centre.value.set(ax+Math.cos(ayaw)*5,az-Math.sin(ayaw)*5);
   gatherTrees(ax,az,eye,check);

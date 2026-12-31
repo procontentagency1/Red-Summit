@@ -24,7 +24,7 @@ require('./play.js')(async pg=>{
     gl.getQueryParameter=(_,key)=>key===gl.QUERY_RESULT_AVAILABLE?true:7500000;
     const raf=window.requestAnimationFrame, draw=sim.R.render;
     const order=[];
-    let seen='', currentScene, now=0, cancel=true, cancelSplit=false;
+    let seen='', currentScene, now=0, cancel=true, cancelNormals=false;
     const stock=new Map();
     sim.R.render=(scene,cam)=>{
       if(!cam.isPerspectiveCamera) return;
@@ -36,7 +36,7 @@ require('./play.js')(async pg=>{
       let patch;
       scene.traverse(m=>{ if(m.userData.mats&&m.material?.uniforms?.uInk) patch=m; });
       if(!patch) throw Error('No near patch');
-      if(patch.material.fragmentShader.length<100) throw Error('Near patch changed '+label);
+      if(!patch.userData.mats.includes(patch.material)||Object.keys(patch.material.defines).some(k=>k.startsWith('SKIP_'))) throw Error('Near patch changed '+label);
       const groups=new Set();
       scene.traverse(m=>{
         if(m===patch||!m.geometry?.attributes.ao||!(m.material?.uniforms?.uInk||stock.has(m))) return;
@@ -44,21 +44,17 @@ require('./play.js')(async pg=>{
         const {material:original,geometry}=stock.get(m);
         const ford='FORD' in original.defines;
         groups.add(ford);
-        if(ford&&mode==='Slope split'){
-          const [light,full]=m.material;
-          if(full!==original||light.uniforms!==original.uniforms||!('LEVEL_PATCH' in light.defines)||
-             !('FORD' in light.defines)||m.geometry===geometry||!m.geometry.groups.length)
-            throw Error('Wrong split '+label);
-          return;
-        }
-        const plain=ford&&mode==='Flat ford';
-        if(m.geometry!==geometry||(m.material.fragmentShader.length<100)!==plain||
-           (!plain&&m.material!==original)||
-           m.material.vertexShader!==original.vertexShader||m.material.uniforms!==original.uniforms)
+        const flags=m.material.defines;
+        if(m.geometry!==geometry||('FORD' in flags)!==ford||
+           ('SKIP_BASE_COLOUR' in flags)!==(ford&&mode==='Skip colour')||
+           ('SKIP_SOIL_NORMALS' in flags)!==(ford&&mode==='Skip normals')||
+           ((!ford||mode==='Normal')&&m.material!==original)||
+           m.material.vertexShader!==original.vertexShader||m.material.fragmentShader!==original.fragmentShader||
+           m.material.uniforms!==original.uniforms||m.material.fog!==original.fog)
           throw Error('Wrong outer terrain '+label);
       });
       if(groups.size!==2) throw Error('Missing terrain group');
-      if(mode==='Slope split') cancelSplit=true;
+      if(mode==='Skip normals') cancelNormals=true;
       order.push(label);
     };
     localStorage.setItem('rs-save','{"coins":323}');
@@ -78,14 +74,14 @@ require('./play.js')(async pg=>{
       });
     }
     window.requestAnimationFrame=cb=>{
-      if(cancel&&cancelSplit) spdClose.click();
-      const rate=seen.includes('Slope split')?30:seen.includes('Flat ford')?27:25;
+      if(cancel&&cancelNormals) spdClose.click();
+      const rate=seen.includes('Skip normals')?30:seen.includes('Skip colour')?27:25;
       queueMicrotask(()=>cb(now+=1000/rate));
     };
     try{
       await riverb.onclick();
       restored();
-      if(!cancelSplit||spd.open) throw Error('Cancel failed');
+      if(!cancelNormals||spd.open) throw Error('Cancel failed');
       cancel=false; enabled=true; seen=''; order.length=0;
       await riverb.onclick();
       restored();
@@ -101,14 +97,14 @@ require('./play.js')(async pg=>{
   for(let i=3;i<21;i+=3){
     const row=result.order.slice(i,i+3).map(l=>l.split(' · ').pop().replace(' (diagnostic)',''));
     orders.add(row.join('/'));
-    assert.deepEqual(row.sort(),['Flat ford','Normal','Slope split']);
+    assert.deepEqual(row.sort(),['Normal','Skip colour','Skip normals']);
   }
   assert.equal(orders.size,6);
   assert(!/Infinity|NaN/.test(result.report));
-  assert.match(result.report,/Flat ford vs Normal 8.0% \(6\/6 wins\)/);
-  assert.match(result.report,/Slope split vs Normal 20.0% \(6\/6 wins\)/);
-  assert.match(result.report,/Slope split vs Normal .*Time saved 6\.67 ms/);
-  assert.match(result.report,/Flat ford vs Normal .*Time saved 2\.96 ms/);
+  assert.match(result.report,/Skip colour vs Normal 8.0% \(6\/6 wins\)/);
+  assert.match(result.report,/Skip normals vs Normal 20.0% \(6\/6 wins\)/);
+  assert.match(result.report,/Skip normals vs Normal .*Time saved 6\.67 ms/);
+  assert.match(result.report,/Skip colour vs Normal .*Time saved 2\.96 ms/);
   const rows=result.report.split('\n\n').slice(1);
   assert.equal(rows.length,6);
   assert.match(rows[0],/GPU 7.50 ms, 25 samples/);

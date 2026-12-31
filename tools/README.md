@@ -61,24 +61,19 @@ Sesudah membuat `_t2.html` sesuai HANDOFF bagian 6, dari `tools/test`:
 
 Skrip menjalankan fisika dan pembaruan cetakan di rute FOREST 660 m.
 Layar diambil setelah 20 frame pemanasan, lalu sesudah 32 dan 62 frame
-mengemudi. Di setiap titik, gambar Normal, Slope split, Flat ford lalu
-Normal lagi tanpa memajukan simulasi. Jika berkas Normal berbeda, skrip melaporkan peringatan.
-Tes gagal jika ada piksel kontrol dengan selisih di atas 8/255 pada
-satu kanal RGB, sesuai ambang tes tanah. Selisih Slope split di atas
-ambang dilaporkan sebagai peringatan untuk eksperimen. Sebelum mengaktifkan
-kandidat saat bermain, jalankan pemeriksaan ketat dengan
-`python3 -I ground_diff.py --river --strict ../web/river-shots` dan ulangi
-untuk river-pom. Ini juga menggagalkan kandidat yang melewati ambang.
-Untuk melihat angka tanpa menghentikan eksperimen gunakan
+mengemudi. Di setiap titik, gambar Normal, Skip colour, Skip normals dan
+Normal lagi tanpa memajukan simulasi. Periksa PNG 1100 × 494. Berkas
+`*-colour.png` mengganti campuran warna dasar, `*-normals.png` melewati
+peta normal tanah dan lumpur. Kedua gambar diagnostik sengaja berbeda.
+Periksa bahwa petak dekat, permukaan air dan jejak tetap ada.
+
+Skrip memeriksa bahwa geometri, jumlah segitiga dan panggilan gambar tetap
+sama di setiap pasangan. Pengulangan Normal harus tetap dalam toleransi
+8/255 per kanal RGB. Masing-masing mode diagnostik harus mengubah gambar
+di atas toleransi. Ulangi perhitungan dengan
 `python3 -I ground_diff.py --river ../web/river-shots`.
-Periksa konsol WebGL, batas petak, tekstur, kilap dan alur dalam PNG
-1100 × 494. Berkas `*-split.png` memakai pemisahan lereng.
-Berkas `*-ford.png` memoloskan kelompok penyeberangan. Petak dekat tetap asli. Jumlah
-segitiga per titik harus tetap sama. Pemisahan dapat menambah panggilan gambar.
-Skrip memeriksa indeks segitiga setiap kelompok untuk kedua tingkat detail dan
-semua kombinasi visibilitas. Periksa juga
-bahwa peralihan mode dan pembatalan mengembalikan material asli di river.js. FPS Android
-diukur lewat menu game. Lihat [rencana uji](../IDEAS.md#pemisahan-lereng-202612311).
+Tes tahap 3 tersedia di `e028da8` untuk membandingkan Slope split.
+Gunakan River test di HP untuk [mengukur waktu](../IDEAS.md#warna-dan-normal-202612312).
 
 ## Tes otomatis dan pengukuran HP
 

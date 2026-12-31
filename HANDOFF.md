@@ -16,13 +16,35 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 
 ## 3. Kondisi sekarang
 
+**20261231.2 • Tahap 4, menunggu hasil HP.** Acuan `e028da8`.
+[River test](IDEAS.md#warna-dan-normal-202612312) kini membandingkan
+Normal, Skip colour dan Skip normals. Hanya selama tes, warna dasar atau
+detail pencahayaan tanah luar di penyeberangan sengaja berubah. Kedua
+mode membantu memilih hitungan yang layak disimpan untuk dipakai ulang.
+Belum ada optimasi baru yang aktif saat berkendara biasa.
+
+- Jalankan River test di Android, Rusty, Sharp, POM 0, Ford HD aktif,
+  tanpa muatan dan 1100 × 494 jika tersedia. Biarkan 24 putaran otomatis
+  selesai. Salin versi, pengaturan dan empat baris perbandingan. Jika
+  hasil dekat, cek laporan lengkap dan sesi hangat sebelum menyimpulkan.
+- Tes Chromium dengan muatan mencapai 13,26 m dan 60 cetakan di semua
+  18 penyeberangan. Pembatalan tes dan pemulihan posisi, muatan, simpanan
+  serta material lulus. Dua acuan dan versi baru identik pada 5.652
+  langkah fisika, selisih posisi maksimum 0 m.
+
+Speed test, Terrain test, pemuatan aset, logika ujung alur dan kontrol
+gambar POM 0 serta 1 lulus. Hutan dua arah dan penyeberangan pelan bebas
+hambatan. Lihat [angka gambar](IDEAS.md#kontrol-visual-tahap-4).
+
+### Riwayat tahap 3
+
 **20261231.1 • Tahap 3 selesai di HP. Hentikan Slope split.**
 [Hasil Android](IDEAS.md#river-test-hp-202612311) untuk `8cf1ee0`.
 Saat menyeberang, median −0,5% (2/6 menang), 1% low turun dari 8,9
 ke 7,7 FPS. Belum ada manfaat terukur. Tidak perlu mengulang kandidat ini.
 Permainan biasa tetap memakai material asli. Flat ford hanya kontrol polos.
 
-- Berikutnya ukur biaya pencampuran warna dan normal tanah luar FORD
+- Tahap 4 mengukur biaya pencampuran warna dan normal tanah luar FORD
   secara terpisah, dengan geometri dan urutan gambar asli. Uji di River
   test saja. Jangan langsung membuat cache atau menurunkan resolusi.
 - Tes Chromium dengan muatan menghasilkan 13,26 m dan 60 cetakan pada
