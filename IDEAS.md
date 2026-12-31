@@ -9,6 +9,38 @@ Laporan lama yang rinci: `git show 9e1b36a:IDEAS.md`. Isi terpentingnya diringka
 - Beban boleh naik hanya untuk hal yang paling jelas terlihat lebih nyata.
 - Setiap teknik baru harus bisa dipakai di kedua map.
 
+## Rencana utama: tanah yang mengingat
+Disusun atas permintaan pemilik, setelah ia menyetujui ide-idenya. **Urutan kerja terbaru; kalau bagian lain berbeda, ikuti yang ini.**
+Belum dikerjakan: tunggu pemilik bilang mulai. Utama: deformasi, efek dan ingatan tanah. Tanpa NPC dulu.
+
+Inti: satu peta jejak mencatat kedalaman, kebasahan dan seberapa sering dilewati. Lumpur, air, rumput, roda dan suara membaca peta yang sama.
+Sekarang jejak sudah menekan tanah dan rumput (`trackRT`, 2048² untuk 41 m, daftar jejak permanen).
+
+Aturan: dikerjakan di salinan halaman rawa, potongan sekitar 150 m; yang lolos digabung ke rawa. Tiap langkah diukur sebelum dan sesudah,
+dan pemilik mencoba di HP sebelum lanjut. Rawa yang live dan photo lab tidak disentuh.
+
+0. **Persiapan.** Hasil Speed test versi terbaru dari HP. Buat salinan. Bentuk potongan 150 m: hutan gelap, lumpur dalam, tepi danau.
+1. **Ingatan tanah.** Kedalaman, kebasahan dan jumlah lintasan tersimpan. Alur makin dalam tiap lewat, lumpur terdorong ke pinggir.
+2. **Air dan efek lumpur.** Air merembes ke bekas ban. Cipratan dan gumpalan mengikuti jenis tanah. Lumpur di jeep menempel, mengering pucat, luntur, menetes.
+3. **Rumput dan semak.** Rebah di dua jalur ban searah jalan, sebagian bangkit, lalu gundul kalau sering dilewati. Semak rebah, ranting patah.
+4. **Roda merasakan tanah.** Masuk alur, menggali saat selip, bisa amblas, keluar dengan maju-mundur. Mengubah rasa menyetir: hanya di salinan,
+   bisa dimatikan, dan selalu ada jalan keluar. Idenya disetujui; masuk ke rawa hanya setelah pemilik mencobanya.
+5. **Suara mengikuti tanah.** Kering, becek, lumpur menyedot, ranting patah.
+6. **Rute dan area lumpur.** Beberapa jenis lumpur, area diperluas, cabang pendek berlumpur lawan panjang kering, celah cahaya sebagai penunjuk jalan.
+   Jalan pintas yang sering dilewati menjadi jalan.
+7. **Hujan.** Tanah gelap dan mengilap, genangan naik, jalur rendah jadi sulit.
+8. **Hutan yang bereaksi.** Embusan angin berjalan, daun jatuh, suara hutan sunyi saat jeep mendekat, burung terbang karena klakson, capung, riak ikan.
+9. **Kotak bahan dan guru** (nomor 6 di [ide besar](#ide-besar-yang-menunggu-keputusan-pemilik)). Bisa dimajukan kalau pemilik ingin tampilan dulu.
+
+Cadangan kalau fps kurang: hutan jauh jadi foto, lalu memakai ulang gambar sebelumnya. Menurunkan resolusi tetap pilihan terakhir.
+
+Nanti, setelah semua di atas:
+- Kendaraan: satu truk warga yang meninggalkan jejak, lalu truk terjebak dan jeep saingan. Tiga tingkat: titik di peta, model ringan, model bagus (paling banyak 1-2).
+  Lalu lintas lebih ramai hanya di desa dan aspal.
+- Hewan yang terlihat sekilas (rusa), selalu menghindar, tidak bisa ditabrak. Jejak kaki di lumpur.
+- Desa dengan tanda kehidupan: asap, lampu, jemuran, radio. Suara di radio jeep. Warga yang mengingat pertolongan.
+- Manusia yang terlihat dekat: paling akhir, keputusan pemilik.
+
 ## Rawa terbuka
 
 `lab/swamp.html` dan `lab/swamp.js`. Prinsipnya: **yang diam dihitung sekali, yang bergerak dihitung tiap gambar.**
@@ -85,6 +117,8 @@ Mengubah rasa menyetir perlu izin pemilik. Jeep harus tetap bisa keluar sendiri.
 5. Dermaga adalah satu-satunya penanda. Peta perlu tempat yang ingin didatangi.
 
 ## Permintaan pemilik: interaksi dan rute (dicatat, belum dikerjakan)
+
+Urutan kerjanya ada di [rencana utama](#rencana-utama-tanah-yang-mengingat).
 
 Syarat dari pemilik: performa tetap sama atau naik. Ukur sebelum dan sesudah tiap langkah.
 1. **Lumpur dan tanah adalah inti keseruannya.** Ban menggali, alur makin dalam, jeep merasakan alur dan bisa amblas, lalu keluar dengan maju-mundur.
@@ -228,7 +262,7 @@ diuji ulang. Pisahkan hasil terukur dari usulan. Keuntungan FPS di sungai
 tidak otomatis berlaku di sirkuit.
 
 ## Ide besar yang menunggu keputusan pemilik
-Dicatat 31 Desember 2026. **Belum disetujui, jangan dikerjakan dulu**, kecuali uji nomor 4 yang sudah diizinkan. Pemilik minta diingatkan lagi tentang daftar ini.
+Dicatat 31 Desember 2026. Pemilik menyukai ide-idenya, tetapi belum memberi tanda mulai. Urutannya di [rencana utama](#rencana-utama-tanah-yang-mengingat).
 
 Rute contoh sekitar 150 m: potongan dari rawa terbuka, dikerjakan di salinan halaman terpisah. Bukan pengganti rawa.
 Yang berhasil dan ringan dipindahkan ke seluruh rawa. Isi: hutan gelap, lumpur dalam, tepi danau.

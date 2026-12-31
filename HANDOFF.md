@@ -66,7 +66,7 @@ Menurunkan resolusi adalah pilihan terakhir menurut pemilik.
 **Berikutnya:**
 1. Minta hasil **Speed test** rawa terbuka versi terbaru dari HP (sekitar satu menit).
 2. Minta pendapat pemilik tentang rumput dan cahaya luar hutan (versi 4: rumput rapat hijau-emas, langit biru, daun menyala melawan matahari).
-3. Kerjakan [daftar kritik](IDEAS.md#daftar-kritik-dan-urutan-kerja) dari atas.
+3. Setelah pemilik bilang mulai: [rencana utama, tanah yang mengingat](IDEAS.md#rencana-utama-tanah-yang-mengingat), langkah demi langkah. Sisa [daftar kritik](IDEAS.md#daftar-kritik-dan-urutan-kerja) menyusul.
 4. Memindahkan teknik ini ke `index.html` hanya setelah pemilik setuju.
 
 Belum diketahui: angka FPS photo lab dan rawa terbuka di HP, hasil HP versi .13, dan tampilan muatan di rak
