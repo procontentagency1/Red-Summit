@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Red Summit</title>
-<meta name="rs-version" content="20261231.3">
+<meta name="rs-version" content="20261231.4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1c0f09">
 <meta name="mobile-web-app-capable" content="yes">
@@ -110,7 +110,8 @@ body.showfps #fps{display:block;white-space:nowrap;left:calc(112px + env(safe-ar
 #spdb{right:calc(270px + env(safe-area-inset-right));width:104px;z-index:4;top:calc(248px + env(safe-area-inset-top))}
 #riverb{right:calc(270px + env(safe-area-inset-right));width:104px;z-index:4;top:calc(208px + env(safe-area-inset-top))}
 #terrainb{right:calc(140px + env(safe-area-inset-right));width:124px;z-index:4;top:calc(208px + env(safe-area-inset-top))}
-body:not(.more) :is(#spdb,#terrainb,#riverb),body:not(.play) :is(#spdb,#terrainb,#riverb){visibility:hidden}
+#swampb{right:calc(270px + env(safe-area-inset-right));width:104px;z-index:4;top:calc(168px + env(safe-area-inset-top))}
+body:not(.more) :is(#spdb,#terrainb,#riverb,#swampb),body:not(.play) :is(#spdb,#terrainb,#riverb,#swampb){visibility:hidden}
 #spd{box-sizing:border-box;max-width:94vw;max-height:93vh;border:1px solid #ffffff42;background:rgba(28,18,12,.96);color:white;border-radius:14px;padding:12px 16px;font:600 14px system-ui}
 #spd::backdrop{background:#170d0824}
 #spd[open]{display:flex;flex-direction:column;gap:10px}
@@ -221,6 +222,7 @@ body:not(.play) :is(#winch,#totravel,#restart,#demo){visibility:hidden}
 <button class="top drop" id="spdb">Speed test</button>
 <button class="top drop" id="riverb">River test</button>
 <button class="top drop" id="terrainb">Terrain test</button>
+<button class="top drop" id="swampb" hidden>Swamp test</button>
 <dialog id="spd" aria-labelledby="spdLabel">
   <header><span id="spdLabel"></span><button id="spdCopy" hidden>Copy results</button><button id="spdClose">Cancel</button></header>
   <textarea id="spdOut" aria-label="Speed test results" readonly hidden></textarea>
@@ -280,9 +282,9 @@ THREE.ShaderChunk.fog_pars_fragment='#ifdef USE_FOG\n uniform vec3 fogColor; uni
 THREE.ShaderChunk.fog_fragment=`#ifdef USE_FOG
   { float d=length(vFogRay), h=max(cameraPosition.y+vFogRay.y,0.);
     float mist=step(fogFar,150.);
-    float dens=mix(max(d-22.,0.)*.0064+max(d-62.,0.)*.0036, max(d-fogNear,0.)*.027, mist), low=exp(-max(h-6.,0.)*.055);
+    float dens=mix(max(d-22.,0.)*.0064+max(d-62.,0.)*.0036, max(d-fogNear,0.)*.00027*fogFar, mist), low=exp(-max(h-6.,0.)*.055);
     float f=(1.-exp(-dens))*mix(.64+.36*low, .56+.44*exp(-h*.2), mist);
-    float s=pow(max(dot(vFogRay/d,${S3}),0.),5.)*(1.-mist);
+    float s=pow(max(dot(vFogRay/d,${S3}),0.),5.)*(1.-mist*step(60.,fogFar)*1.);
     vec3 haze=fogColor*mix(vec3(1.),vec3(.95,1.02,1.09),low*(1.-mist)); // bluer where it lies in the valleys
     gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(haze,vec3(1.,.86,.70),s),min(f,mix(.87,.94,mist))); }
 #endif`;
@@ -301,7 +303,7 @@ const cam=new THREE.PerspectiveCamera(48,1,0.3,620);
   sky.image.data=half; sky.type=THREE.HalfFloatType; sky.mapping=THREE.EquirectangularReflectionMapping;
   sky.minFilter=sky.magFilter=THREE.LinearFilter; sky.generateMipmaps=false; sky.needsUpdate=true;
   scene.background=sky;
-  const pm=new THREE.PMREMGenerator(R); scene.environment=pm.fromEquirectangular(sky).texture; pm.dispose();
+  const pm=new THREE.PMREMGenerator(R); scene.environment=sky.userData.env=pm.fromEquirectangular(sky).texture; pm.dispose();
 }
 const sun=new THREE.DirectionalLight(new THREE.Color(1,0.74,0.48),3.8);
 sun.castShadow=true; sun.shadow.mapSize.setScalar(1024); sun.shadow.bias=-0.0005; sun.shadow.normalBias=0.04;
@@ -624,7 +626,7 @@ LAKE.level=Math.min(...Array.from({length:24},(_,i)=>wildAt(LAKE.x+Math.cos(i/24
 const CELL=1.25, NX=WIDE/CELL, NZ=SIZE/CELL, PER=32, CHX=NX/PER, CHZ=NZ/PER;
 const H=new Float32Array((NX+1)*(NZ+1));
 for(let j=0;j<=NZ;j++) for(let i=0;i<=NX;i++) H[j*(NX+1)+i]=shape(i*CELL+X0,j*CELL-HALF);
-let SW=null, zone='canyon'; const SWX=2000; // the swamp lies far to the east, where no canyon reaches
+let SW=null, zone='canyon', lookNow={power:3}; const SWX=2000; // the swamp lies far to the east, where no canyon reaches
 function height(x,z){
   if(x>1000) return SW.height(x,z);
   const u=Math.min(NX-1e-4,Math.max(0,(x-X0)/CELL)), w=Math.min(NZ-1e-4,Math.max(0,(z+HALF)/CELL));
@@ -2546,7 +2548,7 @@ function placeShadow(x,y,z,yaw,dt){
   carU.uShadeRadius.value=radius;
   sun.target.position.set(cx,y,cz); sun.position.copy(sun.target.position).addScaledVector(SUN,40);
   shade+=(sunAt(x,z)-shade)*Math.min(1,dt*8);
-  sun.intensity=(zone==='swamp'?2.3:3.0)*(0.3+0.7*shade); patchMat.opacity=0.48*shade;
+  sun.intensity=lookNow.power*(0.3+0.7*shade); patchMat.opacity=0.48*shade;
 }
 const [gc,g2]=canvas(64);
 {const g=g2.createRadialGradient(32,32,0,32,32,32); g.addColorStop(0,'rgba(255,244,214,1)'); g.addColorStop(0.25,'rgba(255,220,160,.4)'); g.addColorStop(1,'rgba(255,200,130,0)'); g2.fillStyle=g; g2.fillRect(0,0,64,64);}
@@ -3105,7 +3107,7 @@ function follow(dt,x,y,z,yaw,speed){
 }
 $('up').onclick=()=>upright();
 $('more').onclick=()=>document.body.classList.toggle('more');
-addEventListener('pointerdown',e=>{ if(!e.target.closest('#more,#togarage,#tomenu,#totravel,#mode,#snd,#restart,#fpsb,#spdb,#terrainb,#riverb')) document.body.classList.remove('more'); });
+addEventListener('pointerdown',e=>{ if(!e.target.closest('#more,#togarage,#tomenu,#totravel,#mode,#snd,#restart,#fpsb,#spdb,#terrainb,#riverb,#swampb')) document.body.classList.remove('more'); });
 
 /* ---------- menu and intro ---------- */
 let held=null, shown=0;
@@ -3121,10 +3123,10 @@ function setFps(on){ document.body.classList.toggle('showfps',on); $('fpsb').tex
    loose cargo and two tyre maps stay untouched, even when a run is cancelled. */
 const speedPanel=$('spd');
 let testing=false, stopTest=false, skipPrints=false;
-function testDrive(){
+function testDrive(land='canyon'){
   const player={waves:ripples.map(w=>w.clone()),delay:sprayDelay.slice(),power:wetPower.clone(),world,body,veh,zone,ownRT,trackRT,ownAt,patch:patchGround.visible,rope:rope.visible,
     bounds:ink.clone(),ground:groundOwn.clone(),hits:lastHit.slice(),roll:rolled.slice(),box:{...box},road:{...lastAt},
-    p:was.p.clone(),q:was.q.clone(),lean:{...lean},vel:lastVel.clone(),acc3:acc3.clone(),
+    swampRT:SW?.trackRT,lastDry:SW?.lastDry,p:was.p.clone(),q:was.q.clone(),lean:{...lean},vel:lastVel.clone(),acc3:acc3.clone(),
     mud:dirty.mud.value,dust:dirty.dust.value,fov:cam.fov,winch:winch.on,stir:waterU.stir.value,wash: washU.power.value,mudWait};
   const state=[acc,steer,sunk,spinExtra,frameNo,offRoad,bogNow,raysStale,camYaw,yawVel,camBack,camY,aimY,
     look,tilt,zoom,idle,camSnap,way,kick,kickV,airTime,fallSpeed,lastSpeed,atTop,wading];
@@ -3138,6 +3140,8 @@ function testDrive(){
     if(ownRT!==player.ownRT) ownRT.dispose();
     if(trackRT!==player.trackRT) trackRT.dispose();
     ({world,body,veh,ownRT,trackRT,ownAt}=player);
+    if(SW&&SW.trackRT!==player.swampRT){ SW.trackRT.dispose(); SW.bindTracks(player.swampRT); }
+    if(SW) SW.lastDry=player.lastDry;
     bindMaps(); ink.copy(player.bounds); groundOwn.copy(player.ground);
     Object.assign(lastHit,player.hits); Object.assign(rolled,player.roll);
     Object.assign(box,player.box); Object.assign(lastAt,player.road); Object.assign(lean,player.lean);
@@ -3160,7 +3164,8 @@ function testDrive(){
     body=world.getRigidBody(player.body.handle);
     veh=null; cacheWheelQueries(world);
     ownRT=ownRT.clone(); trackRT=trackRT.clone(); bindMaps();
-    winch.on=rope.visible=false; setZone('canyon');
+    if(land==='swamp') SW.bindTracks(player.swampRT.clone());
+    winch.on=rope.visible=false; setZone(land);
     for(const k of ['g','b','l','r']) press(k,false);
     stick=0;
     return restore;
@@ -3239,6 +3244,7 @@ function prepareRun(site,mode){
   rolled.fill(0); ownAt=null; groundOwn.set(1e4,1e4,0);
   trackRT.scissorTest=false; R.setRenderTarget(trackRT); R.clear(); R.setRenderTarget(null);
   wading=mudWait=waterU.stir.value=washU.power.value=0;
+  if(site.swamp){ setZone('swamp',mode==='Old mist'); R.setRenderTarget(SW.trackRT); SW.trackRT.scissorTest=false; R.clear(); R.setRenderTarget(null); }
   skipPrints=mode==='Without deep tracks';
   patchGround.visible=!skipPrints; oldRays=mode==='Physics, old way';
   place(x,z,site.yaw); raysStale=true;
@@ -3266,6 +3272,9 @@ function prepareRun(site,mode){
   if(mode==='Without grass') hide=[debris.hold,...clumps.map(c=>c.grass).filter(Boolean),...flowerCells.map(c=>c.m)];
   if(mode==='Without trees') hide=treeBatches;
   if(mode==='Without water'||mode==='Without ground and water') hide.push(...waters.map(w=>w.mesh));
+  if(site.swamp&&mode==='No plants') hide=SW.parts.plants;
+  if(site.swamp&&mode==='No water') hide=SW.parts.water;
+  if(site.swamp&&mode==='No ground') hide=SW.parts.ground;
   if(mode==='Without ford stones') hide=[fordStones.mesh];
   if(mode==='Without spray drawing') hide=[spray.points,surge.points];
   const hidden=[];
@@ -3311,10 +3320,10 @@ function terrainSummary(rows){
   }
   return lines;
 }
-function speedReport(rows,terrain){
+function speedReport(rows,terrain,swamp){
   const lines=['Red Summit '+version+' | '+R.domElement.width+'×'+R.domElement.height+' fixed',
     ride.id+' | '+quality+' | POM '+groundMat.uniforms.uPOM.value+' | cargo '+(job?'yes':'no'),
-    ...(terrain?terrainSummary(rows):['2 passes, reverse order on pass 2']),
+    ...(swamp?swampSummary(rows):terrain?terrainSummary(rows):['2 passes, reverse order on pass 2']),
     'Low = slowest 1% mean converted to FPS',
     'Hitches = frames over 50 / 100 ms',
     'CPU times in ms. Draw measures the render call.',
@@ -3379,6 +3388,25 @@ function riverOrder(forest){
   for(const mode of modes.slice().reverse()) add('River',mode,2);
   return list;
 }
+// The clear day against the old mist, in pairs whose order alternates. The other
+// three modes only show where the time goes and are never used for driving.
+function swampOrder(){
+  const at=(x,z,yaw,rolling)=>({at:[SWX+x,z],yaw,rolling,swamp:true});
+  const sites=[['Gate',at(-99,0,0)],['Water',at(16,9,1.2)],['Boardwalk',at(-44,18.8,-.39,true)]], list=[];
+  for(let round=1;round<=6;round++) for(const [place,site] of sites)
+    for(const mode of round%2?['Clear day','Old mist']:['Old mist','Clear day']) list.push({name:place+' · '+mode,mode,round,site});
+  for(let round=1;round<=2;round++) for(const [place,site] of sites.slice(0,2))
+    for(const mode of round%2?['Clear day','No plants','No water','No ground']:['No ground','No water','No plants','Clear day']) list.push({name:place+' parts · '+mode,mode,round,site});
+  return list;
+}
+function swampSummary(rows){
+  const fps=r=>1000*r.times.length/r.times.reduce((a,b)=>a+b,0), median=a=>{ const v=a.slice().sort((x,y)=>x-y), n=v.length; return (v[(n-1)>>1]+v[n>>1])/2; };
+  const line=(place,mode,base)=>{ const a=rows.get(place+' · '+base), d=rows.get(place+' · '+mode).map((r,i)=>[fps(r),fps(a[i])]);
+    return place+' | '+mode+' vs '+base+' '+median(d.map(([x,y])=>100*(x/y-1))).toFixed(1)+'% ('+d.filter(([x,y])=>x>y).length+'/'+d.length+' wins) | '+median(d.map(([x,y])=>1000/x-1000/y)).toFixed(2)+' ms/frame'; };
+  return ['Swamp test. Clear day = as played. Old mist = the look before 20261231.4. Positive ms = slower.',
+    ...['Gate','Water','Boardwalk'].map(p=>line(p,'Clear day','Old mist')),
+    ...['Gate parts','Water parts'].flatMap(p=>['No plants','No water','No ground'].map(m=>line(p,m,'Clear day')))];
+}
 function riverReport(rows,timer){
   const sum=a=>a.reduce((a,b)=>a+b,0), median=a=>{
     const v=a.slice().sort((x,y)=>x-y), n=v.length;
@@ -3409,11 +3437,11 @@ function riverReport(rows,timer){
   }
   return lines.join('\n');
 }
-async function speedTest(terrain=false,river=false){
-  if(testing||stage!=='play'||travelling) return;
+async function speedTest(terrain=false,river=false,swamp=false){
+  if(testing||stage!=='play'||travelling||(swamp&&zone!=='swamp')) return;
   testing=true; stopTest=false; document.body.classList.remove('more');
   const panel=speedPanel, label=$('spdLabel'), output=$('spdOut'), copy=$('spdCopy'), close=$('spdClose');
-  const title=river?'River test':terrain?'Terrain test':'Speed test';
+  const title=swamp?'Swamp test':river?'River test':terrain?'Terrain test':'Speed test';
   output.hidden=copy.hidden=true; close.textContent='Cancel'; label.textContent='Preparing '+title.toLowerCase()+'…';
   panel.showModal();
   const forest=u=>{ const [dx,dz]=FOREST.dir(u); return {at:FOREST.at(u),yaw:Math.atan2(-dz,dx)}; };
@@ -3421,7 +3449,7 @@ async function speedTest(terrain=false,river=false){
   function add(name,site,modes=[normal]){
     for(const mode of modes) runs.push({name:name+' · '+mode,site,mode});
   }
-  if(!terrain&&!river){
+  if(!terrain&&!river&&!swamp){
     add('Mud idle',forest(64),[normal,'Full patch shader',tracks,'Without ground','Physics, old way','Ground, old way','Without grass','Without trees']);
     add('Driving',{...forest(92),rolling:true},[normal,tracks]);
     add('Mud launch',{...forest(64),launch:true},[normal,tracks]);
@@ -3431,7 +3459,7 @@ async function speedTest(terrain=false,river=false){
     add('Village',forest(VILLAGE.u));
     add('Canyon',{at:onTrack(300),yaw:yawAt(300)});
   }
-  const order=river?riverOrder(forest):terrain?terrainOrder(forest):[...runs,...runs.slice().reverse()];
+  const order=swamp?swampOrder():river?riverOrder(forest):terrain?terrainOrder(forest):[...runs,...runs.slice().reverse()];
   const next=()=>new Promise(resolve=>requestAnimationFrame(resolve));
   let restore, report, cache, timer, riverTrial;
   const cancel=()=>{ stopTest=true; };
@@ -3441,7 +3469,7 @@ async function speedTest(terrain=false,river=false){
   try{
     await next();
     if(stopTest) return;
-    restore=testDrive();
+    restore=testDrive(swamp?'swamp':'canyon');
     if(terrain) cache=makeTerrainCache();
     if(river){ riverTrial=makeRiverTrial(); timer=riverTimer(R.getContext()); }
     for(const [i,{name,site,mode,round}] of order.entries()){
@@ -3492,7 +3520,7 @@ async function speedTest(terrain=false,river=false){
       }finally{ reset(); }
     }
     if(timer) for(let k=0;k<8&&timer.waiting&&!stopTest;k++){ await next(); timer.poll(); }
-    if(!stopTest) report=river?riverReport(rows,timer):speedReport(rows,terrain);
+    if(!stopTest) report=river?riverReport(rows,timer):speedReport(rows,terrain,swamp);
   }catch(err){ console.error(err); report=title+' interrupted. Please try again.'; }
   finally{
     document.removeEventListener('visibilitychange',visibility);
@@ -3511,6 +3539,7 @@ async function speedTest(terrain=false,river=false){
 $('spdb').onclick=()=>speedTest();
 $('terrainb').onclick=()=>speedTest(true);
 $('riverb').onclick=()=>speedTest(false,true);
+$('swampb').onclick=()=>speedTest(false,false,true);
 $('spdClose').onclick=()=>{ if(testing) stopTest=true; else $('spd').close(); };
 $('spd').oncancel=e=>{ if(testing){ e.preventDefault(); stopTest=true; } };
 $('spd').onclose=()=>{ last=since=performance.now(); frames=0; };
@@ -3882,7 +3911,7 @@ $('drop').onclick=()=>{ dropAll(); carryGrace=2; };
 wear(save.jeep); wallet();
 
 /* ---------- the Misty Swamp: a second land, built the first time it is visited ---------- */
-function buildSwamp(){
+function buildSwamp(skyImage){
   const G=new THREE.Group(); scene.add(G);
   const half=120;
   let seed_=977; const r01=()=>(seed_=(seed_*16807)%2147483647)/2147483647, rr=(a,b)=>a+r01()*(b-a);
@@ -3915,7 +3944,7 @@ function buildSwamp(){
 
   /* ----- what stands in it ----- */
   const clear=(x,z,road)=>near(ROUTE,x,z)>road&&near(SIDE,x,z)>road-1&&near(SHORT,x,z)>road-1.6&&near(SPUR,x,z)>road&&Math.hypot(x-camp.x,z-camp.z)>15&&Math.hypot(x-gateIn.x,z-gateIn.z)>10&&bogAt(x,z)<0.05;
-  const CS=30, bins_=new Map(), binOf=(x,z)=>{ const i=Math.floor((x+half)/CS), j=Math.floor((z+half)/CS), k=i+j*16; let b=bins_.get(k); if(!b) bins_.set(k,b={x:SWX+(i+0.5)*CS-half,z:(j+0.5)*CS-half,solid:{pos:[],uv:[],col:[],sway:[]},soft:{pos:[],uv:[],col:[],sway:[]}}); return b; };
+  const CS=30, bins_=new Map(), binOf=(x,z)=>{ const i=Math.floor((x+half)/CS), j=Math.floor((z+half)/CS), k=i+j*16; let b=bins_.get(k); if(!b) bins_.set(k,b={x:SWX+(i+0.5)*CS-half,z:(j+0.5)*CS-half,thin:{pos:[],uv:[],col:[],sway:[]},low:{pos:[],uv:[],col:[],sway:[]},solid:{pos:[],uv:[],col:[],sway:[]},soft:{pos:[],uv:[],col:[],sway:[]}}); return b; };
   const tube=(pos,nor,uv,pts,radii,sides)=>{ // a crooked limb through points, thick to thin
     const ring=pts.map((p,i)=>{ const d=new THREE.Vector3().subVectors(pts[Math.min(pts.length-1,i+1)],pts[Math.max(0,i-1)]).normalize(), a=new THREE.Vector3(0,0,1).cross(d); if(a.lengthSq()<0.01) a.set(1,0,0); a.normalize(); const b=new THREE.Vector3().crossVectors(d,a);
       return Array.from({length:sides+1},(_,j)=>{ const t=j/sides*6.2832, n_=a.clone().multiplyScalar(Math.cos(t)).addScaledVector(b,Math.sin(t)); return {p:p.clone().addScaledVector(n_,radii[i]),n:n_}; }); });
@@ -3925,14 +3954,15 @@ function buildSwamp(){
   const V=(x,y,z)=>new THREE.Vector3(x,y,z);
   const TREES=[]; // a few shapes of drowned tree, used again and again
   for(let t=0;t<6;t++){
-    const pos=[], nor=[], uv=[], tips=[], tall=rr(6,9.5), trunk=[V(0,-0.5,0),V(0,0.35,0),V(rr(-.15,.15),1.3,rr(-.15,.15))];
+    const pos=[], nor=[], uv=[], tips=[], thin=[[],[],[]], tall=rr(6,9.5), trunk=[V(0,-0.5,0),V(0,0.35,0),V(rr(-.15,.15),1.3,rr(-.15,.15))];
     for(let i=2;i<=5;i++) trunk.push(V(trunk[i].x+rr(-.45,.45), tall*(i-1)/4, trunk[i].z+rr(-.45,.45)));
     tube(pos,nor,uv,trunk,[0.95,0.62,0.36,0.29,0.22,0.16,0.09],8);
+    tube(...thin,[0,2,4,6].map(i=>trunk[i]),[0.95,0.36,0.22,0.09],3);
     for(let i=0;i<5;i++){ const a=i/5*6.28+rr(-.4,.4), out=rr(1.0,1.9); tube(pos,nor,uv,[V(Math.cos(a)*0.25,0.95,Math.sin(a)*0.25),V(Math.cos(a)*out*0.6,0.4,Math.sin(a)*out*0.6),V(Math.cos(a)*out,-0.35,Math.sin(a)*out)],[0.24,0.17,0.07],5); }
     for(let i=0;i<6;i++){ const from=trunk[3+(i%3)], a=rr(0,6.28), len=rr(1.3,3.2), up=rr(0.1,1.4), m=V(from.x+Math.cos(a)*len*0.55, from.y+up*0.35+rr(-.2,.3), from.z+Math.sin(a)*len*0.55), e=V(from.x+Math.cos(a+rr(-.4,.4))*len, from.y+up, from.z+Math.sin(a+rr(-.4,.4))*len);
-      tube(pos,nor,uv,[from,m,e],[0.16,0.09,0.02],4); tips.push(e);
+      tube(pos,nor,uv,[from,m,e],[0.16,0.09,0.02],4); tips.push(e); tube(...thin,[from,m,e],[0.16,0.09,0.03],3);
       tube(pos,nor,uv,[m,V(m.x+rr(-.7,.7),m.y+rr(.3,1),m.z+rr(-.7,.7))],[0.06,0.01],3); }
-    TREES.push({geo:geoOf(pos,nor,uv),tips,tall});
+    TREES.push({geo:geoOf(pos,nor,uv),thin:geoOf(...thin),tips,tall});
   }
   const up_=new THREE.Vector3(0,1,0), at_=new THREE.Vector3();
   const put=(out,geo,region,x,y,z,k,sy,yaw,tint)=>stamp(out,{geo,region,x:SWX+x,z,y,k,sy,yaw,tint});
@@ -3943,24 +3973,26 @@ function buildSwamp(){
     const wall=r01()<0.4, x=wall?(r01()<0.5?rr(half-22,half-2)*(r01()<0.5?-1:1):rr(-half+2,half-2)):rr(-half+4,half-4), z=wall?(Math.abs(x)>half-23?rr(-half+2,half-2):rr(half-22,half-2)*(r01()<0.5?-1:1)):rr(-half+4,half-4);
     if(!clear(x,z,6.2)) continue;
     const T=TREES[r01()*TREES.length|0], k=rr(0.65,1.2), yaw=rr(0,6.28), y=h(x,z)-0.15, b=binOf(x,z), alive=green<230&&(dead>=330||r01()<(wall?0.65:0.3));
-    put(b.solid,T.geo,'bark',x,y,z,k,k*(alive?0.85:1),yaw,alive?[0.55,0.55,0.45]:[0.72,0.74,0.66]);
+    for(const [o,geo] of [[b.solid,T.geo],[b.thin,T.thin]]) put(o,geo,'bark',x,y,z,k,k*(alive?0.85:1),yaw,alive?[0.55,0.55,0.45]:[0.66,0.80,0.80]);
     const c=Math.cos(yaw), s=Math.sin(yaw), world_=p=>[x+(p.x*c+p.z*s)*k, y+p.y*k, z+(-p.x*s+p.z*c)*k];
     if(alive){ green++;
-      for(let i=0;i<4;i++){ const [px,py,pz]=world_(T.tips[i]), kk=rr(1.5,2.4)*k; for(const m of living) put(b.soft,m.geometry,m.material.name,px,py-kk*0.45,pz,kk,kk*0.7,rr(0,6.28),[0.34,0.62,0.34]); }
+      for(let i=0;i<4;i++){ const [px,py,pz]=world_(T.tips[i]), kk=rr(1.5,2.4)*k; for(const m of living) put(b.soft,m.geometry,m.material.name,px,py-kk*0.45,pz,kk,kk*0.7,rr(0,6.28),[0.52,0.66,0.33]); }
       for(let i=0;i<5;i++){ const [px,py,pz]=world_(T.tips[r01()*T.tips.length|0]), len=rr(1.2,2.6); put(b.soft,card,'grass',px+rr(-.6,.6),py+rr(-.3,.3),pz+rr(-.6,.6),rr(0.5,0.9),-len,rr(0,6.28),[0.55,0.85,0.55]); } // moss hanging
     } else { dead++; if(r01()<0.55) for(let i=0;i<3;i++){ const [px,py,pz]=world_(T.tips[r01()*T.tips.length|0]); put(b.soft,card,'grass',px,py,pz,rr(0.35,0.6),-rr(0.7,1.6),rr(0,6.28),[0.6,0.8,0.62]); } }
     if(Math.max(Math.abs(x),Math.abs(z))<half-6) trunks.push([x,z,0.42*k]);
   }
   for(let n_=0,tries=0;n_<4200&&tries<40000;tries++){ const x=rr(-half+3,half-3), z=rr(-half+3,half-3), y=h(x,z);
     if(y>0.34||y<-0.5||near(ROUTE,x,z)<4.2||near(SHORT,x,z)<2.6||near(SIDE,x,z)<3||bogAt(x,z)>0.25) continue; n_++;
-    const k=rr(0.7,1.5), b=binOf(x,z); put(b.soft,card,'grass',x,y-0.05,z,k*0.75,k*rr(1.1,1.7),rr(0,6.28),r01()<0.25?[0.8,0.82,0.4]:[0.42,0.7,0.34]); }
+    const k=rr(0.7,1.5), b=binOf(x,z); put(b.low,card,'grass',x,y-0.05,z,k*0.75,k*rr(1.1,1.7),rr(0,6.28),r01()<0.34?[0.98,0.86,0.48]:[0.60,0.68,0.32]); }
   { const head=new THREE.CylinderGeometry(0.035,0.035,0.24,5).toNonIndexed(), stem=new THREE.CylinderGeometry(0.008,0.012,1.3,3).toNonIndexed(); head.translate(0,1.36,0); stem.translate(0,0.65,0);
     for(let i=0;i<150;i++){ const cx=rr(-half+8,half-8), cz=rr(-half+8,half-8), y=h(cx,cz); if(y>0.1||y<-0.45||!clear(cx,cz,4.5)) continue;
       for(let j=0;j<5;j++){ const x=cx+rr(-.6,.6), z=cz+rr(-.6,.6), k=rr(0.8,1.25), b=binOf(x,z); put(b.solid,head,'bark',x,y,z,1,k,0,[0.55,0.32,0.2]); put(b.solid,stem,'bark',x,y,z,1,k,0,[0.7,0.9,0.4]); } } }
   // a few boulders with moss on them
-  { for(let i=0;i<120;i++){ const x=rr(-half+6,half-6), z=rr(-half+6,half-6); if(!clear(x,z,6)) continue; const k=rr(0.4,1.5), b=binOf(x,z); put(b.solid,SCAN[i%2?'b0':'a0'],'bark',x,h(x,z)+k*0.1,z,k*1.2,k,rr(0,6.28),[0.35,0.5,0.34]); if(k>0.8) trunks.push([x,z,k*0.7]); } }
+  { for(let i=0;i<120;i++){ const x=rr(-half+6,half-6), z=rr(-half+6,half-6); if(!clear(x,z,6)) continue; const k=rr(0.4,1.5), b=binOf(x,z); const yaw=rr(0,6.28); for(const o of k>0.8?[b.solid,b.thin]:[b.solid]) put(o,SCAN[i%2?'b0':'a0'],'bark',x,h(x,z)+k*0.1,z,k*1.2,k,yaw,[0.35,0.5,0.34]); if(k>0.8) trunks.push([x,z,k*0.7]); } }
+  const barkMat=new THREE.MeshBasicMaterial({map:atlas,vertexColors:true});
+  const leafMat=plantMat.clone(); leafMat.onBeforeCompile=plantMat.onBeforeCompile; leafMat.customProgramCacheKey=plantMat.customProgramCacheKey;
   const cells=[];
-  for(const b of bins_.values()){ const list=[]; for(const [o,m] of [[b.solid,new THREE.MeshBasicMaterial({map:atlas,vertexColors:true})],[b.soft,plantMat]]) if(o.pos.length){ const mesh=still(o,null,m); G.add(mesh); list.push(mesh); } cells.push({x:b.x,z:b.z,list}); }
+  for(const b of bins_.values()){ const list=[]; for(const [o,m,part] of [[b.solid,barkMat,0],[b.thin,barkMat,1],[b.soft,leafMat,2],[b.low,leafMat,3]]) if(o.pos.length){ const mesh=still(o,null,m); mesh.userData.part=part; G.add(mesh); list.push(mesh); } cells.push({x:b.x,z:b.z,list}); }
 
   /* ----- boards, posts, lanterns, camp, gate ----- */
   const wood={pos:[],uv:[],col:[],sway:[]};
@@ -3994,7 +4026,7 @@ function buildSwamp(){
   const sign=(text,x,y,z,yaw,w,hh)=>{ const m=new THREE.MeshBasicMaterial({map:signTex(text)}); for(const back of [0,Math.PI]){ const p=new THREE.Mesh(new THREE.PlaneGeometry(w,hh),m); p.position.set(x,y,z); p.rotation.y=yaw+back; p.translateZ(0.02); G.add(p); } };
   { const x=gateIn.x-6, y=h(x,0); for(const z of [-4,4]){ box(0.55,6,0.55,x,y+2.6,z,0.4,[0.62,0.5,0.34]); lamps.push(SWX+x+0.4,y+4,z*0.86); } box(0.5,0.5,9.4,x,y+5.5,0,0,[0.6,0.48,0.32]); sign('RED CANYON',SWX+x,y+4.55,0,Math.PI/2,5.6,1.4); }
   sign('SWAMP CAMP',SWX+camp.x+8,h(camp.x+8,camp.z-8)+4.9,camp.z-5.2,0,4.2,1.05);
-  { const mesh=still(wood,null,new THREE.MeshBasicMaterial({map:atlas,vertexColors:true})); G.add(mesh); }
+  { const mesh=still(wood,null,barkMat); G.add(mesh); }
 
   /* ----- lily pads ----- */
   { const [c,g]=canvas(256,128);
@@ -4013,7 +4045,8 @@ function buildSwamp(){
   /* ----- the ground ----- */
   const trackRT_=new THREE.WebGLRenderTarget(2048,2048,{format:THREE.RGFormat,depthBuffer:false,generateMipmaps:false,minFilter:THREE.LinearFilter});
   R.setRenderTarget(trackRT_); R.clear(); R.setRenderTarget(null);
-  const groundU=Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog),{mudT:{value:tex.mud},dryT:{value:tex.dry},nMud:{value:tex.nMud},trackT:{value:trackRT_.texture},uCar:carU.uCar,uCarK:carU.uCarK});
+  const groundU=Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog),{mudT:{value:tex.mud},dryT:{value:tex.dry},nMud:{value:tex.nMud},trackT:{value:trackRT_.texture},uCar:carU.uCar,uCarK:carU.uCarK,
+    skyC:{value:new THREE.Vector3()},sunC:{value:new THREE.Vector3()},mossC:{value:new THREE.Vector3()},sheen:{value:new THREE.Vector3()}});
   const gmat=new THREE.ShaderMaterial({fog:true,uniforms:groundU,
     vertexShader:`#include <common>
     #include <fog_pars_vertex>
@@ -4023,12 +4056,12 @@ function buildSwamp(){
     }`,
     fragmentShader:`#include <common>
     #include <fog_pars_fragment>
-    uniform sampler2D mudT,dryT,nMud,trackT; uniform vec4 uCar; uniform float uCarK; varying vec4 vL; varying vec3 vW,vN;
+    uniform sampler2D mudT,dryT,nMud,trackT; uniform vec4 uCar; uniform float uCarK; uniform vec3 skyC,sunC,mossC,sheen; varying vec4 vL; varying vec3 vW,vN;
     void main(){
       vec2 p=vW.xz; vec3 m=texture2D(mudT,p*.19).rgb, g=texture2D(dryT,p*.23).rgb, far=texture2D(mudT,p*.027+.31).rgb;
       float patchy=dot(far,vec3(.3,.6,.1))/.12;
       float moss=smoothstep(.35,.65,vL.x+(dot(g,vec3(.3,.6,.1))-.2)*1.4+(patchy-1.)*.35)*(1.-vL.z)*(1.-vL.y);
-      vec3 alb=mix(m*vec3(.62,.58,.46), g*vec3(.34,.74,.24)+vec3(.006,.014,.002), moss);
+      vec3 alb=mix(m*vec3(.62,.58,.46), g*mossC+vec3(.006,.014,.002), moss);
       alb*=.72+.34*clamp(patchy,.4,1.7);
       alb=mix(alb,m*vec3(.30,.24,.17),vL.z);                                  // bog: black and rich
       float wet=max(smoothstep(.22,-.03,vW.y),vL.z);
@@ -4036,13 +4069,13 @@ function buildSwamp(){
       alb*=1.-tk.r*.45; alb+=tk.g*.02;
       vec3 bump=texture2D(nMud,p*.19).xyz*2.-1.;
       vec3 n=normalize(vN+vec3(bump.x,0.,-bump.y)*(.7-.4*moss));
-      vec3 light=vec3(.62,.72,.68)*(.55+.45*n.y)+vec3(1.05,1.02,.82)*max(dot(n,${S3}),0.);
+      vec3 light=skyC*(.55+.45*n.y)+sunC*max(dot(n,${S3}),0.);
       vec3 col=alb*light*(1.-wet*.38)*vL.w;
       vec2 d=p-uCar.xy, q=vec2(dot(d,uCar.zw),dot(d,vec2(-uCar.w,uCar.z)));
       col*=1.-.6*uCarK*smoothstep(1.,.35,length(q*vec2(.36,.78)));
       vec3 V=normalize(vW-cameraPosition);
-      float glint=pow(max(dot(reflect(V,n),normalize(vec3(.3,.8,.2))),0.),26.);
-      col+=vec3(.32,.38,.36)*(glint*.5+pow(1.-max(dot(-V,n),0.),4.)*.35)*wet;    // the sky in the wet
+      float glint=pow(max(dot(reflect(V,n),${S3}),0.),26.);
+      col+=sheen*(glint*.5+pow(1.-max(dot(-V,n),0.),4.)*.35)*wet;    // the sky in the wet
       gl_FragColor=vec4(col,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -4064,12 +4097,13 @@ function buildSwamp(){
   }
 
   /* ----- still, murky water ----- */
-  const rt=new THREE.WebGLCubeRenderTarget(128,{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
+  const rt=new THREE.WebGLCubeRenderTarget(256,{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
   { const wN=96, pos=[], dep=[], bg=[], idx=[];
     for(let j=0;j<=wN;j++) for(let i=0;i<=wN;i++){ const x=i/wN*half*2-half, z=j/wN*half*2-half; pos.push(SWX+x,0,z); dep.push(-h(x,z)); bg.push(bogAt(x,z)); }
     for(let j=0;j<wN;j++) for(let i=0;i<wN;i++){ const a=j*(wN+1)+i, b=a+wN+1; if(Math.max(dep[a],dep[a+1],dep[b],dep[b+1])>0) idx.push(a,b,a+1, b,b+1,a+1); }
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('depth',new THREE.Float32BufferAttribute(dep,1)); g.setAttribute('bog',new THREE.Float32BufferAttribute(bg,1)); g.setIndex(idx); g.computeBoundingSphere();
-    const uni=Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog),waterU,{trackT:{value:trackRT_.texture},envT:{value:rt.texture},probe:{value:new THREE.Vector3(SWX-10,1.6,8)}});
+    const uni=Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog),waterU,{trackT:{value:trackRT_.texture},envT:{value:rt.texture},probe:{value:new THREE.Vector3(SWX-10,1.6,8)},mirrorC:{value:new THREE.Vector3()}});
+    G.userData.mirror=uni.mirrorC.value; G.userData.tracks=uni.trackT;
     const water=new THREE.Mesh(g,new THREE.ShaderMaterial({fog:true,transparent:true,depthWrite:false,uniforms:uni,
       vertexShader:`#include <common>
       #include <fog_pars_vertex>
@@ -4079,7 +4113,7 @@ function buildSwamp(){
       }`,
       fragmentShader:`#include <common>
       #include <fog_pars_fragment>
-      uniform sampler2D nT,trackT; uniform samplerCube envT; uniform float uTime,stir; uniform vec3 carP,carV,probe; uniform vec2 carH; varying float vD,vB; varying vec3 vW;
+      uniform sampler2D nT,trackT; uniform samplerCube envT; uniform float uTime,stir; uniform vec3 carP,carV,probe,mirrorC; uniform vec2 carH; varying float vD,vB; varying vec3 vW;
       void main(){
         if(vD<=0.) discard;
         vec2 p=vW.xz; vec3 V=normalize(vW-cameraPosition);
@@ -4088,7 +4122,7 @@ function buildSwamp(){
         if(stir>.01){ slope+=off/r*sin(r*5.5-uTime*10.)*.19*exp(-r*.32)*stir; churn=clamp(smoothstep(4.2,1.4,r)*stir*1.2,0.,1.); }
         vec3 n=normalize(vec3(-slope.x,1.,-slope.y)), R=reflect(V,n); R.y=max(R.y,.02); R=normalize(R);
         vec3 o=vW-probe; float bb=dot(o,R), cc=dot(o,o)-3600.;
-        vec3 refl=textureCube(envT,o+R*(sqrt(max(bb*bb-cc,0.))-bb),churn*3.).rgb*vec3(.72,.8,.74);
+        vec3 refl=textureCube(envT,o+R*(sqrt(max(bb*bb-cc,0.))-bb),churn*3.).rgb*mirrorC;
         if(r<9.){ vec3 lo=vec3(dot(off,carH), vW.y-carP.y, dot(off,vec2(-carH.y,carH.x))), ld=vec3(dot(R.xz,carH), R.y, dot(R.xz,vec2(-carH.y,carH.x)));
           vec3 i_=1./(ld+vec3(1e-4)), t0=(vec3(-2.3,.5,-1.15)-lo)*i_, t1=(vec3(2.3,2.6,1.15)-lo)*i_, mn=min(t0,t1), mx=max(t0,t1);
           float hit=smoothstep(-.12,.4,min(min(mx.x,mx.y),mx.z)-max(max(max(mn.x,mn.y),mn.z),0.)); refl=mix(refl,vec3(.02,.03,.03),hit*.85); }
@@ -4111,25 +4145,53 @@ function buildSwamp(){
   }
 
   /* ----- the far forest, mist and fireflies ----- */
-  const haze=new THREE.Color(0x8fa093);
-  { const [c,g]=canvas(2048,256);
-    const layer=(tone,base,tall,count)=>{ g.strokeStyle=g.fillStyle=tone; g.lineCap='round';
-      for(let i=0;i<count;i++){ const x=i/count*2048+rr(-14,14), top=base-rr(tall*0.45,tall);
-        for(const xx of [x,x-2048,x+2048]){ g.lineWidth=rr(3,8); g.beginPath(); g.moveTo(xx,256); g.lineTo(xx+rr(-8,8),top); g.stroke();
-          g.lineWidth=2.2; for(let k=0;k<5;k++){ const y=top+rr(0,tall*0.5); g.beginPath(); g.moveTo(xx,y); g.lineTo(xx+rr(-30,30),y-rr(4,30)); g.stroke(); } }
-        if(r01()<0.5) for(let k=0;k<22;k++){ g.globalAlpha=0.55; g.beginPath(); g.ellipse(x+rr(-26,26),top+rr(-8,34),rr(8,18),rr(5,11),0,0,7); g.fill(); g.globalAlpha=1; } }
-      g.fillRect(0,base,2048,256-base); };
-    layer('#7d8f83',196,160,80); layer('#667a6c',222,130,70); layer('#4b5f52',244,100,60);
+  let dome;
+  { // a photographed sky, drawn last of the solid things so that only what stays open is filled in
+    const pos=[], uv=[], idx=[], W=48, T=12;
+    for(let j=0;j<=T;j++) for(let i=0;i<=W;i++){ const e=j/T*1.5708, a=(i/W-0.5)*6.28319; pos.push(Math.cos(a)*Math.cos(e),Math.sin(e),Math.sin(a)*Math.cos(e)); uv.push(i/W,0.004+j/T*0.99); }
+    for(let i=0;i<=W;i++){ const a=(i/W-0.5)*6.28319; pos.push(Math.cos(a),-0.25,Math.sin(a)); uv.push(i/W,0.004); }
+    for(let i=0;i<W;i++){ for(let j=0;j<T;j++){ const k=j*(W+1)+i; idx.push(k,k+1,k+W+1,k+1,k+W+2,k+W+1); } const k=(T+1)*(W+1)+i; idx.push(k,k+1,i,k+1,i+1,i); }
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx);
+    let map;
+    if(skyImage){ map=new THREE.Texture(skyImage); map.wrapS=THREE.RepeatWrapping; }
+    else { const [c,q_]=canvas(4,256), f=q_.createLinearGradient(0,0,0,256); f.addColorStop(0,'#4d6675'); f.addColorStop(0.6,'#8ba0ab'); f.addColorStop(1,'#a5b0ae'); q_.fillStyle=f; q_.fillRect(0,0,4,256); map=new THREE.Texture(c); } // offline before the first visit
+    map.colorSpace=THREE.SRGBColorSpace; map.generateMipmaps=false; map.minFilter=THREE.LinearFilter; map.needsUpdate=true;
+    dome=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{map:{value:map}},side:THREE.DoubleSide,depthWrite:false,depthFunc:THREE.LessEqualDepth,
+      vertexShader:'varying vec2 u; void main(){ u=uv; vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.); gl_Position=p.xyww; }',
+      fragmentShader:`uniform sampler2D map; varying vec2 u; void main(){ vec3 c=texture2D(map,u).rgb; float l=dot(c,vec3(.3,.59,.11)); c=max(mix(vec3(l),c,1.45),0.); c=c*1.12+c*c*.6; c*=mix(vec3(.80,.97,1.20),vec3(1.02,1.,.98),smoothstep(.22,.62,l)); gl_FragColor=vec4(c,1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`}));
+    dome.frustumCulled=false; dome.renderOrder=1e3; dome.matrixAutoUpdate=false; G.add(dome); }
+  { // the far forest: three rows of crowns, lit from where the sun stands
+    const LONG=1118, TALL=36, [c,g]=canvas(4096,256); g.scale(4096/LONG,-256/TALL); g.translate(0,-TALL);
+    const mix=(a,b,t)=>a+(b-a)*t;
+    for(const [far,base,low,high,count] of [[0.66,6,6,11,250],[0.46,4.5,5,10,230],[0.26,3,3.5,8,250]]){
+      for(let i=0;i<count;i++){
+        const x=(i+rr(-.6,.6))/count*LONG, th=x/LONG*6.28319, lit=0.5-0.5*(Math.sin(th)*SUN.x+Math.cos(th)*SUN.z)/Math.hypot(SUN.x,SUN.z);
+        const tall=rr(low,high), wide=rr(2.6,5.2), warm=r01();
+        for(let k=0;k<46;k++){
+          const a=rr(0,6.28), r=Math.sqrt(r01()), px_=x+Math.cos(a)*r*wide, up=0.5+0.5*Math.sin(a)*r, y=base+tall*(0.12+0.88*up)*(1-0.22*Math.abs(Math.cos(a)*r)), s=rr(0.45,1.25);
+          const l=(0.34+0.66*up*rr(0.6,1))*mix(0.55,1.12,lit), q_=[mix(74,104,warm)*l,mix(92,104,warm)*l,mix(48,50,warm)*l];
+          g.fillStyle=`rgb(${mix(q_[0],150,far)|0},${mix(q_[1],163,far)|0},${mix(q_[2],165,far)|0})`;
+          for(const o of px_<8?[0,LONG]:px_>LONG-8?[0,-LONG]:[0]){ g.beginPath(); g.ellipse(px_+o,y,s,s*0.7,0,0,7); g.fill(); }
+        }
+      }
+      g.fillStyle=`rgb(${mix(40,150,far)|0},${mix(48,163,far)|0},${mix(28,165,far)|0})`; g.fillRect(0,-2,LONG,base+low*0.35+2);
+    }
     const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.wrapS=THREE.RepeatWrapping;
-    const wall=new THREE.Mesh(new THREE.CylinderGeometry(178,178,56,48,1,true),new THREE.MeshBasicMaterial({map:t,transparent:true,side:THREE.BackSide,fog:false,depthWrite:false})); wall.position.set(SWX,24,0); wall.renderOrder=-1; G.add(wall); }
+    const wall=new THREE.Mesh(new THREE.CylinderGeometry(178,178,TALL,48,1,true),new THREE.MeshBasicMaterial({map:t,transparent:true,side:THREE.BackSide,fog:false,depthWrite:false})); wall.position.set(SWX,TALL/2-2,0); wall.renderOrder=-1; G.add(wall); }
   const glowTex=glowMat.map;
   { const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(lamps,3));
-    G.add(new THREE.Points(g,new THREE.PointsMaterial({map:glowTex,color:0xffb45a,size:2.6,transparent:true,opacity:0.85,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}))); }
+    G.add(G.userData.glow=new THREE.Points(g,new THREE.PointsMaterial({map:glowTex,color:0xffb45a,size:2.6,transparent:true,opacity:0.85,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}))); }
   const flies=new Float32Array(90*3), flyG=new THREE.BufferGeometry(); for(let i=0;i<90;i++) flies.set([rr(-18,18),rr(0.4,2.8),rr(-18,18)],i*3);
   flyG.setAttribute('position',new THREE.BufferAttribute(flies.slice(),3).setUsage(THREE.DynamicDrawUsage));
   const fly=new THREE.Points(flyG,new THREE.PointsMaterial({map:glowTex,color:0xd8ff7a,size:0.28,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})); fly.frustumCulled=false; G.add(fly);
   const mistTex=(()=>{ const [c,g]=canvas(128,64); for(let i=0;i<60;i++){ const x=rr(22,106), y=rr(22,44), r=rr(9,20), gr=g.createRadialGradient(x,y,0,x,y,r); gr.addColorStop(0,'rgba(255,255,255,.16)'); gr.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=gr; g.fillRect(0,0,128,64); } return new THREE.CanvasTexture(c); })();
   const mists=Array.from({length:12},(_,i)=>{ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:mistTex,color:0xc8d8cc,transparent:true,depthWrite:false,opacity:0.34,fog:false})); s.scale.set(rr(13,22),rr(2.6,4.2),1); s.renderOrder=3; G.add(s); return {s,dx:rr(-30,30),dz:rr(-30,30),v:rr(0.25,0.7)}; });
+
+  const FULL=66; // farther than this a tree is its light twin; ground grass has sunk away by 53 m plus half a cell
+  let veil=0.34, open_=true;
 
   /* ----- the physics ----- */
   { const pos=new Float32Array((N+1)*(N+1)*3), idx=new Uint32Array(N*N*6);
@@ -4146,16 +4208,26 @@ function buildSwamp(){
     line(ROUTE,'#fff4dc',4.5); line(SHORT,'#ffc53d',3.5,[7,6]); line(SIDE,'#63b6ff',3); g.setLineDash([]);
     return c; })();
 
-  return {group:G, height:height_, bog, mud, waterAt:waterAt_, anchors, trackRT:trackRT_, haze, still:still_, rt, half,
+  return {group:G, height:height_, bog, mud, waterAt:waterAt_, anchors, trackRT:trackRT_, still:still_, rt, half,
     gate:{x:SWX+gateIn.x-6,z:0}, entry:{x:SWX+gateIn.x+4,z:0,yaw:0}, camp:{x:SWX+camp.x,z:camp.z},
     truckSpot:{x:SWX+52,z:-3,yaw:2.35},
-    cull(ax,az){ for(const c of cells){ const on=Math.hypot(c.x-ax,c.z-az)<92; for(const m of c.list) m.visible=on; } for(const c of chunks_) c.mesh.visible=Math.hypot(c.x-ax,c.z-az)<110; },
+    // Two ways to see it: the clear day it is played in, and the old thick mist, kept for the Swamp test.
+    look(clear){ open_=clear; dome.visible=clear; fly.visible=!clear; G.userData.glow.material.opacity=clear?0.3:0.85;
+      veil=clear?0.15:0.34; 
+      barkMat.color.setRGB(...(clear?[1.12,1.06,0.96]:[1,1,1])); leafMat.color.setRGB(...(clear?[1.28,1.12,0.86]:[1,1,1]));
+      groundU.skyC.value.set(...(clear?[0.66,0.76,0.80]:[0.62,0.72,0.68])); groundU.sunC.value.set(...(clear?[1.95,1.62,1.12]:[1.05,1.02,0.82]));
+      groundU.mossC.value.set(...(clear?[0.62,0.86,0.30]:[0.34,0.74,0.24])); groundU.sheen.value.set(...(clear?[0.52,0.58,0.62]:[0.32,0.38,0.36]));
+      G.userData.mirror.set(...(clear?[0.86,0.93,0.98]:[0.72,0.8,0.74])); },
+    cull(ax,az){ for(const c of cells){ const d=Math.hypot(c.x-ax,c.z-az); for(const m of c.list){ const k=m.userData.part; m.visible=!open_?k!==1&&d<92:k===0?d<FULL:k===1?d>=FULL:k===2||d<78; } } for(const c of chunks_) c.mesh.visible=open_||Math.hypot(c.x-ax,c.z-az)<110; },
+    parts:{plants:cells.flatMap(c=>c.list),ground:chunks_.map(c=>c.mesh),water:[G.userData.water]},
+    bindTracks(t){ this.trackRT=t; groundU.trackT.value=G.userData.tracks.value=t.texture; },
     tick(t,x,z){ // fireflies drift round the jeep, mist crawls over the water
       const a=flyG.attributes.position.array; for(let i=0;i<90;i++){ const bx=flies[i*3], by=flies[i*3+1], bz=flies[i*3+2], wrapx=((bx-x)%36+54)%36-18, wrapz=((bz-z)%36+54)%36-18;
         a[i*3]=x+wrapx+Math.sin(t*0.7+i)*0.8; a[i*3+1]=by+Math.sin(t*1.3+i*2.7)*0.35; a[i*3+2]=z+wrapz+Math.cos(t*0.6+i*1.9)*0.8; }
       flyG.attributes.position.needsUpdate=true;
-      for(const m of mists){ const wx=((m.dx+t*m.v-x)%70+105)%70-35, wz=((m.dz-z)%70+105)%70-35; m.s.position.set(x+wx,0.9,z+wz); m.s.material.opacity=0.34*smooth(35,24,Math.max(Math.abs(wx),Math.abs(wz)))*smooth(5,12,Math.hypot(wx,wz)); } },
-    photograph(){ const hidden=[car,G.userData.water,fly,...mists.map(m=>m.s)]; for(const o of hidden) o.visible=false; this.cull(SWX-10,8); const eye=new THREE.CubeCamera(0.6,400,rt); eye.position.set(SWX-10,1.6,8); eye.update(R,scene); R.setRenderTarget(null); for(const o of hidden) o.visible=true; },
+      for(const m of mists){ const wx=((m.dx+t*m.v-x)%70+105)%70-35, wz=((m.dz-z)%70+105)%70-35; m.s.position.set(x+wx,0.9,z+wz); m.s.material.opacity=veil*smooth(35,24,Math.max(Math.abs(wx),Math.abs(wz)))*smooth(5,12,Math.hypot(wx,wz)); } },
+    photograph(){ const hidden=[car,G.userData.water,fly,...mists.map(m=>m.s)]; for(const o of hidden) o.visible=false; this.cull(SWX-10,8); const eye=new THREE.CubeCamera(0.6,400,rt); eye.position.set(SWX-10,1.6,8); eye.update(R,scene); R.setRenderTarget(null); for(const o of hidden) o.visible=o!==fly||!open_;
+      const pm=new THREE.PMREMGenerator(R); this.env=pm.fromCubemap(rt.texture).texture; pm.dispose(); scene.environment=this.env; },
   };
 }
 
@@ -4267,12 +4339,15 @@ function truckTick(time){
 }
 
 /* passing between the two lands */
-const LOOK_OF={ canyon:{fog:0xc4ada8,near:18,far:300,env:1,sun:[1,0.74,0.48],power:3.0}, swamp:{fog:0x8fa093,near:9,far:100,env:0.85,sun:[0.9,0.96,0.86],power:2.3} };
-function setZone(z){
-  zone=z; const L=LOOK_OF[z];
+const LOOK_OF={ canyon:{fog:0xc4ada8,near:18,far:300,env:1,sun:[1,0.74,0.48],power:3.0}, swamp:{fog:0xa3b0b3,near:16,far:26,env:1,sun:[1,0.88,0.68],power:3.2}, mist:{fog:0x8fa093,near:9,far:100,env:0.85,sun:[0.9,0.96,0.86],power:2.3} };
+function setZone(z,mist=false){
+  zone=z; const L=lookNow=LOOK_OF[mist?'mist':z];
+  if(SW&&z==='swamp') SW.look(!mist);
   canyon.visible=z==='canyon'; if(SW) SW.group.visible=z==='swamp';
   scene.fog.color.set(L.fog); scene.fog.near=L.near; scene.fog.far=L.far; scene.environmentIntensity=L.env; sun.color.setRGB(...L.sun);
-  scene.background=z==='swamp'?new THREE.Color(0xa3b2a5):sky;
+  scene.background=z==='swamp'?new THREE.Color(mist?0xa3b2a5:L.fog):sky;
+  scene.environment=z==='swamp'&&SW?.env||sky.userData.env;
+  $('swampb').hidden=z!=='swamp';
   if(truck) truck.group.visible=z==='swamp';
   for(const s of flare) s.visible=false;
 }
@@ -4282,7 +4357,7 @@ async function travel(to){
   winchOff(); halt(); setStage('travel'); $('cap').textContent=to==='swamp'?'The Misty Swamp':'Red Canyon'; fade(1);
   await wait(550);
   const first=to==='swamp'&&!SW;
-  if(first){ SW=buildSwamp(); SW.group.visible=false; addCampMarker(); }
+  if(first){ SW=buildSwamp(await images.loadAsync('tex/swamp_sky.jpg').catch(()=>null)); SW.group.visible=false; addCampMarker(); }
   setZone(to);
   const at=to==='swamp'?SW.entry:canyonEntry;
   way=1; place(at.x,at.z,at.yaw); car.position.copy(is.p); car.quaternion.copy(is.q); carryGrace=2; lastVel.set(0,0,0); acc3.set(0,0,0); smoothA.set(0,0,0);

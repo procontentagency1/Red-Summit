@@ -103,3 +103,7 @@ diambil dari tombol Speed test, Terrain test atau River test dalam permainan.
 - File antara (.blend, hasil bake) dan foto hasil tes: bisa dibuat ulang.
 - Argumen dan urutan menjalankan skrip Blender tidak tercatat lengkap. Skrip Blender belum dijalankan ulang dari repo.
 - Skrip tambalan sekali pakai dari awal pengerjaan: hasilnya sudah ada di dalam game.
+
+## Pemeriksaan rawa
+Setelah bagian 6 di `HANDOFF.md`, dari `tools/test`: `node swamp.js` menguji Swamp test dengan jam buatan.
+`node swamp_capture.js _t2 folder` memotret delapan sudut tetap beserta panggilan gambar dan segitiganya.

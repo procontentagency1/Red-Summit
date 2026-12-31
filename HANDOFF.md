@@ -15,7 +15,23 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 - `IDEAS.md`: rencana bertahap yang sudah disetujui.
 
 ## 3. Kondisi sekarang
-**Tahap 6 disetujui, mulai dari Misty Swamp.** Baca [acuan visual dan batasan](IDEAS.md#acuan-visual-tahap-6). Acuan game sebelum perubahan adalah `b4dea25`, versi 20261231.3. Percobaan visual masih berlangsung. Tes rawa harus terpisah dari River test.
+**20261231.4 • Tahap 6 langkah 1 dan 2, Misty Swamp siang cerah.** Belum diuji di HP.
+Baca [hasil dan cara tes](IDEAS.md#rawa-cerah-202612314) dan
+[acuan visual](IDEAS.md#acuan-visual-tahap-6). Versi pembanding `e5ee1a8`.
+
+- Langit foto berawan, kabut tipis, cahaya hangat, rumput zaitun dan jerami,
+  hutan jauh baru, pantulan air 256. Kode ada di `buildSwamp`, `look`,
+  `LOOK_OF` dan `setZone`. Map utama tidak berubah.
+- Tes HP berikutnya: masuk rawa, menu, **Swamp test** (52 sesi pendek, sekitar
+  3–4 menit), Copy results. Clear day dibanding Old mist dalam satu sesi.
+  Bagian parts menunjukkan beban tanaman, air dan tanah.
+- Di Chromium satu gambar 9–14% lebih lama dari kabut lama. Tunggu angka HP
+  sebelum menambah detail. Jika turun jauh, kurangi pohon jauh dan panggilan
+  gambar lebih dulu.
+- Urutan berikutnya yang disetujui pemilik: air dan pohon jauh, rumput
+  berlapis dekat jeep, lalu lumpur dan cipratan. Uji HP di tiap langkah.
+- Pohon rawa memakai satu urutan acak `r01`. Jangan menambah atau mengurangi
+  pemakaian `r01` sebelum bagian far forest, karena rintangan akan bergeser.
 
 **20261231.3 • Tahap 5 selesai di HP.** [Hasil Android](IDEAS.md#river-test-hp-202612313)
 untuk `eced454`. Crossing Normal 23,4 FPS, 1% low 10,4. Flat regular
@@ -469,6 +485,7 @@ Setelah langkah di atas, masih di `tools/test` dengan `_t2.html`, jalankan juga
     node speed.js
     node speed.js terrain
     node river.js
+    node swamp.js
 
 Periksa semua baris PASS, daftar error kosong dan hasil r45.js tanpa tersangkut.
 Tes ini menggunakan jam buatan. Ukur FPS dengan menu game di perangkat nyata.

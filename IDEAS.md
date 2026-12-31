@@ -10,7 +10,8 @@ Mulai dari posisi sekarang dan urutan optimasi selanjutnya. Bagian bertanggal me
 
 ## Posisi sekarang
 
-**Acuan kode 20261231.3.** [Tahap 5](#lapisan-sungai-202612313)
+**Versi terbaru 20261231.4**, lihat [rawa cerah](#rawa-cerah-202612314).
+**Acuan sungai 20261231.3.** [Tahap 5](#lapisan-sungai-202612313)
 selesai. [Hasil HP dan usulan berikutnya](#river-test-hp-202612313) mengarahkan
 percobaan ke material tanah biasa sambil mempertahankan pantulan.
  [Tahap 4](#warna-dan-normal-202612312)
@@ -1551,3 +1552,37 @@ tetap sekali saat membangun rawa, dan rumpun selektif. Jangan menggeser
 urutan angka acak yang menentukan letak batang, rintangan atau jangkar.
 Bandingkan kamera tetap, jumlah panggilan gambar, segitiga, fisika dan
 sendatan di HP. Sasaran 30 FPS masih perlu dibuktikan.
+
+## Rawa cerah 20261231.4
+
+Pemilik memilih siang cerah dengan kabut tipis rendah di atas air. Langit
+memakai `sunflowers_puresky` dari Poly Haven (CC0), separuh atas 4096 × 1024,
+301 KB, dimuat saat rawa pertama dikunjungi. Matahari foto searah dengan `SUN`.
+Jika gagal dimuat (offline), langit gradasi dipakai.
+
+- Langit digambar setelah benda padat, jadi hanya mengisi piksel terbuka.
+- `fogFar` di bawah 150 menandai rawa dan mengatur tebal kabut. 100 sama
+  dengan kabut lama. Rawa cerah memakai 26.
+- Di atas 66 m batang pohon diganti versi ringan dari titik yang sama. Rumput
+  tanah dipisah dan dilewati di atas 78 m, karena sudah tenggelam di 53 m.
+- Tampilan lama tersimpan sebagai Old mist, hanya untuk Swamp test.
+
+| Sudut | Panggilan lama → baru | Segitiga lama → baru |
+|---|---:|---:|
+| gate | 100 → 223 | 157.014 → 262.354 |
+| route | 104 → 164 | 157.089 → 200.145 |
+| bog | 104 → 144 | 175.703 → 194.835 |
+| water | 105 → 137 | 160.318 → 188.725 |
+| camp | 60 → 67 | 145.763 → 149.180 |
+
+Waktu gambar SwiftShader, median 5 pasangan berselang: gate 311 → 356 ms,
+water 295 → 331 ms, boardwalk 331 → 361 ms. Ini bukan FPS HP.
+
+Bukti lain: 7.383 benda padat identik dengan versi lama, rute rawa berakhir di
+posisi yang sama, fisika map utama identik 5.652 langkah, dua gambar tanah map
+utama identik per piksel. deploy, r45, speed, speed terrain, river dan swamp lulus.
+
+Yang masih jauh dari acuan: daun pohon bersegi kasar, rumput berupa rumpun
+terpisah, terlalu banyak pohon mati, lumpur belum bergumpal, dan papan kayu
+terlalu merah. Pohon mati punya benda padat. Mengurangi jumlahnya mengubah
+rintangan, jadi tanyakan pemilik dulu.
