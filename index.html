@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Red Summit</title>
-<meta name="rs-version" content="20261231.4">
+<meta name="rs-version" content="20261231.5">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1c0f09">
 <meta name="mobile-web-app-capable" content="yes">
@@ -288,6 +288,11 @@ THREE.ShaderChunk.fog_fragment=`#ifdef USE_FOG
     vec3 haze=fogColor*mix(vec3(1.),vec3(.95,1.02,1.09),low*(1.-mist)); // bluer where it lies in the valleys
     gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(haze,vec3(1.,.86,.70),s),min(f,mix(.87,.94,mist))); }
 #endif`;
+
+// The swamp's own print: real blacks, a firm curve, warm light. Same black point and spread as the reference photographs.
+const PRINT=`vec3 printed(vec3 c){ c=max(c-vec3(.074,.070,.082),0.)*vec3(1.23,1.18,1.13); float l=dot(c,vec3(.3,.59,.11)); c=max(mix(vec3(l),c,.74),0.); c=min(c,1.); c=mix(c,c*c*(3.-2.*c),.55); return c*mix(vec3(1.05,1.,.88),vec3(1.02,1.,.96),l)+vec3(.012,.010,.006); }`;
+THREE.ShaderChunk.fog_pars_fragment+='\n#if defined(USE_FOG)&&defined(TONE_MAPPING)\n'+PRINT+'\n#endif';
+THREE.ShaderChunk.fog_fragment+='\n#if defined(USE_FOG)&&defined(TONE_MAPPING)\n if(fogFar<150.) gl_FragColor.rgb=printed(gl_FragColor.rgb);\n#endif';
 
 const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance',stencil:false});
 R.toneMapping=THREE.CustomToneMapping; R.toneMappingExposure=1.0;
@@ -1042,7 +1047,8 @@ const sunAt=(x,z)=>{ if(x>1000) return 0.8; const u=(x-X0)/WIDE, w=(z+HALF)/SIZE
 
 /* tyre ruts: the wheels paint into a picture of the whole land, which the ground then reads */
 let trackRT=new THREE.WebGLRenderTarget(3072,1536,{format:THREE.RGFormat,depthBuffer:false,generateMipmaps:false,minFilter:THREE.LinearFilter});
-R.setRenderTarget(trackRT); R.clear(); R.setRenderTarget(null);
+const wipe=rt=>{ const was=R.getClearColor(new THREE.Color()), a=R.getClearAlpha(); R.setClearColor(0,0); rt.scissorTest=false; R.setRenderTarget(rt); R.clear(); R.setRenderTarget(null); R.setClearColor(was,a); };
+wipe(trackRT);
 const TQ=4, tpos=new Float32Array(TQ*6*3), tq=new Float32Array(TQ*6), tamt=new Float32Array(TQ*6);
 const tgeo=new THREE.BufferGeometry(); tgeo.setAttribute('position',new THREE.BufferAttribute(tpos,3)); tgeo.setAttribute('across',new THREE.BufferAttribute(tq,1)); tgeo.setAttribute('amt',new THREE.BufferAttribute(tamt,1));
 const trackScene=new THREE.Scene();
@@ -2547,7 +2553,7 @@ function placeShadow(x,y,z,yaw,dt){
   }
   carU.uShadeRadius.value=radius;
   sun.target.position.set(cx,y,cz); sun.position.copy(sun.target.position).addScaledVector(SUN,40);
-  shade+=(sunAt(x,z)-shade)*Math.min(1,dt*8);
+  shade+=((x>1000?SW.sunAt(x,y+0.9,z):sunAt(x,z))-shade)*Math.min(1,dt*8);
   sun.intensity=lookNow.power*(0.3+0.7*shade); patchMat.opacity=0.48*shade;
 }
 const [gc,g2]=canvas(64);
@@ -3242,9 +3248,9 @@ function prepareRun(site,mode){
   key.g=false; stick=steer=acc=sunk=spinExtra=frameNo=kick=kickV=airTime=fallSpeed=lastSpeed=0;
   lastVel.set(0,0,0); zoom=1; cam.fov=50; cam.updateProjectionMatrix();
   rolled.fill(0); ownAt=null; groundOwn.set(1e4,1e4,0);
-  trackRT.scissorTest=false; R.setRenderTarget(trackRT); R.clear(); R.setRenderTarget(null);
+  wipe(trackRT);
   wading=mudWait=waterU.stir.value=washU.power.value=0;
-  if(site.swamp){ setZone('swamp',mode==='Old mist'); R.setRenderTarget(SW.trackRT); SW.trackRT.scissorTest=false; R.clear(); R.setRenderTarget(null); }
+  if(site.swamp) wipe(SW.trackRT);
   skipPrints=mode==='Without deep tracks';
   patchGround.visible=!skipPrints; oldRays=mode==='Physics, old way';
   place(x,z,site.yaw); raysStale=true;
@@ -3272,7 +3278,8 @@ function prepareRun(site,mode){
   if(mode==='Without grass') hide=[debris.hold,...clumps.map(c=>c.grass).filter(Boolean),...flowerCells.map(c=>c.m)];
   if(mode==='Without trees') hide=treeBatches;
   if(mode==='Without water'||mode==='Without ground and water') hide.push(...waters.map(w=>w.mesh));
-  if(site.swamp&&mode==='No plants') hide=SW.parts.plants;
+  if(site.swamp&&mode==='No grass') hide=SW.parts.grass;
+  if(site.swamp&&mode==='No trees') hide=SW.parts.trees;
   if(site.swamp&&mode==='No water') hide=SW.parts.water;
   if(site.swamp&&mode==='No ground') hide=SW.parts.ground;
   if(mode==='Without ford stones') hide=[fordStones.mesh];
@@ -3388,24 +3395,22 @@ function riverOrder(forest){
   for(const mode of modes.slice().reverse()) add('River',mode,2);
   return list;
 }
-// The clear day against the old mist, in pairs whose order alternates. The other
-// three modes only show where the time goes and are never used for driving.
+// As played, against the same view without one of its parts. The order turns round
+// every round. The other modes only show where the time goes, never used for driving.
+const swampModes=['As played','No grass','No trees','No water','No ground'];
 function swampOrder(){
   const at=(x,z,yaw,rolling)=>({at:[SWX+x,z],yaw,rolling,swamp:true});
-  const sites=[['Gate',at(-99,0,0)],['Water',at(16,9,1.2)],['Boardwalk',at(-44,18.8,-.39,true)]], list=[];
-  for(let round=1;round<=6;round++) for(const [place,site] of sites)
-    for(const mode of round%2?['Clear day','Old mist']:['Old mist','Clear day']) list.push({name:place+' · '+mode,mode,round,site});
-  for(let round=1;round<=2;round++) for(const [place,site] of sites.slice(0,2))
-    for(const mode of round%2?['Clear day','No plants','No water','No ground']:['No ground','No water','No plants','Clear day']) list.push({name:place+' parts · '+mode,mode,round,site});
+  const sites=[['Gate',at(-99,0,0)],['Meadow',at(-12,32,2.5)],['Boardwalk',at(-44,18.8,-.39,true)]], list=[];
+  for(let round=1;round<=4;round++) for(const [place,site] of sites)
+    for(const mode of round%2?swampModes:swampModes.slice().reverse()) list.push({name:place+' · '+mode,mode,round,site});
   return list;
 }
 function swampSummary(rows){
   const fps=r=>1000*r.times.length/r.times.reduce((a,b)=>a+b,0), median=a=>{ const v=a.slice().sort((x,y)=>x-y), n=v.length; return (v[(n-1)>>1]+v[n>>1])/2; };
-  const line=(place,mode,base)=>{ const a=rows.get(place+' · '+base), d=rows.get(place+' · '+mode).map((r,i)=>[fps(r),fps(a[i])]);
-    return place+' | '+mode+' vs '+base+' '+median(d.map(([x,y])=>100*(x/y-1))).toFixed(1)+'% ('+d.filter(([x,y])=>x>y).length+'/'+d.length+' wins) | '+median(d.map(([x,y])=>1000/x-1000/y)).toFixed(2)+' ms/frame'; };
-  return ['Swamp test. Clear day = as played. Old mist = the look before 20261231.4. Positive ms = slower.',
-    ...['Gate','Water','Boardwalk'].map(p=>line(p,'Clear day','Old mist')),
-    ...['Gate parts','Water parts'].flatMap(p=>['No plants','No water','No ground'].map(m=>line(p,m,'Clear day')))];
+  const out=['Swamp test. Time each part takes = median paired ms/frame saved without it.'];
+  for(const place of ['Gate','Meadow','Boardwalk']){ const a=rows.get(place+' · As played');
+    out.push(place+' | As played '+median(a.map(fps)).toFixed(1)+' FPS | '+swampModes.slice(1).map(m=>m.slice(3)+' '+median(rows.get(place+' · '+m).map((r,i)=>1000/fps(a[i])-1000/fps(r))).toFixed(2)+' ms').join(' | ')); }
+  return out;
 }
 function riverReport(rows,timer){
   const sum=a=>a.reduce((a,b)=>a+b,0), median=a=>{
@@ -3944,7 +3949,7 @@ function buildSwamp(skyImage){
 
   /* ----- what stands in it ----- */
   const clear=(x,z,road)=>near(ROUTE,x,z)>road&&near(SIDE,x,z)>road-1&&near(SHORT,x,z)>road-1.6&&near(SPUR,x,z)>road&&Math.hypot(x-camp.x,z-camp.z)>15&&Math.hypot(x-gateIn.x,z-gateIn.z)>10&&bogAt(x,z)<0.05;
-  const CS=30, bins_=new Map(), binOf=(x,z)=>{ const i=Math.floor((x+half)/CS), j=Math.floor((z+half)/CS), k=i+j*16; let b=bins_.get(k); if(!b) bins_.set(k,b={x:SWX+(i+0.5)*CS-half,z:(j+0.5)*CS-half,thin:{pos:[],uv:[],col:[],sway:[]},low:{pos:[],uv:[],col:[],sway:[]},solid:{pos:[],uv:[],col:[],sway:[]},soft:{pos:[],uv:[],col:[],sway:[]}}); return b; };
+  const CS=30, bins_=new Map(), binOf=(x,z)=>{ const i=Math.floor((x+half)/CS), j=Math.floor((z+half)/CS), k=i+j*16; let b=bins_.get(k); if(!b) bins_.set(k,b={x:SWX+(i+0.5)*CS-half,z:(j+0.5)*CS-half,thin:{pos:[],uv:[],col:[],sway:[]},solid:{pos:[],uv:[],col:[],sway:[]},soft:{pos:[],uv:[],col:[],sway:[]}}); return b; };
   const tube=(pos,nor,uv,pts,radii,sides)=>{ // a crooked limb through points, thick to thin
     const ring=pts.map((p,i)=>{ const d=new THREE.Vector3().subVectors(pts[Math.min(pts.length-1,i+1)],pts[Math.max(0,i-1)]).normalize(), a=new THREE.Vector3(0,0,1).cross(d); if(a.lengthSq()<0.01) a.set(1,0,0); a.normalize(); const b=new THREE.Vector3().crossVectors(d,a);
       return Array.from({length:sides+1},(_,j)=>{ const t=j/sides*6.2832, n_=a.clone().multiplyScalar(Math.cos(t)).addScaledVector(b,Math.sin(t)); return {p:p.clone().addScaledVector(n_,radii[i]),n:n_}; }); });
@@ -3967,7 +3972,42 @@ function buildSwamp(skyImage){
   const up_=new THREE.Vector3(0,1,0), at_=new THREE.Vector3();
   const put=(out,geo,region,x,y,z,k,sy,yaw,tint)=>stamp(out,{geo,region,x:SWX+x,z,y,k,sy,yaw,tint});
   const trunks=[]; // [x,z,radius] for the physics
-  const living=bush;
+  // The numbers r01 gives decide where the trunks stand. What grows on them has its own, so it can change freely.
+  const skip=n=>{ while(n--) r01(); };
+  let seed2=4711; const r02=()=>(seed2=(seed2*16807)%2147483647)/2147483647, r2=(a,b)=>a+r02()*(b-a);
+  const plants=(()=>{ // turf and reeds as long strips, two sprays of small leaves: composed from the photographs already loaded
+    const [c,g]=canvas(1024);
+    const strip=(n,w0,w1,h0,h1,dry)=>{ for(let i=0;i<n;i++){ const w=r2(w0,w1), hh=r2(h0,h1), x=(i+r02())/n*1024-w/2, sere=r02()<dry; for(const o of [-1024,0,1024]) if(x+o<1024&&x+o+w>0){ g.save(); g.translate(x+o+w/2,0); if(i%2) g.scale(-1,1); g.drawImage(IMG.veg,1552,sere?512:0,470,506,-w/2,262-hh,w,hh); g.restore(); } } };
+    const wash_=c_=>{ g.globalCompositeOperation='source-atop'; g.fillStyle=c_; g.fillRect(0,0,1024,256); g.globalCompositeOperation='source-over'; };
+    g.save(); g.beginPath(); g.rect(0,0,1024,256); g.clip(); strip(16,190,270,190,256,0.2); wash_('rgba(24,30,10,.45)'); strip(24,150,240,150,235,0.12); wash_('rgba(58,66,24,.25)'); strip(34,120,210,95,190,0.1); wash_('rgba(118,128,58,.30)'); g.restore();
+    g.save(); g.beginPath(); g.rect(0,256,1024,256); g.clip();
+    for(let i=0;i<260;i++){ const bunch=(i%13+0.5)/13*1024+(r02()+r02()-1)*52, lean=r2(-54,54), top=256+r2(24,175)+Math.abs(lean)*0.8, w=r2(1.3,3.3), l=r2(0.6,1.15), q_=r02();
+      g.fillStyle=`rgb(${(q_<0.38?158:104)*l|0},${(q_<0.38?140:120)*l|0},${(q_<0.38?86:58)*l|0})`;
+      for(const o of [-1024,0,1024]){ const x=bunch+o; if(x<-80||x>1104) continue; const bent=i%7===0?26:0; g.beginPath(); g.moveTo(x-w,514); g.quadraticCurveTo(x-w*0.8+lean*0.15,(top+514)/2,x+lean,top+bent); g.quadraticCurveTo(x+w*0.8+lean*0.15,(top+530)/2,x+w,514); g.fill();
+        if(i%27===0) for(let j=0;j<34;j++){ const t=j/34, px_=x+lean+t*t*13; g.fillStyle=j%3?'#cdb98a':'#a98f5e'; g.beginPath(); g.ellipse(px_+(j%5-2)*1.5*(1-t*0.5),top+2+t*34,1.1+2.6*Math.sin(t*3),4.5,0.35,0,7); g.fill(); } } }
+    g.restore();
+    for(const cx of [256,768]) for(const [n,tone,reach] of [[46,0.42,238],[44,0.80,232],[40,1.30,214]]) for(let i=0;i<n;i++){ // twigs from the heart outwards, a pair of leaves at every step
+      const at_a=i*2.39996+tone*5, at_r=Math.sqrt((i+0.5)/n)*175; let a=at_a+r2(-1.5,1.5), x=cx+Math.cos(at_a)*at_r, y=768+Math.sin(at_a)*at_r*0.9; const steps=r2(6,12)*reach/236|0, warm=r02();
+      for(let j=0;j<steps;j++){ a+=r2(-.2,.2); x+=Math.cos(a)*11.5; y+=Math.sin(a)*11.5; if(Math.hypot(x-cx,y-768)>238) break;
+        for(const side of [-1,1,0]){ if(r02()<0.12) continue; const b_=a+side*r2(.6,1.25), L=r2(9,16)*(1-0.3*j/steps), w=L*r2(.18,.30), l=tone*r2(.72,1.2);
+          g.fillStyle=`rgb(${(66+44*warm)*l|0},${(84+18*warm)*l|0},${(36+10*r02())*l|0})`; const ex=x+Math.cos(b_)*L, ey=y+Math.sin(b_)*L, nx=-Math.sin(b_)*w, ny=Math.cos(b_)*w, mx=(x+ex)/2, my=(y+ey)/2;
+          g.beginPath(); g.moveTo(x,y); g.quadraticCurveTo(mx+nx*2,my+ny*2,ex,ey); g.quadraticCurveTo(mx-nx*2,my-ny*2,x,y); g.fill(); } } }
+    const d=g.getImageData(0,0,1024,1024).data;
+    for(let k=0,i=0;i<1024*1024;i++,k+=4) if(d[k+3]<70){ const y=i>>10, col=y<256?[84,92,40]:y<512?[104,120,54]:[62,80,28]; d[k]=col[0]; d[k+1]=col[1]; d[k+2]=col[2]; }
+    const t=new THREE.DataTexture(new Uint8Array(d.buffer),1024,1024); t.colorSpace=THREE.SRGBColorSpace; t.wrapS=THREE.RepeatWrapping; t.magFilter=THREE.LinearFilter; t.minFilter=THREE.LinearMipmapLinearFilter; t.generateMipmaps=true; t.anisotropy=2; t.needsUpdate=true; return t;
+  })();
+  function crown(out,x,y,z,R_,flat,count,tint){ // sprays of leaves on a flattened ball, lit as one round thing
+    for(let i=0;i<count;i++){
+      const up=1-(i+0.5)/count*1.6, rad=Math.sqrt(Math.max(0,1-up*up)), a=i*2.39996+x, far=r2(0.55,1);
+      const ox=Math.cos(a)*rad*far, oy=up*far, oz=Math.sin(a)*rad*far, len=Math.hypot(ox,oy+0.2,oz);
+      const face=Math.max(0,(ox*SUN.x+(oy+0.2)*SUN.y+oz*SUN.z)/len*0.62+0.38), size=R_*r2(0.55,0.92), roll=r2(-.7,.7), co=Math.cos(roll)*size, si=Math.sin(roll)*size, u0=r02()<0.5?0:0.5, tone=r2(0.82,1.16);
+      for(const [p,q_] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){
+        const hang=Math.min(1,Math.max(0,0.5+0.42*up+0.2*q_)), lit=(face*(0.86+0.24*q_))**2*1.9, ao=(0.36+0.64*hang)*(0.68+0.32*far)*tone;
+        out.pos.push(SWX+x+ox*R_,y+oy*R_*flat,z+oz*R_); out.uv.push(u0+(p+1)*0.248+0.002,0.502+(1-q_)*0.248); out.sway.push(p*co-q_*si,p*si+q_*co);
+        out.col.push((0.30+0.12*hang+1.62*lit)*ao*tint[0],(0.34+0.22*hang+1.30*lit)*ao*tint[1],(0.32+0.32*hang+0.62*lit)*ao*tint[2]); }
+    }
+  }
+  const GREENS=[[0.74,0.80,0.60],[0.84,0.86,0.58],[0.64,0.74,0.58],[0.94,0.86,0.60]];
   let dead=0, green=0;
   for(let tries=0;tries<9000&&(dead<330||green<230);tries++){
     const wall=r01()<0.4, x=wall?(r01()<0.5?rr(half-22,half-2)*(r01()<0.5?-1:1):rr(-half+2,half-2)):rr(-half+4,half-4), z=wall?(Math.abs(x)>half-23?rr(-half+2,half-2):rr(half-22,half-2)*(r01()<0.5?-1:1)):rr(-half+4,half-4);
@@ -3976,32 +4016,88 @@ function buildSwamp(skyImage){
     for(const [o,geo] of [[b.solid,T.geo],[b.thin,T.thin]]) put(o,geo,'bark',x,y,z,k,k*(alive?0.85:1),yaw,alive?[0.55,0.55,0.45]:[0.66,0.80,0.80]);
     const c=Math.cos(yaw), s=Math.sin(yaw), world_=p=>[x+(p.x*c+p.z*s)*k, y+p.y*k, z+(-p.x*s+p.z*c)*k];
     if(alive){ green++;
-      for(let i=0;i<4;i++){ const [px,py,pz]=world_(T.tips[i]), kk=rr(1.5,2.4)*k; for(const m of living) put(b.soft,m.geometry,m.material.name,px,py-kk*0.45,pz,kk,kk*0.7,rr(0,6.28),[0.52,0.66,0.33]); }
-      for(let i=0;i<5;i++){ const [px,py,pz]=world_(T.tips[r01()*T.tips.length|0]), len=rr(1.2,2.6); put(b.soft,card,'grass',px+rr(-.6,.6),py+rr(-.3,.3),pz+rr(-.6,.6),rr(0.5,0.9),-len,rr(0,6.28),[0.55,0.85,0.55]); } // moss hanging
-    } else { dead++; if(r01()<0.55) for(let i=0;i<3;i++){ const [px,py,pz]=world_(T.tips[r01()*T.tips.length|0]); put(b.soft,card,'grass',px,py,pz,rr(0.35,0.6),-rr(0.7,1.6),rr(0,6.28),[0.6,0.8,0.62]); } }
+      skip(43);
+    } else { dead++; if(r01()<0.55) skip(12); }
+    if(alive||r02()<0.72){ // a full crown, or a thinner one on what used to stand bare
+      const tint=GREENS[r02()*GREENS.length|0], n_=alive?4:3, top=world_({x:0,y:T.tall*(alive?1.0:0.94),z:0});
+      crown(b.soft,...top,r2(1.7,2.5)*k,0.7,alive?13:9,tint);
+      for(let i=0;i<n_;i++) crown(b.soft,...world_(T.tips[i]),r2(1.25,2.1)*k,0.66,alive?10:7,tint);
+    }
     if(Math.max(Math.abs(x),Math.abs(z))<half-6) trunks.push([x,z,0.42*k]);
   }
   for(let n_=0,tries=0;n_<4200&&tries<40000;tries++){ const x=rr(-half+3,half-3), z=rr(-half+3,half-3), y=h(x,z);
     if(y>0.34||y<-0.5||near(ROUTE,x,z)<4.2||near(SHORT,x,z)<2.6||near(SIDE,x,z)<3||bogAt(x,z)>0.25) continue; n_++;
-    const k=rr(0.7,1.5), b=binOf(x,z); put(b.low,card,'grass',x,y-0.05,z,k*0.75,k*rr(1.1,1.7),rr(0,6.28),r01()<0.34?[0.98,0.86,0.48]:[0.60,0.68,0.32]); }
+    skip(4); } // tufts stood here; the grass is now laid round the jeep, but the numbers must still be drawn
+  for(let n_=0,tries=0;n_<620&&tries<20000;tries++){ const x=r2(-half+3,half-3), z=r2(-half+3,half-3), y=h(x,z); if(y>0.35||y<-0.75||noise(x*0.055+9,z*0.055+4)<0.46||!clear(x,z,7.5)) continue; n_++;
+    const R_=r2(1.1,2.3), base=Math.max(y,0), tint=GREENS[r02()*GREENS.length|0], o=binOf(x,z).soft; crown(o,x,base+R_*0.5,z,R_,0.72,12,tint); if(r02()<0.5) crown(o,x+r2(-1.4,1.4),base+R_*1.25,z+r2(-1.4,1.4),R_*0.8,0.7,8,tint); }
+  for(let n_=0,tries=0;n_<210&&tries<6000;tries++){ const x=r2(-half+4,half-4), z=r2(-half+4,half-4), y=h(x,z); if(y<0||!clear(x,z,6.5)) continue; n_++; // shrubs, soft: one drives through them
+    const R_=r2(0.6,1.35); crown(binOf(x,z).soft,x,y+R_*0.42,z,R_,0.75,11,GREENS[r02()*GREENS.length|0]); }
   { const head=new THREE.CylinderGeometry(0.035,0.035,0.24,5).toNonIndexed(), stem=new THREE.CylinderGeometry(0.008,0.012,1.3,3).toNonIndexed(); head.translate(0,1.36,0); stem.translate(0,0.65,0);
     for(let i=0;i<150;i++){ const cx=rr(-half+8,half-8), cz=rr(-half+8,half-8), y=h(cx,cz); if(y>0.1||y<-0.45||!clear(cx,cz,4.5)) continue;
       for(let j=0;j<5;j++){ const x=cx+rr(-.6,.6), z=cz+rr(-.6,.6), k=rr(0.8,1.25), b=binOf(x,z); put(b.solid,head,'bark',x,y,z,1,k,0,[0.55,0.32,0.2]); put(b.solid,stem,'bark',x,y,z,1,k,0,[0.7,0.9,0.4]); } } }
   // a few boulders with moss on them
   { for(let i=0;i<120;i++){ const x=rr(-half+6,half-6), z=rr(-half+6,half-6); if(!clear(x,z,6)) continue; const k=rr(0.4,1.5), b=binOf(x,z); const yaw=rr(0,6.28); for(const o of k>0.8?[b.solid,b.thin]:[b.solid]) put(o,SCAN[i%2?'b0':'a0'],'bark',x,h(x,z)+k*0.1,z,k*1.2,k,yaw,[0.35,0.5,0.34]); if(k>0.8) trunks.push([x,z,k*0.7]); } }
   const barkMat=new THREE.MeshBasicMaterial({map:atlas,vertexColors:true});
-  const leafMat=plantMat.clone(); leafMat.onBeforeCompile=plantMat.onBeforeCompile; leafMat.customProgramCacheKey=plantMat.customProgramCacheKey;
+  barkMat.color.setRGB(1.0,1.06,1.06);
+  const leafMat=new THREE.ShaderMaterial({fog:true,alphaToCoverage:true,uniforms:Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog),{map:{value:plants},uTime:wind}),
+    vertexShader:`#include <common>
+    #include <fog_pars_vertex>
+    attribute vec2 sway; attribute vec3 color; uniform float uTime; varying vec2 u; varying vec3 vC;
+    void main(){ u=uv; vec3 W=position; float g=sin(uTime*1.3+W.x*.35+W.z*.3)+.5*sin(uTime*3.1+W.z*.9); W.xz+=vec2(.035,.02)*g;
+      vC=color*(1.+vec3(.9,.72,.2)*pow(max(dot(normalize(W-cameraPosition),${S3}),0.),4.));
+      vec4 mvPosition=viewMatrix*vec4(W,1.); mvPosition.xy+=sway+vec2(-sway.y,sway.x)*g*.02; gl_Position=projectionMatrix*mvPosition;
+      #include <fog_vertex>
+    }`,
+    fragmentShader:`#include <common>
+    #include <fog_pars_fragment>
+    uniform sampler2D map; varying vec2 u; varying vec3 vC;
+    void main(){ vec2 s=u*1024.; float lod=max(0.,.5*log2(max(dot(dFdx(s),dFdx(s)),dot(dFdy(s),dFdy(s))))); vec4 t=texture2D(map,u); float a=t.a*(1.+lod*.12); a=(a-.45)/max(fwidth(a),.001)+.5; if(a<.04) discard;
+      gl_FragColor=vec4(t.rgb*vC,min(a,1.));
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      #include <fog_fragment>
+    }`});
   const cells=[];
-  for(const b of bins_.values()){ const list=[]; for(const [o,m,part] of [[b.solid,barkMat,0],[b.thin,barkMat,1],[b.soft,leafMat,2],[b.low,leafMat,3]]) if(o.pos.length){ const mesh=still(o,null,m); mesh.userData.part=part; G.add(mesh); list.push(mesh); } cells.push({x:b.x,z:b.z,list}); }
+  for(const b of bins_.values()){ const list=[]; for(const [o,m,part] of [[b.solid,barkMat,0],[b.thin,barkMat,1],[b.soft,leafMat,2]]) if(o.pos.length){ const mesh=still(o,null,m); mesh.userData.part=part; mesh.layers.enable(5); G.add(mesh); list.push(mesh); } cells.push({x:b.x,z:b.z,list}); }
+
+  /* ----- sun and shade: all crowns and trunks laid down once along the sun's rays, then only looked up ----- */
+  const shadeRT=new THREE.WebGLRenderTarget(1024,1024,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,depthBuffer:false}), shadeMap=new Uint8Array(1024*1024);
+  { const hall=new THREE.Scene(), eye=new THREE.Camera(), vs=lean=>`attribute vec2 sway; varying vec2 u; void main(){ u=uv; vec2 p=position.xz-position.y*vec2(${SUN.x/SUN.y},${SUN.z/SUN.y})-vec2(${SWX}.,0.)${lean?'+sway*1.05':''}; gl_Position=vec4(p/${half}.,0.,1.); }`;
+    const flat_=(lean,fs)=>new THREE.ShaderMaterial({uniforms:{map:{value:plants}},side:THREE.DoubleSide,depthTest:false,depthWrite:false,toneMapped:false,vertexShader:vs(lean),fragmentShader:'uniform sampler2D map; varying vec2 u; void main(){ '+fs+' gl_FragColor=vec4(0.,0.,0.,1.); }'});
+    const leafS=flat_(true,'if(texture2D(map,u).a<.5) discard;'), barkS=flat_(false,'');
+    for(const c of cells) for(const m of c.list) if(m.userData.part!==1){ const o=new THREE.Mesh(m.geometry,m.userData.part===2?leafS:barkS); o.frustumCulled=false; hall.add(o); }
+    const was=R.getClearColor(new THREE.Color()), a=R.getClearAlpha(); R.setClearColor(0xffffff,1); R.setRenderTarget(shadeRT); R.clear(); const auto=R.autoClear; R.autoClear=false; R.render(hall,eye); R.autoClear=auto;
+    const px=new Uint8Array(1024*1024*4); R.readRenderTargetPixels(shadeRT,0,0,1024,1024,px); for(let i=0;i<shadeMap.length;i++) shadeMap[i]=px[i*4]; R.setRenderTarget(null); R.setClearColor(was,a); leafS.dispose(); barkS.dispose(); }
+  const sunAt_=(x,y,z)=>{ let t=0; for(const [a,b] of [[0,0],[2,1],[-2,1],[1,-2],[-1,-2]]){ const i=((x-SWX-y*SUN.x/SUN.y+half)/(half*2)*1024|0)+a*2, j=((z-y*SUN.z/SUN.y+half)/(half*2)*1024|0)+b*2; t+=i<0||j<0||i>1023||j>1023?255:shadeMap[j*1024+i]; } return t/1275; };
+  const SHADE=`uniform sampler2D shadeT; vec2 shadeAt(vec3 w){ return (w.xz-w.y*vec2(${SUN.x/SUN.y},${SUN.z/SUN.y})-vec2(${SWX}.,0.))/${half*2}.+.5; }`;
 
   /* ----- boards, posts, lanterns, camp, gate ----- */
   const wood={pos:[],uv:[],col:[],sway:[]};
-  const box=(w,hh,d,x,y,z,yaw,tint,tilt_=0)=>{ const g=new THREE.BoxGeometry(w,hh,d).toNonIndexed(); if(tilt_) g.rotateZ(tilt_); stamp(wood,{geo:g,region:'bark',x:SWX+x,z,y,k:1,sy:1,yaw,tint}); g.dispose(); };
+  const planks=(()=>{ // four weathered boards side by side: grain, splits, knots and nails, the same at both ends
+    const [c,g]=canvas(512);
+    for(let k=0;k<4;k++){ const x0=k*128, l=[1,0.86,1.08,0.93][k], warm=[0,8,-3,14][k]; g.save(); g.beginPath(); g.rect(x0,0,128,512); g.clip();
+      g.fillStyle=`rgb(${(143+warm*0.6)*l|0},${137*l|0},${(124-warm*0.6)*l|0})`; g.fillRect(x0,0,128,512);
+      const line=(x,w,style)=>{ const a=r2(1,5), p=r02()*6.28; g.strokeStyle=style; g.lineWidth=w; g.beginPath(); for(let y=0;y<=512;y+=16) g.lineTo(x+Math.sin(y/512*6.2832+p)*a+Math.sin(y/512*18.85+p*2)*a*0.3,y); g.stroke(); };
+      for(let i=0;i<120;i++){ const d=r02(); line(x0+r02()*128,r2(0.5,2.4),d<0.6?`rgba(62,52,40,${r2(.08,.34)})`:`rgba(214,204,184,${r2(.08,.30)})`); }
+      for(let i=0;i<7;i++){ const x=x0+r2(10,118), y=r2(20,380), l_=r2(50,130); g.strokeStyle='rgba(26,20,14,.75)'; g.lineWidth=r2(1,2.6); g.beginPath(); g.moveTo(x,y); g.quadraticCurveTo(x+r2(-5,5),y+l_/2,x+r2(-4,4),y+l_); g.stroke(); }
+      for(let i=0;i<2;i++){ const x=x0+r2(24,104), y=r2(40,470); for(let q_=5;q_>0;q_--){ g.fillStyle=q_%2?'rgba(58,44,30,.45)':'rgba(134,118,96,.5)'; g.beginPath(); g.ellipse(x,y,q_*1.7,q_*3,0,0,7); g.fill(); } }
+      for(const x of [x0+30,x0+98]){ g.fillStyle='rgba(74,46,26,.4)'; g.fillRect(x-2,256,4,34); g.fillStyle='#2c241d'; g.beginPath(); g.arc(x,256,3.6,0,7); g.fill(); }
+      g.fillStyle='rgba(20,15,10,.55)'; g.fillRect(x0,0,4,512); g.fillRect(x0+124,0,4,512); g.restore(); }
+    const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=8; return t;
+  })();
+  const aged=t=>{ const top=Math.max(...t), m=(t[0]+t[1]+t[2])/3; return top>2?t.map(v=>v*0.5):t.map(v=>(m*0.9+v*0.1)*1.0); };
+  const grain=dims=>{ const [w,hh,d]=dims, n=wood.uv.length-72; [[d,hh],[d,hh],[w,d],[w,d],[w,hh],[w,hh]].forEach(([a,b],f)=>{ // the grain runs along the longer side of every face
+      const turn=a>b, long=Math.max(a,b), wide=Math.min(a,b), col=(r02()*4|0)/4, from=r02(), span=wide>0.75?wide/2:0.244;
+      [[0,1],[0,0],[1,1],[0,0],[1,0],[1,1]].forEach(([u_,v_],i)=>{ if(turn) [u_,v_]=[v_,u_]; wood.uv[n+f*12+i*2]=col+0.003+u_*span; wood.uv[n+f*12+i*2+1]=from+v_*long/2.4; }); }); };
+  const box=(w,hh,d,x,y,z,yaw,tint,tilt_=0)=>{ const g=new THREE.BoxGeometry(w,hh,d).toNonIndexed(); if(tilt_) g.rotateZ(tilt_); stamp(wood,{geo:g,region:'bark',x:SWX+x,z,y,k:1,sy:1,yaw,tint:aged(tint)}); g.dispose(); grain([w,hh,d]); };
   for(let i=0;i<ROUTE.length-1;i++){ const [ax,az]=ROUTE[i], [bx,bz]=ROUTE[i+1], len=Math.hypot(bx-ax,bz-az), yaw=Math.atan2(-(bz-az),bx-ax);
     for(let s=0;s<len;s+=0.56){ const x=ax+(bx-ax)*s/len, z=az+(bz-az)*s/len; if(wild(x,z)>-0.12||Math.hypot(x-camp.x,z-camp.z)<12) continue;
-      box(0.48,0.09,5.2+rr(-.3,.3),x,0.255,z,yaw+rr(-.03,.03),[0.9+rr(-.2,.25),0.8,0.62]);
+      const long=5.2+rr(-.3,.3)+r2(-.35,.35), turn=yaw+rr(-.03,.03), tone=0.9+rr(-.2,.25), slip=r2(-.16,.16), l_=r2(0.78,1.12);
+      box(r2(0.44,0.53),0.09,long,x+Math.sin(yaw)*slip,0.255+r2(-.012,.006),z+Math.cos(yaw)*slip,turn,[tone*l_,0.86*l_,0.74*l_]);
+      if((s/0.56|0)%5===2&&s+1.5<len) for(const side of [-1.05,-0.74,0.74,1.05]){ if(r02()<0.1) continue; const o=side+r2(-.03,.03), on=r2(-.3,.3), l2=r2(0.92,1.2); // boards laid lengthwise for the wheels
+        box(r2(2.3,3.0),0.03,0.27,x+Math.sin(yaw)*o+Math.cos(yaw)*on,0.314+r2(0,.008),z+Math.cos(yaw)*o-Math.sin(yaw)*on,yaw+r2(-.025,.025),[l2,l2*0.95,l2*0.86]); }
       if((s/0.56|0)%5===0) for(const side of [-2.7,2.7]) box(0.22,1.5,0.22,x+Math.sin(yaw)*side,-0.15,z+Math.cos(yaw)*side,yaw,[0.6,0.55,0.42]); } }
-  const round=(r0,r1,hh,x,y,z,tint)=>{ const g=new THREE.CylinderGeometry(r0,r1,hh,7).toNonIndexed(); stamp(wood,{geo:g,region:'bark',x:SWX+x,z,y,k:1,sy:1,yaw:0,tint}); g.dispose(); };
+  const round=(r0,r1,hh,x,y,z,tint)=>{ const g=new THREE.CylinderGeometry(r0,r1,hh,7).toNonIndexed(); stamp(wood,{geo:g,region:'bark',x:SWX+x,z,y,k:1,sy:1,yaw:0,tint:aged(tint)}); for(let i=wood.uv.length-g.attributes.position.count*2;i<wood.uv.length;i+=2) wood.uv[i]=(wood.uv[i]-REGION.bark[0])*8; g.dispose(); };
   const anchors=[], posts=[];
   const post=(x,z)=>{ const y=h(x,z); round(0.15,0.21,2.1,x,y+0.85,z,[0.8,0.65,0.45]); round(0.17,0.17,0.16,x,y+1.55,z,[3.4,2.3,0.2]); round(0.17,0.17,0.06,x,y+1.32,z,[3.4,2.3,0.2]);
     anchors.push({x:SWX+x,y:y+1.3,z}); posts.push([x,z]); };
@@ -4026,7 +4122,8 @@ function buildSwamp(skyImage){
   const sign=(text,x,y,z,yaw,w,hh)=>{ const m=new THREE.MeshBasicMaterial({map:signTex(text)}); for(const back of [0,Math.PI]){ const p=new THREE.Mesh(new THREE.PlaneGeometry(w,hh),m); p.position.set(x,y,z); p.rotation.y=yaw+back; p.translateZ(0.02); G.add(p); } };
   { const x=gateIn.x-6, y=h(x,0); for(const z of [-4,4]){ box(0.55,6,0.55,x,y+2.6,z,0.4,[0.62,0.5,0.34]); lamps.push(SWX+x+0.4,y+4,z*0.86); } box(0.5,0.5,9.4,x,y+5.5,0,0,[0.6,0.48,0.32]); sign('RED CANYON',SWX+x,y+4.55,0,Math.PI/2,5.6,1.4); }
   sign('SWAMP CAMP',SWX+camp.x+8,h(camp.x+8,camp.z-8)+4.9,camp.z-5.2,0,4.2,1.05);
-  { const mesh=still(wood,null,barkMat); G.add(mesh); }
+  { const mesh=still(wood,null,new THREE.MeshBasicMaterial({map:planks,vertexColors:true,color:new THREE.Color(1.78,1.90,1.80)})); mesh.layers.enable(5); G.add(mesh);
+    mesh.material.onBeforeCompile=sh=>{ sh.uniforms.shadeT={value:shadeRT.texture}; sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vAt;').replace('#include <begin_vertex>','#include <begin_vertex>\nvAt=position;'); sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vAt; '+SHADE).replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix(vec3(.26,.32,.40),vec3(1.),texture2D(shadeT,shadeAt(vAt)).r);'); }; }
 
   /* ----- lily pads ----- */
   { const [c,g]=canvas(256,128);
@@ -4044,9 +4141,9 @@ function buildSwamp(skyImage){
 
   /* ----- the ground ----- */
   const trackRT_=new THREE.WebGLRenderTarget(2048,2048,{format:THREE.RGFormat,depthBuffer:false,generateMipmaps:false,minFilter:THREE.LinearFilter});
-  R.setRenderTarget(trackRT_); R.clear(); R.setRenderTarget(null);
+  wipe(trackRT_);
   const groundU=Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog),{mudT:{value:tex.mud},dryT:{value:tex.dry},nMud:{value:tex.nMud},trackT:{value:trackRT_.texture},uCar:carU.uCar,uCarK:carU.uCarK,
-    skyC:{value:new THREE.Vector3()},sunC:{value:new THREE.Vector3()},mossC:{value:new THREE.Vector3()},sheen:{value:new THREE.Vector3()}});
+    skyC:{value:new THREE.Vector3(0.50,0.57,0.62)},sunC:{value:new THREE.Vector3(2.75,2.22,1.45)},mossC:{value:new THREE.Vector3(0.44,0.60,0.21)},sheen:{value:new THREE.Vector3(0.80,0.80,0.74)},shadeT:{value:shadeRT.texture}});
   const gmat=new THREE.ShaderMaterial({fog:true,uniforms:groundU,
     vertexShader:`#include <common>
     #include <fog_pars_vertex>
@@ -4056,7 +4153,7 @@ function buildSwamp(skyImage){
     }`,
     fragmentShader:`#include <common>
     #include <fog_pars_fragment>
-    uniform sampler2D mudT,dryT,nMud,trackT; uniform vec4 uCar; uniform float uCarK; uniform vec3 skyC,sunC,mossC,sheen; varying vec4 vL; varying vec3 vW,vN;
+    uniform sampler2D mudT,dryT,nMud,trackT; uniform vec4 uCar; uniform float uCarK; uniform vec3 skyC,sunC,mossC,sheen; ${SHADE} varying vec4 vL; varying vec3 vW,vN;
     void main(){
       vec2 p=vW.xz; vec3 m=texture2D(mudT,p*.19).rgb, g=texture2D(dryT,p*.23).rgb, far=texture2D(mudT,p*.027+.31).rgb;
       float patchy=dot(far,vec3(.3,.6,.1))/.12;
@@ -4066,22 +4163,23 @@ function buildSwamp(skyImage){
       alb=mix(alb,m*vec3(.30,.24,.17),vL.z);                                  // bog: black and rich
       float wet=max(smoothstep(.22,-.03,vW.y),vL.z);
       vec2 tk=texture2D(trackT,(p-vec2(${SWX}.,0.)+220.)/440.).rg;
-      alb*=1.-tk.r*.45; alb+=tk.g*.02;
+      alb*=1.-tk.r*.45; alb+=tk.g*.02; alb*=.42+.58*clamp(dot(texture2D(mudT,p*.83).rgb,vec3(.3,.6,.1))/.12,.25,2.2); // grit underfoot
       vec3 bump=texture2D(nMud,p*.19).xyz*2.-1.;
       vec3 n=normalize(vN+vec3(bump.x,0.,-bump.y)*(.7-.4*moss));
-      vec3 light=skyC*(.55+.45*n.y)+sunC*max(dot(n,${S3}),0.);
-      vec3 col=alb*light*(1.-wet*.38)*vL.w;
+      vec2 sAt=shadeAt(vW); float lit=texture2D(shadeT,sAt).r, open_=texture2D(shadeT,sAt,4.5).r;
+      vec3 light=skyC*(.55+.45*n.y)*(.45+.55*open_)+sunC*max(dot(n,${S3}),0.)*lit;
+      vec3 col=alb*light*(1.-wet*.42)*mix(1.,vL.w,.6);
       vec2 d=p-uCar.xy, q=vec2(dot(d,uCar.zw),dot(d,vec2(-uCar.w,uCar.z)));
       col*=1.-.6*uCarK*smoothstep(1.,.35,length(q*vec2(.36,.78)));
       vec3 V=normalize(vW-cameraPosition);
       float glint=pow(max(dot(reflect(V,n),${S3}),0.),26.);
-      col+=sheen*(glint*.5+pow(1.-max(dot(-V,n),0.),4.)*.35)*wet;    // the sky in the wet
+      col+=sheen*(glint*1.1*lit+pow(1.-max(dot(-V,n),0.),4.)*.35)*wet;    // the sky in the wet
       gl_FragColor=vec4(col,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       #include <fog_fragment>
     }`});
-  const chunks_=[];
+  const chunks_=[], lawns=[]; let field;
   { const dim=new Float32Array((N+1)*(N+1)).fill(1); // dark under the trees
     for(const [x,z,r] of trunks){ const reach=r*6, i0=Math.max(0,Math.floor((x-reach+half)/CELL_)), i1=Math.min(N,Math.ceil((x+reach+half)/CELL_)), j0=Math.max(0,Math.floor((z-reach+half)/CELL_)), j1=Math.min(N,Math.ceil((z+reach+half)/CELL_));
       for(let j=j0;j<=j1;j++) for(let i=i0;i<=i1;i++){ const d=Math.hypot(i*CELL_-half-x,j*CELL_-half-z); const k=j*(N+1)+i; dim[k]=Math.max(0.42,dim[k]*(1-0.45*smooth(reach,0,d))); } }
@@ -4094,16 +4192,83 @@ function buildSwamp(skyImage){
       for(let j=0;j<C;j++) for(let i=0;i<C;i++){ const a=j*(C+1)+i, b=a+C+1; idx.push(a,b,a+1, b,b+1,a+1); }
       const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); g.setAttribute('land',new THREE.Float32BufferAttribute(land,4)); g.setIndex(idx); g.computeBoundingSphere();
       const mesh=new THREE.Mesh(g,gmat); mesh.matrixAutoUpdate=false; G.add(mesh); chunks_.push({x:SWX+(cx+0.5)*C*CELL_-half, z:(cz+0.5)*C*CELL_-half, mesh}); }
+    // for the grass: height, how thick turf stands, how thick reeds stand, and light (whole part) with dryness (fraction)
+    const data=new Float32Array((N+1)*(N+1)*4);
+    for(let j=0;j<=N;j++) for(let i=0;i<=N;i++){ const k=j*(N+1)+i, x=i*CELL_-half, z=j*CELL_-half, y=H_[k], b=bogAt(x,z), way_=Math.min(smooth(3.1,4.6,near(ROUTE,x,z)),smooth(2.0,3.4,Math.min(near(SHORT,x,z),near(SIDE,x,z),near(SPUR,x,z))),smooth(7,14,Math.hypot(x-camp.x,z-camp.z)),smooth(3,8,Math.hypot(x-gateIn.x,z-gateIn.z)))*(1-smooth(0.05,0.3,b));
+      const drift=noise(x*0.11+5,z*0.11+2), shore=smooth(-0.62,-0.2,y)*(1-smooth(-0.02,0.1,y));
+      data[k*4]=y; data[k*4+1]=way_*smooth(-0.1,0.06,y); data[k*4+2]=way_*shore*smooth(0.36,0.62,drift+0.22*smooth(-0.3,-0.05,y)); data[k*4+3]=Math.round(dim[k]*60)+0.98*smooth(0.3,0.75,noise(x*0.07+31,z*0.07)); }
+    field=new THREE.DataTexture(data,N+1,N+1,THREE.RGBAFormat,THREE.FloatType); field.needsUpdate=true;
+  }
+  /* ----- the lawn: strips of turf and reeds that wrap round the jeep, thick near it and broader farther out ----- */
+  { let seed3=97; const r03=()=>(seed3=(seed3*16807)%2147483647)/2147483647;
+    for(const [TILE,COUNT,WIDE_,TALL_,cross,in0,in1,out0,out1] of [[42,3400,1.25,0.84,2,-2,-1,15,21],[116,4300,2.9,0.92,1,14,20,46,57]]){
+      const pos=[], uv=[]; for(let q_=0;q_<cross;q_++) for(const [i,j] of [[-1,0],[1,0],[1,1],[-1,0],[1,1],[-1,1]]){ pos.push(q_?0:i*0.5,j,q_?i*0.5:0); uv.push((i+1)/2+q_*0.37,j); }
+      const g=new THREE.InstancedBufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+      const place=new Float32Array(COUNT*4), side=Math.ceil(Math.sqrt(COUNT)); // jittered grid: no bald spots, no rows
+      for(let i=0;i<COUNT;i++) place.set([(i%side+r03())/side*TILE,((i/side|0)+r03())/side*TILE*side*side/COUNT%TILE,r03(),r03()],i*4);
+      g.setAttribute('place',new THREE.InstancedBufferAttribute(place,4)); g.instanceCount=COUNT;
+      const m=new THREE.ShaderMaterial({fog:true,alphaToCoverage:true,side:THREE.DoubleSide,uniforms:Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog),{map:{value:plants},fieldT:{value:field},trackT:groundU.trackT,uCar:carU.uCar,uTime:wind,shadeT:{value:shadeRT.texture},centre:{value:new THREE.Vector2()}}),
+        vertexShader:`#include <common>
+        #include <fog_pars_vertex>
+        uniform highp sampler2D fieldT; uniform sampler2D trackT; ${SHADE} uniform vec2 centre; uniform vec4 uCar; uniform float uTime; attribute vec4 place; varying vec2 u,vK; varying vec3 vC;
+        void main(){
+          vec2 w=place.xy+floor((centre-place.xy)/${TILE}.+.5)*${TILE}.;
+          vec2 g=(w-vec2(${SWX-half}.,${-half}.))/${CELL_.toFixed(6)}, f=fract(g); ivec2 c=ivec2(floor(g));
+          float off=distance(w,centre), rnd=place.z, r2_=fract(place.z*37.7+place.w*11.3);
+          float grow=smoothstep(${in0.toFixed(1)},${in1.toFixed(1)},off)*smoothstep(${out1.toFixed(1)},${out0.toFixed(1)},off);
+          gl_Position=vec4(2.,2.,2.,1.); u=vec2(0.); vC=vec3(0.); vK=vec2((position.x+position.z)*2.,position.y);
+          #ifdef USE_FOG
+            vFogRay=vec3(0.);
+          #endif
+          if(grow>.01&&c.x>=0&&c.y>=0&&c.x<${N}&&c.y<${N}){
+            vec4 a=texelFetch(fieldT,c,0), b=texelFetch(fieldT,c+ivec2(0,1),0), d=texelFetch(fieldT,c+ivec2(1,1),0), e=texelFetch(fieldT,c+ivec2(1,0),0);
+            vec3 v=f.x+f.y<=1.?a.xyz+(e.xyz-a.xyz)*f.x+(b.xyz-a.xyz)*f.y:d.xyz+(b.xyz-d.xyz)*(1.-f.x)+(e.xyz-d.xyz)*(1.-f.y);
+            float reed=step(v.x,-.03), thick=mix(v.y,v.z,reed);
+            if(rnd<thick){
+              float dry=fract(a.w)*.75+r2_*.4-.12, lit=floor(a.w)/60.;
+              vec2 p=w-uCar.xy, q=vec2(dot(p,uCar.zw),dot(p,vec2(-uCar.w,uCar.z)));
+              float press=max(textureLod(trackT,(w-vec2(${SWX}.,0.)+220.)/440.,0.).r, smoothstep(1.25,.8,length(q*vec2(.42,.86))));
+              float wide=${WIDE_.toFixed(2)}*(.8+.45*r2_)*mix(.35+.65*thick,.72,reed), tall=mix(${TALL_.toFixed(2)}*(.55+.75*rnd/max(thick,.2))*(.55+.45*thick), (.7+1.15*r2_*r2_+.25*rnd)-v.x*.8, reed)*grow*(1.-.86*press);
+              float yaw=place.w*6.2832, cs=cos(yaw), sn=sin(yaw);
+              vec3 o=vec3((position.x*cs-position.z*sn)*wide,position.y*tall,(position.x*sn+position.z*cs)*wide);
+              float gust=sin(uTime*1.9+w.x*.35+w.y*.27)+.4*sin(uTime*4.7+w.y*1.3);
+              o.xz+=position.y*tall*(vec2(.075,.045)*gust+(vec2(r2_,rnd)-.5)*.5);
+              vec2 at=w+o.xz;
+              float foot=v.x+(f.x+f.y<=1.?dot(o.xz,vec2(e.x-a.x,b.x-a.x)):dot(o.xz,vec2(d.x-b.x,d.x-e.x)))/${CELL_.toFixed(6)};
+              vec3 W=vec3(at.x,foot-.05+o.y,at.y);
+              u=vec2((uv.x*.42+r2_*4.),mix(.249-uv.y*.245,.499-uv.y*.245,reed));
+              vec3 tint=mix(mix(vec3(.62,.70,.44),vec3(.88,.84,.48),r2_),vec3(1.34,1.04,.66),clamp(dry*1.15,0.,1.)); tint*=mix(vec3(1.),vec3(.80,.84,.86),reed);
+              vec3 look=normalize(W-cameraPosition); float thru=pow(max(dot(look,${S3}),0.),3.);
+              float sunny=textureLod(shadeT,shadeAt(W+vec3(0.,.2,0.)),.8).r;
+              vec3 light=vec3(.42,.49,.50)+sunny*(vec3(1.85,1.56,1.04)*(.55+.45*rnd)+vec3(1.5,1.15,.45)*thru*position.y);
+              vC=tint*light*mix(mix(.40,.30,reed),1.16,position.y)*mix(.55,1.,lit);
+              vec4 mvPosition=viewMatrix*vec4(W,1.); gl_Position=projectionMatrix*mvPosition;
+              #include <fog_vertex>
+            }
+          }
+        }`,
+        fragmentShader:`#include <common>
+        #include <fog_pars_fragment>
+        uniform sampler2D map; varying vec2 u,vK; varying vec3 vC;
+        void main(){ vec2 s=u*1024.; float lod=max(0.,.5*log2(max(dot(dFdx(s),dFdx(s)),dot(dFdy(s),dFdy(s))))); vec4 t=texture2D(map,u); float a=t.a*(1.+lod*.28); a=(a-.42)/max(fwidth(a),.001)+.5; if(a<.04||vK.x*vK.x+vK.y*.62+(t.g-.22)*2.2>1.04) discard; // a rounded tuft, never a straight cut
+          gl_FragColor=vec4(t.rgb*vC,min(a,1.));
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+          #include <fog_fragment>
+        }`});
+      const lawn=new THREE.Mesh(g,m); lawn.frustumCulled=false; lawn.matrixAutoUpdate=false; G.add(lawn); if(cross===1) lawn.layers.enable(5); lawns.push(lawn); }
   }
 
   /* ----- still, murky water ----- */
+  const mirrorRT=new THREE.WebGLRenderTarget(512,232,{type:THREE.HalfFloatType}), mirrorM=new THREE.Matrix4(), mirrorCam=new THREE.PerspectiveCamera(); mirrorCam.layers.set(5); mirrorCam.matrixAutoUpdate=false;
+  let mirrorAge=0; const mEye=new THREE.Vector3(), mAim=new THREE.Vector3(), mUp=new THREE.Vector3(), mWas=new THREE.Vector3(), mTo=new THREE.Vector3(1e9,0,0), mDir=new THREE.Vector3();
   const rt=new THREE.WebGLCubeRenderTarget(256,{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
   { const wN=96, pos=[], dep=[], bg=[], idx=[];
     for(let j=0;j<=wN;j++) for(let i=0;i<=wN;i++){ const x=i/wN*half*2-half, z=j/wN*half*2-half; pos.push(SWX+x,0,z); dep.push(-h(x,z)); bg.push(bogAt(x,z)); }
     for(let j=0;j<wN;j++) for(let i=0;i<wN;i++){ const a=j*(wN+1)+i, b=a+wN+1; if(Math.max(dep[a],dep[a+1],dep[b],dep[b+1])>0) idx.push(a,b,a+1, b,b+1,a+1); }
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('depth',new THREE.Float32BufferAttribute(dep,1)); g.setAttribute('bog',new THREE.Float32BufferAttribute(bg,1)); g.setIndex(idx); g.computeBoundingSphere();
-    const uni=Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog),waterU,{trackT:{value:trackRT_.texture},envT:{value:rt.texture},probe:{value:new THREE.Vector3(SWX-10,1.6,8)},mirrorC:{value:new THREE.Vector3()}});
-    G.userData.mirror=uni.mirrorC.value; G.userData.tracks=uni.trackT;
+    const uni=Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog),waterU,{trackT:{value:trackRT_.texture},shadeT:{value:shadeRT.texture},mirrorT:{value:mirrorRT.texture},mirrorM:{value:mirrorM}});
+    G.userData.tracks=uni.trackT;
     const water=new THREE.Mesh(g,new THREE.ShaderMaterial({fog:true,transparent:true,depthWrite:false,uniforms:uni,
       vertexShader:`#include <common>
       #include <fog_pars_vertex>
@@ -4113,7 +4278,7 @@ function buildSwamp(skyImage){
       }`,
       fragmentShader:`#include <common>
       #include <fog_pars_fragment>
-      uniform sampler2D nT,trackT; uniform samplerCube envT; uniform float uTime,stir; uniform vec3 carP,carV,probe,mirrorC; uniform vec2 carH; varying float vD,vB; varying vec3 vW;
+      uniform sampler2D nT,trackT; uniform sampler2D mirrorT; ${SHADE} uniform mat4 mirrorM; uniform float uTime,stir; uniform vec3 carP,carV; uniform vec2 carH; varying float vD,vB; varying vec3 vW;
       void main(){
         if(vD<=0.) discard;
         vec2 p=vW.xz; vec3 V=normalize(vW-cameraPosition);
@@ -4121,20 +4286,21 @@ function buildSwamp(skyImage){
         vec2 off=p-carP.xz; float r=length(off)+.001, churn=0.;
         if(stir>.01){ slope+=off/r*sin(r*5.5-uTime*10.)*.19*exp(-r*.32)*stir; churn=clamp(smoothstep(4.2,1.4,r)*stir*1.2,0.,1.); }
         vec3 n=normalize(vec3(-slope.x,1.,-slope.y)), R=reflect(V,n); R.y=max(R.y,.02); R=normalize(R);
-        vec3 o=vW-probe; float bb=dot(o,R), cc=dot(o,o)-3600.;
-        vec3 refl=textureCube(envT,o+R*(sqrt(max(bb*bb-cc,0.))-bb),churn*3.).rgb*mirrorC;
+        vec4 mp=mirrorM*vec4(vW,1.); vec2 mu=clamp(mp.xy/mp.w+vec2(slope.x*.55+slope.y*.2,-abs(slope.y)*1.5-abs(slope.x)*.5)*(1.+churn*2.),vec2(.002),vec2(.998));
+        vec3 refl=texture2D(mirrorT,mu).rgb*vec3(.94,.95,.92); vec2 sAt=shadeAt(vW); float lit=texture2D(shadeT,sAt,1.).r;
+        refl+=vec3(7.,5.6,3.6)*pow(max(dot(reflect(V,normalize(vec3(-slope.x*3.2,1.,-slope.y*3.2))),${S3}),0.),220.)*lit;
         if(r<9.){ vec3 lo=vec3(dot(off,carH), vW.y-carP.y, dot(off,vec2(-carH.y,carH.x))), ld=vec3(dot(R.xz,carH), R.y, dot(R.xz,vec2(-carH.y,carH.x)));
           vec3 i_=1./(ld+vec3(1e-4)), t0=(vec3(-2.3,.5,-1.15)-lo)*i_, t1=(vec3(2.3,2.6,1.15)-lo)*i_, mn=min(t0,t1), mx=max(t0,t1);
           float hit=smoothstep(-.12,.4,min(min(mx.x,mx.y),mx.z)-max(max(max(mn.x,mn.y),mn.z),0.)); refl=mix(refl,vec3(.02,.03,.03),hit*.85); }
-        float cosv=clamp(dot(-V,n),0.,1.), F=(.05+.85*pow(1.-cosv,3.5))*smoothstep(0.,.05,vD)*(1.-vB*.55);
+        float cosv=clamp(dot(-V,n),0.,1.), F=(.06+.90*pow(1.-cosv,3.2))*smoothstep(0.,.05,vD)*(1.-vB*.55);
         float silt=texture2D(trackT,(p-vec2(${SWX}.,0.)+220.)/440.).r;
-        vec3 body=mix(vec3(.048,.043,.016),vec3(.006,.014,.009),smoothstep(.08,.6,vD));
-        body=mix(body,vec3(.062,.036,.016),max(max(silt*.8,churn*.7),vB));
+        vec3 body=mix(vec3(.120,.098,.046),vec3(.066,.068,.030),smoothstep(.08,.7,vD));
+        body=mix(body,vec3(.115,.074,.036),max(max(silt*.8,churn*.7),vB)); body*=mix(vec3(.34,.38,.40),vec3(1.5,1.36,1.10),lit);
         float cover=max(smoothstep(0.,.3,vD)*.78,max(vB*.96,max(silt,churn)*.7)*smoothstep(0.,.03,vD));
         float alpha=cover+(1.-cover)*F;
         vec3 col=(body*cover*(1.-F)+refl*F)/max(alpha,.001);
         float grain=texture2D(nT,p*.93).z, weed=smoothstep(.6,.66,texture2D(nT,p*.043+uTime*.0012).z*.62+texture2D(nT,p*.21).z*.26+grain*.12)*smoothstep(.015,.09,vD)*(1.-churn)*(1.-vB)*(1.-silt);
-        col=mix(col,vec3(.085,.125,.022)*(.45+1.1*grain),weed); alpha=max(alpha,weed*.94);
+        col=mix(col,vec3(.105,.125,.030)*(.45+1.1*grain)*(.35+1.1*lit),weed); alpha=max(alpha,weed*.94);
         col+=vec3(.5,.55,.5)*churn*smoothstep(.62,.8,texture2D(nT,p*.6-uTime*.06).z)*.35;
         gl_FragColor=vec4(col,alpha);
         #include <tonemapping_fragment>
@@ -4158,11 +4324,14 @@ function buildSwamp(skyImage){
     map.colorSpace=THREE.SRGBColorSpace; map.generateMipmaps=false; map.minFilter=THREE.LinearFilter; map.needsUpdate=true;
     dome=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{map:{value:map}},side:THREE.DoubleSide,depthWrite:false,depthFunc:THREE.LessEqualDepth,
       vertexShader:'varying vec2 u; void main(){ u=uv; vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.); gl_Position=p.xyww; }',
-      fragmentShader:`uniform sampler2D map; varying vec2 u; void main(){ vec3 c=texture2D(map,u).rgb; float l=dot(c,vec3(.3,.59,.11)); c=max(mix(vec3(l),c,1.45),0.); c=c*1.12+c*c*.6; c*=mix(vec3(.80,.97,1.20),vec3(1.02,1.,.98),smoothstep(.22,.62,l)); gl_FragColor=vec4(c,1.);
+      fragmentShader:`uniform sampler2D map; varying vec2 u; ${PRINT} void main(){ vec3 c=texture2D(map,u).rgb; float l=dot(c,vec3(.3,.59,.11)); c=max(mix(vec3(l),c,1.45),0.); c=c*.70+c*c*.34; c*=mix(vec3(.74,.94,1.24),vec3(1.,1.,1.02),smoothstep(.22,.75,l)); gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
+        #ifdef TONE_MAPPING
+          gl_FragColor.rgb=printed(gl_FragColor.rgb)*vec3(.95,.985,1.06);
+        #endif
       }`}));
-    dome.frustumCulled=false; dome.renderOrder=1e3; dome.matrixAutoUpdate=false; G.add(dome); }
+    dome.frustumCulled=false; dome.renderOrder=1e3; dome.matrixAutoUpdate=false; dome.layers.enable(5); G.add(dome); }
   { // the far forest: three rows of crowns, lit from where the sun stands
     const LONG=1118, TALL=36, [c,g]=canvas(4096,256); g.scale(4096/LONG,-256/TALL); g.translate(0,-TALL);
     const mix=(a,b,t)=>a+(b-a)*t;
@@ -4180,18 +4349,17 @@ function buildSwamp(skyImage){
       g.fillStyle=`rgb(${mix(40,150,far)|0},${mix(48,163,far)|0},${mix(28,165,far)|0})`; g.fillRect(0,-2,LONG,base+low*0.35+2);
     }
     const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.wrapS=THREE.RepeatWrapping;
-    const wall=new THREE.Mesh(new THREE.CylinderGeometry(178,178,TALL,48,1,true),new THREE.MeshBasicMaterial({map:t,transparent:true,side:THREE.BackSide,fog:false,depthWrite:false})); wall.position.set(SWX,TALL/2-2,0); wall.renderOrder=-1; G.add(wall); }
+    const wall=new THREE.Mesh(new THREE.CylinderGeometry(178,178,TALL,48,1,true),new THREE.MeshBasicMaterial({map:t,transparent:true,side:THREE.BackSide,depthWrite:false})); wall.position.set(SWX,TALL/2-2,0); wall.renderOrder=-1; wall.layers.enable(5); G.add(wall); }
   const glowTex=glowMat.map;
   { const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(lamps,3));
-    G.add(G.userData.glow=new THREE.Points(g,new THREE.PointsMaterial({map:glowTex,color:0xffb45a,size:2.6,transparent:true,opacity:0.85,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}))); }
+    G.add(G.userData.glow=new THREE.Points(g,new THREE.PointsMaterial({map:glowTex,color:0xffb45a,size:2.6,transparent:true,opacity:0.3,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}))); }
   const flies=new Float32Array(90*3), flyG=new THREE.BufferGeometry(); for(let i=0;i<90;i++) flies.set([rr(-18,18),rr(0.4,2.8),rr(-18,18)],i*3);
   flyG.setAttribute('position',new THREE.BufferAttribute(flies.slice(),3).setUsage(THREE.DynamicDrawUsage));
-  const fly=new THREE.Points(flyG,new THREE.PointsMaterial({map:glowTex,color:0xd8ff7a,size:0.28,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})); fly.frustumCulled=false; G.add(fly);
+  const fly=new THREE.Points(flyG,new THREE.PointsMaterial({map:glowTex,color:0xd8ff7a,size:0.28,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})); fly.frustumCulled=false; fly.visible=false; G.add(fly);
   const mistTex=(()=>{ const [c,g]=canvas(128,64); for(let i=0;i<60;i++){ const x=rr(22,106), y=rr(22,44), r=rr(9,20), gr=g.createRadialGradient(x,y,0,x,y,r); gr.addColorStop(0,'rgba(255,255,255,.16)'); gr.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=gr; g.fillRect(0,0,128,64); } return new THREE.CanvasTexture(c); })();
-  const mists=Array.from({length:12},(_,i)=>{ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:mistTex,color:0xc8d8cc,transparent:true,depthWrite:false,opacity:0.34,fog:false})); s.scale.set(rr(13,22),rr(2.6,4.2),1); s.renderOrder=3; G.add(s); return {s,dx:rr(-30,30),dz:rr(-30,30),v:rr(0.25,0.7)}; });
+  const mists=Array.from({length:12},(_,i)=>{ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:mistTex,color:0xf2e6cc,transparent:true,depthWrite:false,opacity:0.34,fog:false})); s.scale.set(rr(13,22),rr(2.6,4.2),1); s.renderOrder=3; G.add(s); return {s,dx:rr(-30,30),dz:rr(-30,30),v:rr(0.25,0.7)}; });
 
-  const FULL=66; // farther than this a tree is its light twin; ground grass has sunk away by 53 m plus half a cell
-  let veil=0.34, open_=true;
+  const FULL=66; // farther than this a tree is its light twin; the cells are 30 m wide
 
   /* ----- the physics ----- */
   { const pos=new Float32Array((N+1)*(N+1)*3), idx=new Uint32Array(N*N*6);
@@ -4211,22 +4379,26 @@ function buildSwamp(skyImage){
   return {group:G, height:height_, bog, mud, waterAt:waterAt_, anchors, trackRT:trackRT_, still:still_, rt, half,
     gate:{x:SWX+gateIn.x-6,z:0}, entry:{x:SWX+gateIn.x+4,z:0,yaw:0}, camp:{x:SWX+camp.x,z:camp.z},
     truckSpot:{x:SWX+52,z:-3,yaw:2.35},
-    // Two ways to see it: the clear day it is played in, and the old thick mist, kept for the Swamp test.
-    look(clear){ open_=clear; dome.visible=clear; fly.visible=!clear; G.userData.glow.material.opacity=clear?0.3:0.85;
-      veil=clear?0.15:0.34; 
-      barkMat.color.setRGB(...(clear?[1.12,1.06,0.96]:[1,1,1])); leafMat.color.setRGB(...(clear?[1.28,1.12,0.86]:[1,1,1]));
-      groundU.skyC.value.set(...(clear?[0.66,0.76,0.80]:[0.62,0.72,0.68])); groundU.sunC.value.set(...(clear?[1.95,1.62,1.12]:[1.05,1.02,0.82]));
-      groundU.mossC.value.set(...(clear?[0.62,0.86,0.30]:[0.34,0.74,0.24])); groundU.sheen.value.set(...(clear?[0.52,0.58,0.62]:[0.32,0.38,0.36]));
-      G.userData.mirror.set(...(clear?[0.86,0.93,0.98]:[0.72,0.8,0.74])); },
-    cull(ax,az){ for(const c of cells){ const d=Math.hypot(c.x-ax,c.z-az); for(const m of c.list){ const k=m.userData.part; m.visible=!open_?k!==1&&d<92:k===0?d<FULL:k===1?d>=FULL:k===2||d<78; } } for(const c of chunks_) c.mesh.visible=open_||Math.hypot(c.x-ax,c.z-az)<110; },
-    parts:{plants:cells.flatMap(c=>c.list),ground:chunks_.map(c=>c.mesh),water:[G.userData.water]},
+    cull(ax,az){ for(const c of cells){ const d=Math.hypot(c.x-ax,c.z-az); for(const m of c.list){ const k=m.userData.part; m.visible=k===0?d<FULL:k===2||d>=FULL; } } for(const g of lawns) g.material.uniforms.centre.value.set(ax,az); },
+    parts:{grass:lawns,trees:cells.flatMap(c=>c.list),ground:chunks_.map(c=>c.mesh),water:[G.userData.water]},
     bindTracks(t){ this.trackRT=t; groundU.trackT.value=G.userData.tracks.value=t.texture; },
     tick(t,x,z){ // fireflies drift round the jeep, mist crawls over the water
       const a=flyG.attributes.position.array; for(let i=0;i<90;i++){ const bx=flies[i*3], by=flies[i*3+1], bz=flies[i*3+2], wrapx=((bx-x)%36+54)%36-18, wrapz=((bz-z)%36+54)%36-18;
         a[i*3]=x+wrapx+Math.sin(t*0.7+i)*0.8; a[i*3+1]=by+Math.sin(t*1.3+i*2.7)*0.35; a[i*3+2]=z+wrapz+Math.cos(t*0.6+i*1.9)*0.8; }
       flyG.attributes.position.needsUpdate=true;
-      for(const m of mists){ const wx=((m.dx+t*m.v-x)%70+105)%70-35, wz=((m.dz-z)%70+105)%70-35; m.s.position.set(x+wx,0.9,z+wz); m.s.material.opacity=veil*smooth(35,24,Math.max(Math.abs(wx),Math.abs(wz)))*smooth(5,12,Math.hypot(wx,wz)); } },
-    photograph(){ const hidden=[car,G.userData.water,fly,...mists.map(m=>m.s)]; for(const o of hidden) o.visible=false; this.cull(SWX-10,8); const eye=new THREE.CubeCamera(0.6,400,rt); eye.position.set(SWX-10,1.6,8); eye.update(R,scene); R.setRenderTarget(null); for(const o of hidden) o.visible=o!==fly||!open_;
+      for(const m of mists){ const wx=((m.dx+t*m.v-x)%70+105)%70-35, wz=((m.dz-z)%70+105)%70-35; m.s.position.set(x+wx,0.9,z+wz); m.s.material.opacity=0.10*smooth(35,24,Math.max(Math.abs(wx),Math.abs(wz)))*smooth(5,12,Math.hypot(wx,wz)); } },
+    sunAt:sunAt_,
+    mirror(cam){ // the world upside down in the water, small and at every other picture: ripples hide both
+      const water=G.userData.water; if(water.layers.mask!==1) return;
+      cam.updateMatrixWorld(); mEye.setFromMatrixPosition(cam.matrixWorld); cam.getWorldDirection(mDir);
+      if(++mirrorAge%2&&mWas.distanceToSquared(mEye)<1&&mTo.dot(mDir)>0.995) return; mWas.copy(mEye); mTo.copy(mDir);
+      mirrorCam.position.set(mEye.x,-mEye.y,mEye.z); mirrorCam.up.set(0,1,0); mAim.set(mEye.x+mDir.x,-mEye.y-mDir.y,mEye.z+mDir.z); mirrorCam.lookAt(mAim); mirrorCam.updateMatrix(); mirrorCam.matrixWorld.copy(mirrorCam.matrix); mirrorCam.matrixWorldInverse.copy(mirrorCam.matrix).invert(); mirrorCam.matrixWorldAutoUpdate=false;
+      mirrorCam.projectionMatrix.copy(cam.projectionMatrix); mirrorCam.projectionMatrixInverse.copy(cam.projectionMatrixInverse); mirrorCam.near=cam.near; mirrorCam.far=cam.far;
+      mirrorM.set(.5,0,0,.5, 0,.5,0,.5, 0,0,.5,.5, 0,0,0,1).multiply(mirrorCam.projectionMatrix).multiply(mirrorCam.matrixWorldInverse);
+      const auto=R.shadowMap.autoUpdate, move=scene.matrixWorldAutoUpdate; R.shadowMap.autoUpdate=false; scene.matrixWorldAutoUpdate=false; for(const c of cells){ const near_=Math.hypot(c.x-mEye.x,c.z-mEye.z)<92; for(const m of c.list){ const k=m.userData.part; m.userData.was=m.visible; m.visible=near_&&k!==0; } } // light trunks, and only what stands near enough to be told apart
+      R.setRenderTarget(mirrorRT); R.render(scene,mirrorCam); R.setRenderTarget(null); for(const c of cells) for(const m of c.list) m.visible=m.userData.was; R.shadowMap.autoUpdate=auto; scene.matrixWorldAutoUpdate=move; },
+    photograph(){ const hidden=[car,G.userData.water,fly,...mists.map(m=>m.s)]; for(const o of hidden) o.visible=false; this.cull(SWX-10,8); for(const c of cells) if(Math.hypot(c.x-SWX+10,c.z-8)<42) for(const m of c.list) m.visible=false; // open sky over the middle of the mirror
+      const eye=new THREE.CubeCamera(0.6,400,rt); eye.position.set(SWX-10,1.6,8); eye.update(R,scene); R.setRenderTarget(null); for(const o of hidden) o.visible=o!==fly;
       const pm=new THREE.PMREMGenerator(R); this.env=pm.fromCubemap(rt.texture).texture; pm.dispose(); scene.environment=this.env; },
   };
 }
@@ -4339,13 +4511,12 @@ function truckTick(time){
 }
 
 /* passing between the two lands */
-const LOOK_OF={ canyon:{fog:0xc4ada8,near:18,far:300,env:1,sun:[1,0.74,0.48],power:3.0}, swamp:{fog:0xa3b0b3,near:16,far:26,env:1,sun:[1,0.88,0.68],power:3.2}, mist:{fog:0x8fa093,near:9,far:100,env:0.85,sun:[0.9,0.96,0.86],power:2.3} };
-function setZone(z,mist=false){
-  zone=z; const L=lookNow=LOOK_OF[mist?'mist':z];
-  if(SW&&z==='swamp') SW.look(!mist);
+const LOOK_OF={ canyon:{fog:0xc4ada8,near:18,far:300,env:1,sun:[1,0.74,0.48],power:3.0}, swamp:{fog:0xc6c6bd,near:26,far:15,env:1.15,sun:[1,0.86,0.62],power:4.4} };
+function setZone(z){
+  zone=z; const L=lookNow=LOOK_OF[z];
   canyon.visible=z==='canyon'; if(SW) SW.group.visible=z==='swamp';
   scene.fog.color.set(L.fog); scene.fog.near=L.near; scene.fog.far=L.far; scene.environmentIntensity=L.env; sun.color.setRGB(...L.sun);
-  scene.background=z==='swamp'?new THREE.Color(mist?0xa3b2a5:L.fog):sky;
+  scene.background=z==='swamp'?new THREE.Color(L.fog):sky;
   scene.environment=z==='swamp'&&SW?.env||sky.userData.env;
   $('swampb').hidden=z!=='swamp';
   if(truck) truck.group.visible=z==='swamp';
@@ -4693,7 +4864,7 @@ snap();
 const camAim=new THREE.Vector3();
 let last=performance.now(), frames=0, since=last, good=0, rest=0, slow_=0, shownKmh=-1;
 camYaw=startYaw; aimY=startY; camY=startY+3.5; cam.position.set(START[0]-Math.cos(startYaw)*9,camY,START[1]+Math.sin(startYaw)*9);
-function drawWorld(){ R.render(scene,cam); }
+function drawWorld(){ if(zone==='swamp') SW.mirror(cam); R.render(scene,cam); }
 function frame(now,sample){
   if(!sample && speedPanel.open) return;
   const beginPhysics=sample?performance.now():0;

@@ -107,3 +107,4 @@ diambil dari tombol Speed test, Terrain test atau River test dalam permainan.
 ## Pemeriksaan rawa
 Setelah bagian 6 di `HANDOFF.md`, dari `tools/test`: `node swamp.js` menguji Swamp test dengan jam buatan.
 `node swamp_capture.js _t2 folder` memotret delapan sudut tetap beserta panggilan gambar dan segitiganya.
+`python3 -I tone.py gambar...` mencetak titik hitam, kontras, saturasi dan warna untuk dibandingkan dengan foto acuan.

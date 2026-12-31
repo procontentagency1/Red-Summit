@@ -17,8 +17,9 @@ function capture([x,z,yaw,lift]){
     R.render=()=>{}; frame(12500); R.render=render;
     if(lift) cam.position.y+=lift;
     cam.updateMatrixWorld(); cull(car.position.x,car.position.z,yaw,cam.position);
+    SW.mirror(cam); const second=[R.info.render.calls,R.info.render.triangles];
     R.render(scene,cam);
-    return {url:R.domElement.toDataURL(),calls:R.info.render.calls,triangles:R.info.render.triangles};
+    return {second,url:R.domElement.toDataURL(),calls:R.info.render.calls,triangles:R.info.render.triangles};
   }finally{ R.render=render; Math.random=random; performance.now=now; }
 }
 const name='_swamp_'+process.pid, file=path.join(web,name+'.html');
@@ -30,7 +31,7 @@ require('./play.js')(async pg=>{
   for(const [label,view] of Object.entries(VIEWS)){
     const r=await pg.evaluate(v=>window.captureSwamp(v),view);
     fs.writeFileSync(path.join(folder,label+'.png'),Buffer.from(r.url.split(',')[1],'base64'));
-    console.log(label.padEnd(8),'calls',r.calls,'triangles',r.triangles);
+    console.log(label.padEnd(8),'calls',r.calls,'triangles',r.triangles,'mirror',...r.second);
   }
   passed=true;
 },{w:1100,h:494,dpr:1}).finally(()=>{ fs.unlinkSync(file); if(!passed) process.exitCode=1; });

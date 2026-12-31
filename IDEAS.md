@@ -10,7 +10,7 @@ Mulai dari posisi sekarang dan urutan optimasi selanjutnya. Bagian bertanggal me
 
 ## Posisi sekarang
 
-**Versi terbaru 20261231.4**, lihat [rawa cerah](#rawa-cerah-202612314).
+**Versi terbaru 20261231.5**, lihat [rawa foto](#rawa-foto-202612315).
 **Acuan sungai 20261231.3.** [Tahap 5](#lapisan-sungai-202612313)
 selesai. [Hasil HP dan usulan berikutnya](#river-test-hp-202612313) mengarahkan
 percobaan ke material tanah biasa sambil mempertahankan pantulan.
@@ -1586,3 +1586,49 @@ Yang masih jauh dari acuan: daun pohon bersegi kasar, rumput berupa rumpun
 terpisah, terlalu banyak pohon mati, lumpur belum bergumpal, dan papan kayu
 terlalu merah. Pohon mati punya benda padat. Mengurangi jumlahnya mengubah
 rintangan, jadi tanyakan pemilik dulu.
+
+## Rawa foto 20261231.5
+
+Pemilik mengirim sembilan acuan dan menilai rawa seperti game 2004. Pengukuran
+menunjukkan penyebab utamanya cahaya dan warna, bukan kurangnya benda.
+
+| Ukuran (0–1) | Acuan | .4 dengan tanaman baru | .5 |
+|---|---:|---:|---:|
+| 1% tergelap | 0,05–0,18 | 0,20–0,23 | 0,10–0,12 |
+| Saturasi rata-rata | 0,21–0,46 | 0,12–0,23 | 0,27–0,40 |
+| Kontras lokal | 0,079–0,129 | 0,056–0,081 | 0,091–0,108 |
+
+Teknik, semuanya hanya di rawa (`fogFar` di bawah 150):
+
+- **Kurva warna** `PRINT` di akhir setiap shader. Tidak ada lintasan layar tambahan.
+- **Bayangan matahari** semua tajuk dan batang digambar sekali ke tekstur 1024²
+  searah sinar. Tanah, rumput, air, papan dan jeep hanya membacanya.
+- **Pantulan** pohon, langit dan papan 512 × 232, diperbarui tiap dua gambar.
+  Hanya pohon dalam 92 m, dengan batang ringan. 4–30 panggilan gambar.
+- **Rumput dan alang-alang** dua panggilan gambar, mengikuti jeep, rebah di jejak ban.
+- **Bakau** rapat di tepi air dan tajuk daun kecil. Tidak punya benda padat.
+- **Papan** kelabu lapuk dengan jalur roda. Hanya gambar, permukaan fisik tetap.
+- `wipe`: peta jejak rawa dahulu mulai penuh jejak karena warna latar ikut terpakai.
+
+| Sudut | Panggilan .4 → .5 | Segitiga .4 → .5 | Tambahan pantulan |
+|---|---:|---:|---:|
+| gate | 223 → 218 | 262.354 → 308.548 | 24 / 41.114 |
+| route | 164 → 158 | 200.145 → 235.525 | 24 / 37.140 |
+| bog | 144 → 140 | 194.835 → 229.037 | 30 / 50.237 |
+| water | 137 → 133 | 188.725 → 220.973 | 24 / 38.731 |
+
+Waktu gambar SwiftShader, median 5: gate 378 → 503, water 333 → 506,
+boardwalk 410 → 504 ms. Server ini tidak punya GPU, jadi bukan FPS HP.
+Lulus: deploy, r45, speed, speed terrain, river, swamp. Fisika map utama identik
+5.652 langkah. 7.383 benda padat dan rute rawa identik dengan .4.
+
+Yang masih kurang dibanding acuan, diurutkan dari pengaruh terbesar:
+
+1. Lumpur dan tanah dekat kamera masih rata dan buram. Perlu gumpalan, genangan
+   mengilap dan jejak ban dalam seperti di map utama.
+2. Cipratan dan ombak di roda masih tipis. Acuan punya semburan putih dan buih.
+3. Pohon masih bulat dan seragam. Perlu bentuk melebar, akar bakau dan variasi.
+4. Tepi petak rumput dekat kamera masih terlihat. Alang-alang terlalu seragam.
+5. Papan kurang celah, retak, pagar dan tiang penyangga di bawahnya.
+6. Hutan jauh dan bukit berkabut masih sederhana.
+7. Jeep gelap di sisi teduh dan kurang memantulkan langit.

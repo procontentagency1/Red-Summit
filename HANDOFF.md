@@ -15,6 +15,24 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 - `IDEAS.md`: rencana bertahap yang sudah disetujui.
 
 ## 3. Kondisi sekarang
+**20261231.5 • Rawa: warna, cahaya, pantulan, rumput, bakau dan kayu baru.** Belum diuji di HP.
+Baca [hasil dan teknik](IDEAS.md#rawa-foto-202612315). Versi pembanding `c95cfb3` (.4).
+
+- Pemilik menilai .4 sangat jauh dari acuan. Warna sekarang disetel dengan angka:
+  `python3 -I tools/test/tone.py gambar...` mencetak titik hitam, kontras dan
+  saturasi. Bandingkan dengan tabel acuan di IDEAS.md sebelum menilai hasil.
+- Kode ada di `PRINT` (kurva warna rawa), `shadeRT` dan `sunAt_` (bayangan pohon
+  dihitung sekali), `SW.mirror` (pantulan 512 × 232), `crown`, `plants`, `planks`
+  dan rumput `lawns`. Semua hanya untuk rawa. Fisika dan rintangan identik.
+- Lebih berat: di Chromium satu gambar 23–52% lebih lama dari .4. Angka HP
+  belum ada. Minta **Swamp test** (60 sesi, As played dibanding tanpa rumput,
+  pohon, air atau tanah), lalu Copy results. Jangan menambah beban sebelum itu.
+- Yang masih kurang dan urutan berikutnya ada di akhir catatan IDEAS.md itu.
+- Tanaman baru memakai `r02`. Jangan mengubah jumlah pemakaian `r01` sebelum
+  bagian far forest (`skip` menjaga urutannya), karena rintangan akan bergeser.
+
+### Riwayat 20261231.4
+
 **20261231.4 • Tahap 6 langkah 1 dan 2, Misty Swamp siang cerah.** Belum diuji di HP.
 Baca [hasil dan cara tes](IDEAS.md#rawa-cerah-202612314) dan
 [acuan visual](IDEAS.md#acuan-visual-tahap-6). Versi pembanding `e5ee1a8`.
