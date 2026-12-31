@@ -10,7 +10,7 @@ Mulai dari posisi sekarang dan urutan optimasi selanjutnya. Bagian bertanggal me
 
 ## Posisi sekarang
 
-**Versi terbaru 20261231.5**, lihat [rawa foto](#rawa-foto-202612315).
+**Versi terbaru 20261231.6**, lihat [rumput tetap](#rumput-tetap-202612316).
 **Acuan sungai 20261231.3.** [Tahap 5](#lapisan-sungai-202612313)
 selesai. [Hasil HP dan usulan berikutnya](#river-test-hp-202612313) mengarahkan
 percobaan ke material tanah biasa sambil mempertahankan pantulan.
@@ -1632,3 +1632,40 @@ Yang masih kurang dibanding acuan, diurutkan dari pengaruh terbesar:
 5. Papan kurang celah, retak, pagar dan tiang penyangga di bawahnya.
 6. Hutan jauh dan bukit berkabut masih sederhana.
 7. Jeep gelap di sisi teduh dan kurang memantulkan langit.
+
+## Rumput tetap 20261231.6
+
+Sebab: kartu rumput dipindah mengikuti jeep dan tumbuh dari tinggi nol, dan
+semua rumput bergoyang serempak. Tanah tanpa tanaman berubah 0% piksel.
+
+- Rumput lebar dan alang-alang ditanam sekali di seluruh rawa, sekitar 11.000
+  kartu dalam 9 petak, hanya di tempat yang berumput. Tidak pernah muncul atau hilang.
+- Rumput halus tetap mengikuti jeep, tetapi larut lewat tepinya pada 8–20 m,
+  tertutup rumput tetap. Tiap rumpun punya jarak larut sendiri.
+- Goyangan rumput pendek kecil dan tidak serempak. Alang-alang tetap bergoyang.
+- Batas luar daun ditambah 3,4 m. Dahulu pohon di pinggir layar hilang terlalu cepat.
+- Warna piksel tembus pandang digelapkan. Garis terang di tepi rumput hilang.
+
+| Piksel berubah | meadow | gate | board | sun |
+|---|---:|---:|---:|---:|
+| Pusat rumput maju 4 m, .5 → .6 | 0,22 → 0,08% | 0,96 → 0,32% | 0,49 → 0,15% | 0,91 → 0,55% |
+| Goyangan 0,8 detik, .5 → .6 | 3,44 → 0,94% | 2,63 → 1,09% | 5,00 → 3,37% | 3,27 → 1,82% |
+
+Waktu gambar SwiftShader bergantian dengan .5: gate 448 → 486, meadow 409 → 420,
+board 424 → 437 ms (3–8%). Bukan FPS HP. Fisika map utama identik 5.652 langkah.
+deploy, r45, speed, speed terrain, river dan swamp lulus.
+
+### Audit fotorealistik
+
+| Bagian | Kenapa terlihat palsu | Cara termurah | Beban |
+|---|---|---|---|
+| Kayu | Digambar dengan kode: garis sejajar, warna rata, tepi lurus | Foto papan lapuk CC0, relief dipanggang ke warna, ujung patah, celah gelap | Hampir nol, tekstur diganti |
+| Tanah | Satu tekstur diregang 5 m, tanpa relief dekat | Foto lumpur CC0 dua skala, basah mengilap dari tinggi tekstur | Kecil |
+| Lumpur | Rawa tidak memakai sistem jejak map utama | Pakai `ownT` dan petak detail map utama di rawa | Sedang, paling terlihat |
+| Daun | Bentuk daun digambar, warna rata | Foto ranting CC0 di tekstur `plants` yang sama | Nol, tekstur diganti |
+| Rumput | Kartu tegak dari satu foto rumpun | Beberapa foto rumpun, normal ke atas, bilah kering | Nol |
+| Air | Cipratan tipis, tepi air terlalu bersih | Buih dan garis basah di tepi, semburan roda | Kecil |
+
+Urutan: kayu dan tanah, lumpur, daun dan rumput, air dan cipratan. Setiap aset
+dibuat sebagai pustaka bersama untuk kedua map. Poly Haven terjangkau dari server
+dan punya beberapa foto papan lapuk dan lumpur (CC0). Sumber foto ranting belum dicari.

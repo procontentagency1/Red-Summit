@@ -15,6 +15,22 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 - `IDEAS.md`: rencana bertahap yang sudah disetujui.
 
 ## 3. Kondisi sekarang
+**20261231.6 • Rawa: rumput tidak lagi muncul mendadak dan tanah tidak bernapas.** Belum diuji di HP.
+Baca [sebab, bukti dan audit](IDEAS.md#rumput-tetap-202612316). Pembanding `c9c5958` (.5).
+
+- Pemilik di HP: .5 masih relatif lancar, tetapi rumput terus muncul di depan jeep
+  dan tanah seperti bernapas. Keduanya dari rumput, bukan dari tanah.
+- **Aturan beban dari pemilik:** kejar fotorealistik. Beban boleh naik hanya untuk
+  hal yang paling jelas terlihat lebih nyata. Selain itu tidak sepadan. Selalu
+  cari cara termurah. Kenaikan sekitar 8% untuk perbaikan ini ia terima.
+- **Tujuan akhir:** rawa dan map utama disambung menjadi satu open world. Aset dan
+  teknik baru harus bisa dipakai di kedua map. Jangan buat yang khusus rawa saja.
+- Pemilik menilai kayu jelek, daun, rumput dan tanah belum seperti foto, dan
+  ingin lumpur banyak seperti map utama. Urutan kerja ada di audit IDEAS.md.
+- Hasil **Swamp test** dari HP belum diterima.
+
+### Riwayat 20261231.5
+
 **20261231.5 • Rawa: warna, cahaya, pantulan, rumput, bakau dan kayu baru.** Belum diuji di HP.
 Baca [hasil dan teknik](IDEAS.md#rawa-foto-202612315). Versi pembanding `c95cfb3` (.4).
 
