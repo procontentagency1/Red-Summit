@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Red Summit</title>
-<meta name="rs-version" content="20261231.8">
+<meta name="rs-version" content="20261231.9">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1c0f09">
 <meta name="mobile-web-app-capable" content="yes">
@@ -4270,11 +4270,12 @@ function buildSwamp(skyImage){
           #include <fog_fragment>
         }`});
       for(const {place,at} of sets){ const g=new THREE.InstancedBufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setAttribute('place',new THREE.InstancedBufferAttribute(new Float32Array(place),4)); g.instanceCount=place.length/4; if(at) g.boundingSphere=at;
-        const lawn=new THREE.Mesh(g,m); lawn.frustumCulled=!!at; lawn.matrixAutoUpdate=false; G.add(lawn); if(at) lawn.layers.enable(5); lawns.push(lawn); } }
+        const lawn=new THREE.Mesh(g,m); lawn.frustumCulled=!!at; lawn.matrixAutoUpdate=false; G.add(lawn); lawns.push(lawn); } }
   }
 
   /* ----- still, murky water ----- */
-  const mirrorRT=new THREE.WebGLRenderTarget(400,180,{type:THREE.HalfFloatType}), mirrorM=new THREE.Matrix4(), mirrorCam=new THREE.PerspectiveCamera(); mirrorCam.layers.set(5); mirrorCam.matrixAutoUpdate=false;
+  const mirrorAA=(()=>{ const gl=R.getContext(), n=gl.getInternalformatParameter?.(gl.RENDERBUFFER,gl.RGBA16F,gl.SAMPLES); return n?.length?Math.min(4,n[0]):0; })(); // smooth edges only where the phone can
+  const mirrorRT=new THREE.WebGLRenderTarget(400,180,{type:THREE.HalfFloatType,samples:mirrorAA}), mirrorM=new THREE.Matrix4(), mirrorCam=new THREE.PerspectiveCamera(); mirrorCam.layers.set(5); mirrorCam.matrixAutoUpdate=false;
   const mEye=new THREE.Vector3(), mAim=new THREE.Vector3(), mDir=new THREE.Vector3();
   const rt=new THREE.WebGLCubeRenderTarget(256,{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
   { const wN=96, pos=[], dep=[], bg=[], idx=[];
@@ -4302,10 +4303,12 @@ function buildSwamp(skyImage){
         if(stir>.01){ slope+=off/r*sin(r*5.5-uTime*10.)*.19*exp(-r*.32)*stir; churn=clamp(smoothstep(4.2,1.4,r)*stir*1.2,0.,1.); }
         vec3 n=normalize(vec3(-slope.x,1.,-slope.y)), R=reflect(V,n); R.y=max(R.y,.02); R=normalize(R);
         vec4 mp=mirrorM*vec4(vW,1.); vec2 mu=clamp(mp.xy/mp.w+vec2(slope.x*.55+slope.y*.2,-abs(slope.y)*1.5-abs(slope.x)*.5)*(1.+churn*2.),vec2(.002),vec2(.998));
-        vec3 refl=texture2D(mirrorT,mu).rgb*vec3(.94,.95,.92); vec2 sAt=shadeAt(vW); float lit=texture2D(shadeT,sAt,1.).r;
+        float smearY=.006+.010*min(gone*.03,1.); vec3 refl=min(texture2D(mirrorT,mu).rgb*.4+texture2D(mirrorT,mu+vec2(.0012,smearY)).rgb*.3+texture2D(mirrorT,mu-vec2(.0012,smearY)).rgb*.3,vec3(12.))*vec3(.94,.95,.92);
+        refl=mix(refl,fogColor,.05); // open sky always finds some ripple, so shaded water still reads as water
+        vec2 sAt=shadeAt(vW); float lit=texture2D(shadeT,sAt,1.).r;
         refl+=vec3(2.6,2.1,1.35)*pow(max(dot(reflect(V,normalize(vec3(-slope.x*3.,1.,-slope.y*3.))),${S3}),0.),64.)*lit;
         if(r<9.){ vec3 lo=vec3(dot(off,carH), vW.y-carP.y, dot(off,vec2(-carH.y,carH.x))), ld=vec3(dot(R.xz,carH), R.y, dot(R.xz,vec2(-carH.y,carH.x)));
-          vec3 i_=1./(ld+vec3(1e-4)), t0=(vec3(-2.3,.5,-1.15)-lo)*i_, t1=(vec3(2.3,2.6,1.15)-lo)*i_, mn=min(t0,t1), mx=max(t0,t1);
+          ld+=vec3(greaterThanEqual(ld,vec3(0.)))*2e-3-1e-3; vec3 i_=1./ld, t0=(vec3(-2.3,.5,-1.15)-lo)*i_, t1=(vec3(2.3,2.6,1.15)-lo)*i_, mn=min(t0,t1), mx=max(t0,t1);
           float hit=smoothstep(-.12,.4,min(min(mx.x,mx.y),mx.z)-max(max(max(mn.x,mn.y),mn.z),0.)); refl=mix(refl,vec3(.02,.03,.03),hit*.85); }
         float cosv=clamp(dot(-V,n),0.,1.), F=(.06+.90*pow(1.-cosv,3.2))*smoothstep(0.,.05,vD)*(1.-vB*.55);
         float silt=texture2D(trackT,(p-vec2(${SWX}.,0.)+220.)/440.).r;
@@ -4409,8 +4412,8 @@ function buildSwamp(skyImage){
       mirrorCam.position.set(mEye.x,-mEye.y,mEye.z); mirrorCam.up.set(0,1,0); mAim.set(mEye.x+mDir.x,-mEye.y-mDir.y,mEye.z+mDir.z); mirrorCam.lookAt(mAim); mirrorCam.updateMatrix(); mirrorCam.matrixWorld.copy(mirrorCam.matrix); mirrorCam.matrixWorldInverse.copy(mirrorCam.matrix).invert(); mirrorCam.matrixWorldAutoUpdate=false;
       mirrorCam.projectionMatrix.copy(cam.projectionMatrix); mirrorCam.projectionMatrixInverse.copy(cam.projectionMatrixInverse); mirrorCam.near=cam.near; mirrorCam.far=cam.far;
       mirrorM.set(.5,0,0,.5, 0,.5,0,.5, 0,0,.5,.5, 0,0,0,1).multiply(mirrorCam.projectionMatrix).multiply(mirrorCam.matrixWorldInverse);
-      const auto=R.shadowMap.autoUpdate, move=scene.matrixWorldAutoUpdate; R.shadowMap.autoUpdate=false; scene.matrixWorldAutoUpdate=false; for(const c of cells){ const near_=Math.hypot(c.x-mEye.x,c.z-mEye.z)<118; for(const m of c.list){ const k=m.userData.part; m.userData.was=m.visible; m.visible=near_&&k!==0; } } for(const g of lawns){ const b=g.geometry.boundingSphere; g.visible=!!b&&Math.hypot(b.center.x-mEye.x,b.center.z-mEye.z)<95; } // light trunks, and only what stands near enough to be told apart
-      R.setRenderTarget(mirrorRT); R.render(scene,mirrorCam); R.setRenderTarget(null); for(const c of cells) for(const m of c.list) m.visible=m.userData.was; for(const g of lawns) g.visible=true; R.shadowMap.autoUpdate=auto; scene.matrixWorldAutoUpdate=move; },
+      const auto=R.shadowMap.autoUpdate, move=scene.matrixWorldAutoUpdate; R.shadowMap.autoUpdate=false; scene.matrixWorldAutoUpdate=false; for(const c of cells){ const near_=Math.hypot(c.x-mEye.x,c.z-mEye.z)<118; for(const m of c.list){ const k=m.userData.part; m.userData.was=m.visible; m.visible=near_&&k!==0; } } // light trunks, and only what stands near enough to be told apart. No grass: a blade close to the eye would sweep over the whole water
+      R.setRenderTarget(mirrorRT); R.render(scene,mirrorCam); R.setRenderTarget(null); for(const c of cells) for(const m of c.list) m.visible=m.userData.was; R.shadowMap.autoUpdate=auto; scene.matrixWorldAutoUpdate=move; },
     photograph(){ const hidden=[car,G.userData.water,fly,...mists.map(m=>m.s)]; for(const o of hidden) o.visible=false; this.cull(SWX-10,8); for(const c of cells) if(Math.hypot(c.x-SWX+10,c.z-8)<42) for(const m of c.list) m.visible=false; // open sky over the middle of the mirror
       const eye=new THREE.CubeCamera(0.6,400,rt); eye.position.set(SWX-10,1.6,8); eye.update(R,scene); R.setRenderTarget(null); for(const o of hidden) o.visible=o!==fly;
       const pm=new THREE.PMREMGenerator(R); this.env=pm.fromCubemap(rt.texture).texture; pm.dispose(); scene.environment=this.env; },

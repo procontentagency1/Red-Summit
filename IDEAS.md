@@ -10,7 +10,7 @@ Mulai dari posisi sekarang dan urutan optimasi selanjutnya. Bagian bertanggal me
 
 ## Posisi sekarang
 
-**Versi terbaru 20261231.8**, lihat [jeep baru](#jeep-baru-202612318).
+**Versi terbaru 20261231.9**, lihat [air berkedip](#air-berkedip-202612319).
 **Acuan sungai 20261231.3.** [Tahap 5](#lapisan-sungai-202612313)
 selesai. [Hasil HP dan usulan berikutnya](#river-test-hp-202612313) mengarahkan
 percobaan ke material tanah biasa sambil mempertahankan pantulan.
@@ -1708,3 +1708,16 @@ Selisih sekecil itu termasuk derau. Bukan FPS HP. Semua tes HANDOFF bagian 6 lul
 
 Masih kurang: pantulan langit di cat sisi teduh, lampu depan tanpa kedalaman kaca,
 lumpur belum menebal saat menyetir, dan suspensi belum ikut roda.
+
+## Air berkedip 20261231.9
+
+- Rumput dekat kamera ikut digambar di pantulan sebagai lembaran besar. Saat kamera
+  bergerak lembaran itu menyapu air, sehingga air berubah dari langit ke cokelat.
+  Rumput sekarang tidak ada di pantulan.
+- Pantulan memakai penghalus tepi 4x bila GPU mendukung, dan dibaca tiga kali secara
+  tegak supaya memanjang lembut. Sedikit warna langit menjaga air teduh tetap terbaca.
+- Petak air 20 x 20 piksel yang melonjak saat melaju: board 4,71 → 2,33%,
+  open 1,00 → 0,83%. Saat kamera berputar hampir sama (22,9 → 24,1% dan 26,1 → 25,6%)
+  karena pemandangannya memang bergeser.
+- Waktu gambar SwiftShader .8 → .9: gate 483 → 486, meadow 481 → 455, board 475 → 463 ms.
+  Bukan FPS HP. Fisika identik dan semua tes HANDOFF bagian 6 lulus.

@@ -15,6 +15,15 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 - `IDEAS.md`: rencana bertahap yang sudah disetujui.
 
 ## 3. Kondisi sekarang
+**20261231.9 • Rawa: air tidak lagi menghilang sekejap.** Belum diuji di HP.
+Baca [air berkedip](IDEAS.md#air-berkedip-202612319). Pembanding `8debb95` (.8).
+
+- Laporan pemilik di HP (.8): air hilang atau berkedip kurang dari sedetik saat jeep
+  jalan atau kamera digerakkan. Sebab yang ditemukan di server sudah diperbaiki.
+  Belum terbukti itu satu-satunya sebab di HP. Tanyakan hasilnya.
+
+### Riwayat 20261231.8
+
 **20261231.8 • Model jeep baru.** Belum diuji di HP.
 Baca [jeep baru](IDEAS.md#jeep-baru-202612318). Pembanding `f41ecb4` (.7).
 
