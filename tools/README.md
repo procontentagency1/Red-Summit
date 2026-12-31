@@ -129,6 +129,7 @@ Tes rawa terbuka, masing-masing satu sampai dua menit:
     node pop.js                                    # seberapa banyak gambar jauh melompat
     node fade.js                                   # pop-up saja, tanpa gerak kamera
     node sharp.js                                  # tanah yang terlihat sudah tajam saat melaju dan memutar kamera?
+    node tone_walk.js foto                         # hutan ke danau: apakah langit dan warna masih berubah sendiri?
     node cpu.js                                    # kerja prosesor per fungsi
     node ui_swamp.js foto.png                      # tombol dan sentuhan di layar seukuran HP
     TEST=1 node ui_swamp.js foto.png               # Speed test sampai selesai

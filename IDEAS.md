@@ -84,6 +84,18 @@ Mengubah rasa menyetir perlu izin pemilik. Jeep harus tetap bisa keluar sendiri.
 4. Sambungan pohon jauh ke dekat pada 40 m masih bisa terlihat saat melaju.
 5. Dermaga adalah satu-satunya penanda. Peta perlu tempat yang ingin didatangi.
 
+## Permintaan pemilik: interaksi dan rute (dicatat, belum dikerjakan)
+
+Syarat dari pemilik: performa tetap sama atau naik. Ukur sebelum dan sesudah tiap langkah.
+1. **Lumpur dan tanah adalah inti keseruannya.** Ban menggali, alur makin dalam, jeep merasakan alur dan bisa amblas, lalu keluar dengan maju-mundur.
+2. **Area lumpur dan tanah diperbanyak dan diperluas.** Terukur sekarang: lumpur 17% peta dan 44% jalur; yang tebal 7% peta dan 19% jalur.
+   Buat beberapa jenis yang terasa beda: basah licin, tebal lengket, tanah gembur, genangan keruh.
+3. Rumput dilindas mengikuti jejak ban, semak rebah, ranting patah. Rumput rebah permanen sudah ada, tapi masih kasar.
+4. Burung kabur, suara hutan, air menetes dari jeep, air mendorong jeep, batang kayu bergeser.
+5. **Rute:** pemilik merasa kurang seru dijelajahi, dan jalur di dalam hutan sulit dibaca. Tantangan boleh, asal menarik dan jelas. Usulkan desain dulu.
+
+Menggali, amblas, arus dan batang bergeser mengubah rasa menyetir: tunggu persetujuan pemilik.
+
 ## Acuan cahaya baru
 
 Pemilik setuju ide 1 (matahari rendah, bayangan kebiruan, langit biru berawan) dan ide 2 (cahaya menembus daun, tanah basah berkilau).

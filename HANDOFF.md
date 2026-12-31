@@ -46,6 +46,13 @@ peta kasar 3072²; pencahayaan menyesuaikan tempat (`expo`, `open_`, dari `openA
 lambat; benda padat yang jauh dimatikan di fisika (`wakeSolids`); Speed test 8 kasus dengan waktu prosesor.
 Terukur di server: pop-up per meter turun 3-10 kali, setir identik, tanah yang terlihat selalu tajam saat melaju. Pengaruh ke fps HP belum diketahui.
 
+**Versi 5 (di cabang kerja `claude/jolly-cori-ve0j2l`, BELUM live, menunggu pemilik menyetujui fotonya):** satu langit untuk seluruh peta.
+Foto hutan tidak lagi dipasang di langit. Keterbukaan tempat disimpan di `skyT.a` dan dibaca per titik (`op_`), jadi warna mengikuti tempat, bukan kamera.
+Diperiksa dengan `tools/lab/tone_walk.js`.
+
+**Speed test versi 4 di HP:** 24,5 fps (40,8 ms), resolusi 70% 30,9 fps, tanpa melukis tanah 26,8, prosesor 7 ms. Tidak ada satu penyebab utama lagi.
+Menurunkan resolusi adalah pilihan terakhir menurut pemilik.
+
 **Berikutnya:**
 1. Minta hasil **Speed test** rawa terbuka versi 4 dari HP (sekitar satu menit).
 2. Minta pendapat pemilik tentang rumput dan cahaya luar hutan (versi 4: rumput rapat hijau-emas, langit biru, daun menyala melawan matahari).
