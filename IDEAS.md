@@ -10,7 +10,7 @@ Mulai dari posisi sekarang dan urutan optimasi selanjutnya. Bagian bertanggal me
 
 ## Posisi sekarang
 
-**Versi terbaru 20261231.9**, lihat [air berkedip](#air-berkedip-202612319).
+**Versi terbaru 20261231.10**, lihat [percikan](#percikan-2026123110).
 **Acuan sungai 20261231.3.** [Tahap 5](#lapisan-sungai-202612313)
 selesai. [Hasil HP dan usulan berikutnya](#river-test-hp-202612313) mengarahkan
 percobaan ke material tanah biasa sambil mempertahankan pantulan.
@@ -1721,3 +1721,31 @@ lumpur belum menebal saat menyetir, dan suspensi belum ikut roda.
   karena pemandangannya memang bergeser.
 - Waktu gambar SwiftShader .8 → .9: gate 483 → 486, meadow 481 → 455, board 475 → 463 ms.
   Bukan FPS HP. Fisika identik dan semua tes HANDOFF bagian 6 lulus.
+
+## Percikan 20261231.10
+
+- Sebab lumpur muncul di tempat kering: di rawa `mudMask` minimal 0,34 di semua tempat,
+  termasuk papan. Sekarang gambar memakai `mire` (lumpur yang benar-benar basah). Fisika
+  tetap memakai `mudMask`. Uji di papan, 46 langkah: 828 butir lumpur menjadi 0.
+- Lumpur menempel di ban (`carried`), lepas menurut putaran tapak, dan habis perlahan
+  setelah keluar dari kubangan. Ban basah menetes (`soaked`). Ban selip melempar lumpur.
+- Bentuk cairan dari `tex/splash.jpg` (80 KB): 4 jenis x 4 saat, dibuat `tools/splash.py`.
+  Merah = tebal, hijau dan biru = kemiringan permukaan, supaya kena cahaya matahari.
+- Air rawa memakai gelombang roda dan jejak perahu seperti sungai map utama.
+- Waktu gambar SwiftShader .9 → .10: lumpur 455 → 491, selip 467 → 482, papan 500 → 446,
+  kubangan 488 → 489, sungai 688 → 681 ms. Variasi alat ukur sekitar 10%. Bukan FPS HP.
+
+## Rawa terbuka (rencana)
+
+Permintaan pemilik, 31 Desember. Belum dikerjakan.
+
+- Kritik: map terlalu terikat rute. Pemain tidak bisa mencoba jalan sendiri. Di luar
+  rute jeep kadang tidak bisa keluar tanpa derek atau mulai ulang.
+- Acuan: tiga gambar padang rawa. Daratan luas dan rata, rumput emas setinggi roda,
+  tanah lumpur terbuka dengan genangan tipis, ranting berserakan, pohon berkelompok,
+  pohon mati, palem kecil, garis hutan jauh. Air hanya di cekungan dan alur.
+- Aturan: setiap tepi air dan kubangan punya sisi landai. Dari titik mana pun jeep
+  standar bisa keluar sendiri dengan maju, mundur atau memilih jalur lain.
+  Uji otomatis: taruh jeep di petak acak seluruh map dan pastikan bisa keluar.
+- Tujuan misi tetap, tetapi jalurnya bebas. Pilihan nyata: memutar lewat tanah kering
+  atau memotong lewat lumpur. Pertahankan simpanan lama dan misi yang ada.

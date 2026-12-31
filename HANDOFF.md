@@ -15,6 +15,14 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 - `IDEAS.md`: rencana bertahap yang sudah disetujui.
 
 ## 3. Kondisi sekarang
+**20261231.10 • Percikan air dan lumpur baru, kedua map.** Belum diuji di HP.
+Baca [percikan](IDEAS.md#percikan-2026123110). Pembanding `64aede3` (.9).
+
+- **Arah besar berikutnya dari pemilik:** rawa dirombak menjadi open world yang luas,
+  bukan rute sempit. Baca [rawa terbuka](IDEAS.md#rawa-terbuka-rencana) sebelum mulai.
+
+### Riwayat 20261231.9
+
 **20261231.9 • Rawa: air tidak lagi menghilang sekejap.** Belum diuji di HP.
 Baca [air berkedip](IDEAS.md#air-berkedip-202612319). Pembanding `8debb95` (.8).
 
