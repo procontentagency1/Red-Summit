@@ -61,19 +61,19 @@ Sesudah membuat `_t2.html` sesuai HANDOFF bagian 6, dari `tools/test`:
 
 Skrip menjalankan fisika dan pembaruan cetakan di rute FOREST 660 m.
 Layar diambil setelah 20 frame pemanasan, lalu sesudah 32 dan 62 frame
-mengemudi. Di setiap titik, gambar Normal, Skip colour, Skip normals dan
-Normal lagi tanpa memajukan simulasi. Periksa PNG 1100 × 494. Berkas
-`*-colour.png` mengganti campuran warna dasar, `*-normals.png` melewati
-peta normal tanah dan lumpur. Kedua gambar diagnostik sengaja berbeda.
-Periksa bahwa petak dekat, permukaan air dan jejak tetap ada.
+mengemudi. Di setiap titik, gambar Normal, Skip maps, Skip reflections,
+Flat regular dan Normal lagi tanpa memajukan simulasi. Periksa PNG
+1100 × 494. Berkas `*-maps.png` melewati peta lokal, `*-reflections.png`
+melewati kilap dan pantulan tanah basah khusus kelompok FORD.
+`*-regular.png` memberi warna polos pada tanah luar selain FORD.
+Petak dekat, permukaan air sungai dan simulasi jejak tetap aktif.
 
-Skrip memeriksa bahwa geometri, jumlah segitiga dan panggilan gambar tetap
-sama di setiap pasangan. Pengulangan Normal harus tetap dalam toleransi
-8/255 per kanal RGB. Masing-masing mode diagnostik harus mengubah gambar
-di atas toleransi. Ulangi perhitungan dengan
-`python3 -I ground_diff.py --river ../web/river-shots`.
-Tes tahap 3 tersedia di `e028da8` untuk membandingkan Slope split.
-Gunakan River test di HP untuk [mengukur waktu](../IDEAS.md#warna-dan-normal-202612312).
+Skrip memeriksa geometri, jumlah segitiga dan panggilan gambar setiap
+pasangan. Pengulangan Normal harus tetap dalam toleransi 8/255 per
+kanal RGB. Ketiga mode diagnostik harus mengubah gambar di atas toleransi.
+Ulangi perhitungan dengan `python3 -I ground_diff.py --river ../web/river-shots`.
+Tes tahap 4 tersedia di `a94232b`. Gunakan River test di HP untuk
+[mengukur waktu](../IDEAS.md#lapisan-sungai-202612313).
 
 ## Tes otomatis dan pengukuran HP
 

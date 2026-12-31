@@ -16,6 +16,28 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 
 ## 3. Kondisi sekarang
 
+**20261231.3 • Tahap 5, menunggu hasil HP.** Acuan `a94232b`.
+[River test tahap 5](IDEAS.md#lapisan-sungai-202612313) membandingkan
+Normal, Skip maps, Skip reflections dan Flat regular. Ketiga mode tes
+sengaja mengubah gambar. Tidak ada optimasi baru untuk bermain biasa.
+
+- Rusty, Sharp, POM 0, Ford HD aktif, tanpa muatan, 1100 × 494 jika
+  tersedia. Jalankan River test dan biarkan 32 putaran otomatis selesai.
+  Salin versi, pengaturan dan enam baris perbandingan. Catat suhu, status
+  pengisian dan panggilan bila diketahui. Jangan bandingkan FPS absolut
+  antarsesi sebagai bukti optimasi. Jangan jumlahkan waktu yang dihemat.
+- Chromium dengan muatan, seluruh 24 penyeberangan menempuh 13,26 m
+  dengan 60 cetakan. Uji urutan terbalik, pembatalan, pemulihan simpanan,
+  muatan, material dan salin hasil lulus. Dua acuan lama dan versi baru
+  identik dalam 5.652 langkah fisika, selisih posisi maksimum 0 m.
+- Perhitungan shader tanah biasa sama dengan versi .2 setelah makro
+  diagnostik dinonaktifkan. Hasil ini tidak mengukur FPS Android.
+
+Tes pemuatan aset, Speed test, Terrain test, ujung alur, rute hutan
+dua arah, penyeberangan pelan dan [kontrol gambar POM 0 dan 1](IDEAS.md#kontrol-visual-tahap-5) lulus.
+
+### Riwayat tahap 4
+
 **20261231.2 • Tahap 4 selesai di HP.** [Hasil Android](IDEAS.md#river-test-hp-202612312)
 untuk `cb170cc`. Crossing Normal 23,1 FPS. Skip colour menghemat 1,48 ms
 (6/6 menang), Skip normals 0,27 ms (4/6). Keduanya hanya untuk diagnosis.

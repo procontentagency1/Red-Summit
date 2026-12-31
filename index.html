@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Red Summit</title>
-<meta name="rs-version" content="20261231.2">
+<meta name="rs-version" content="20261231.3">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1c0f09">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1238,9 +1238,6 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
         float patchy=vBroad.y;
         md=clamp((m.r*1.4-hh*.62-.04)*2.8,0.,1.)*step(.02,m.r); // mud fills the hollows first, the stones keep their heads out
         damp=max(m.g*smoothstep(.075,.15,patchy)*.7,m.b);
-        #ifdef SKIP_BASE_COLOUR
-          alb=vec3(.19,.14,.095); // Diagnostic only. Retain wetness, tracks and ford overlays.
-        #else
         if(md<1.){
           vec3 red=TEX(redT,p*.17,gx*.17,gy*.17,-.95).rgb, loose=TEX(dryT,p*.23,gx*.23,gy*.23,-.95).rgb;
           alb=mix(red*vec3(1.08,1.12,1.14), loose*vec3(1.2,.93,.8), .25+m.g*.55);
@@ -1250,19 +1247,16 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
           alb*=mix(vec3(1.),vec3(.8,.68,.6),smoothstep(.04,.65,m.r)*(1.-md)*.7);        // smeared all over, round every puddle
         }
         if(md>0.) alb=mix(alb,TEX(mudT,p*.19,gx*.19,gy*.19,-.95).rgb*vec3(1.08,.72,.5),md);
-        #endif
         tr=tk.r; float tx=0., tz=0.;
         if(close){
           if(tk.r+tk.g>.004){
             vec2 tk2=texture2D(trackT,st-uSmear*vec2(${(1/WIDE).toFixed(6)},.0022)).rg; tr=(tk.r+tk2.r)*.5;
             tx=texture2D(trackT,st+vec2(${(.22/WIDE).toFixed(6)},0.)).r-tk.r; tz=texture2D(trackT,st+vec2(0.,.0005)).r-tk.r;
             alb*=1.+(tk.g+tk2.g)*.22; }
-          #ifndef SKIP_SOIL_NORMALS
           vec3 n1=vec3(0.); if(md<1.) n1=TEX(nDry,p*.23,gx*.23,gy*.23,-.95).xyz*2.-1.;
           nt=md>0. ? mix(n1*1.5,(TEX(nMud,p*.19,gx*.19,gy*.19,-.95).xyz*2.-1.)*1.7,md) : n1*1.5;
           float grain=1.-smoothstep(9.,24.,dist); // small stones, only underfoot
           if(grain>0.) fine=(TEX(nDry,p*.93,gx*.93,gy*.93,-.95).xyz*2.-1.)*grain;
-          #endif
         }
         alb*=(1.-tr*.48)*(1.+(fine.x-fine.y)*.1*(1.-md));
         vec2 ownN=vec2(0.);
@@ -1273,7 +1267,6 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
           alb*=mix(vec3(1.),vec3(.58,.48,.40),smoothstep(.04,.5,o0.r)); // turned up wet earth
           alb*=(1.+o0.g*(1.-o0.r)*.55)*(1.-o0.b*.3);                    // pale pushed-up edges, dark lug prints
         } // grit: every small stone has a lit and a dark side
-        #ifndef SKIP_BASE_COLOUR
         if(fo>0.){
           float lum=dot(alb,vec3(.3,.55,.15)), tone=vBroad.y, road=max(smoothstep(.2,.75,m.g+(tone-.15)*.9),md);
           vec3 moss=vec3(0.);
@@ -1285,8 +1278,8 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
           vec3 loam=mix(alb,vec3(lum)*vec3(1.12,.88,.62),.7);
           alb=mix(alb,mix(moss,loam,road),fo);
         }
-        #endif
         if(fk>0.){ // the showpiece: what the baked maps say about this very spot
+          #ifndef SKIP_FORD_MAPS
           vec2 fu=(p-uFord.xy)/(2.*uFord.z)+.5;
           fu+=vec2(sin(p.y*5.+uTime*2.1),cos(p.x*4.3+uTime*1.7))*.0008*clamp(under*5.,0.,1.); // seen through moving water
           const vec2 third=vec2(1.,.6666667);
@@ -1296,8 +1289,11 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
           fwet=fb.x*fk; fpud=fb.y*fk;
           alb=mix(alb,mix(vec3(dot(fc.rgb,vec3(.3,.55,.15))),fc.rgb,.8)*vec3(.96,.95,.9),fc.a*fk);
           alb*=mix(vec3(1.),vec3(.5,.45,.42),fwet*(1.-step(0.,under)*.45));
+          #endif
           if(under>0.) alb*=mix(vec3(1.),vec3(.7,.62,.5),fk*smoothstep(0.,.2,under));
+          #ifndef SKIP_FORD_MAPS
           fslope=(fa.xy-.5)*3.2*fk; bake=mix(1.,fa.z*1.25,fk);
+          #endif
         }
         vec3 bump=vec3(nt.x*.75+fine.x*.9+tx*2.+ownN.x,0.,nt.y*.75+fine.y*.9+tz*2.+ownN.y)*(1.-.45*fk)-vec3(fslope.x,0.,fslope.y)*1.55;
         n=normalize(G+bump*(1.-steep));
@@ -1331,9 +1327,14 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
     if(bed>0.){
       // Retain the photographed stones, local relief and light under the turbid water.
       vec2 bp=vW.xz;
+      #ifdef SKIP_FORD_MAPS
+      vec3 relief=vec3(.5,.5,.8);
+      vec4 stone=vec4(0.);
+      #else
       vec2 uv=(bp-uFord.xy)/(2.*uFord.z)+.5;
       vec3 relief=texture2D(fordAB,uv*vec2(1.,.6666667),-.85).xyz;
       vec4 stone=texture2D(fordC,uv,-.85);
+      #endif
       vec3 sand=texture2D(dryT,bp*.23,.7).rgb*vec3(.20,.18,.15)+vec3(.037,.035,.034);
       alb=mix(alb,mix(sand,stone.rgb*vec3(.45,.41,.37),stone.a),bed);
       n=normalize(mix(n,normalize(G-vec3(relief.x-.5,0.,relief.y-.5)*3.7),bed));
@@ -1366,6 +1367,7 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
       if(fk>0.&&under>0.){ // the net of light the ripples throw on the bed
         float c1=texture2D(hT,p*.21+vec2(.031,.022)*uTime).g, c2=texture2D(hT,p*.29-vec2(.025,.034)*uTime).g;
         col+=SUNC*alb*pow(max(0.,1.-abs(c1-c2)*2.6),6.)*.6*shade*fk*smoothstep(0.,.08,under)*smoothstep(1.,.25,under); }
+      #ifndef SKIP_WET_LIGHT
       float wet=max(max(md,max(damp*.55,tr*m.g*.5)),fwet*.75)*(1.-steep);
       vec3 h=normalize(L-V);
       float rough=clamp(.92-wet*.68-alb.r*.35*wet+fine.x*.2,.18,1.); // how rough this very spot is
@@ -1381,6 +1383,7 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
         float fr=.12+.88*pow(1.-max(dot(-V,wn),0.),4.);
         col=mix(col,col*.55+sk*mix(vec3(.48,.36,.3),vec3(.8,.8,.82),fk)*fr*mix(.45,1.,shade),water*.85);
       }
+      #endif
       col=mix(col,submerged,bed);
     }
     gl_FragColor=vec4(col,1.);
@@ -3205,20 +3208,24 @@ function makeTerrainCache(){
   return {select,dispose(){ select(false); for(const m of cached) m.dispose(); rt.dispose(); }};
 }
 // Temporary river materials. Keep the driving shaders, tyre map and saves intact.
-const riverModes=['Normal','Skip colour','Skip normals'];
+const riverModes=['Normal','Skip maps','Skip reflections','Flat regular'];
 function makeRiverTrial(){
-  // Both LODs of the original ford chunks. Keep the near patch and ordinary terrain intact.
-  const m=groundFordMat, outer=chunks.flatMap(c=>[c.hi,c.lo]).filter(mesh=>mesh.material===m);
+  const outer=chunks.flatMap(c=>[c.hi,c.lo]).map(mesh=>[mesh,mesh.material]);
+  const m=groundFordMat;
   const variant=flag=>new THREE.ShaderMaterial({fog:m.fog,uniforms:m.uniforms,
     defines:{...m.defines,[flag]:''},vertexShader:m.vertexShader,fragmentShader:m.fragmentShader});
-  const variants=new Map([['Skip colour',variant('SKIP_BASE_COLOUR')],['Skip normals',variant('SKIP_SOIL_NORMALS')]]);
+  const maps=variant('SKIP_FORD_MAPS'), wet=variant('SKIP_WET_LIGHT');
+  const flat=new THREE.ShaderMaterial({uniforms:groundMat.uniforms,vertexShader:groundMat.vertexShader,
+    fragmentShader:'void main(){gl_FragColor=vec4(.36,.29,.21,1.);}'});
   function select(mode){
-    const material=variants.get(mode)||m;
-    for(const mesh of outer) mesh.material=material;
+    for(const [mesh,original] of outer){
+      if(original===m) mesh.material=mode==='Skip maps'?maps:mode==='Skip reflections'?wet:m;
+      else mesh.material=mode==='Flat regular'&&original===groundMat?flat:original;
+    }
   }
   return {select,dispose(){
     select('Normal');
-    for(const material of variants.values()) material.dispose();
+    maps.dispose(); wet.dispose(); flat.dispose();
   }};
 }
 function prepareRun(site,mode){
@@ -3363,11 +3370,11 @@ function riverOrder(forest){
     const rolling=location!=='River';
     list.push({name:location+' · '+mode,mode,round,site:{...forest(rolling?660:664),rolling}});
   }
-  // Each crossing mode runs twice in each position. Reverse the stationary
+  // Three reversed pairs balance every head-to-head order. Reverse the stationary
   // sequence after driving to check the same views with a warmer phone.
   const modes=riverModes;
   for(const mode of modes) add('River',mode,1);
-  for(const [i,order] of ['012','210','120','021','201','102'].entries())
+  for(const [i,order] of ['0123','3210','1302','2031','2301','1032'].entries())
     for(const k of order) add('Crossing',modes[k],i+1);
   for(const mode of modes.slice().reverse()) add('River',mode,2);
   return list;
@@ -3382,8 +3389,8 @@ function riverReport(rows,timer){
     ride.id+' | '+quality+' | POM '+groundMat.uniforms.uPOM.value+' | Ford HD '+(fordOn?'on':'off')+' | cargo '+(job?'yes':'no'),
     'Fixed simulation at 23 Hz. FPS uses real display intervals.',
     'GPU = median scene draw in ms, excluding tyre map updates. '+(timer.available?'Missing samples ignored.':'Timer unavailable.'),
-    'Skip colour = no base soil colour mix. Skip normals = no soil normal maps.',
-    'Outer ford terrain only. Near patch and water unchanged. Time saved = median paired display ms/frame.'];
+    'Skip maps = no local ford maps. Skip reflections = no wet soil highlights or puddle reflections on ford chunks.',
+    'Flat regular = plain non-ford terrain. Near patch and river water unchanged. Time saved = median paired display ms/frame.'];
   for(const site of ['Crossing','River']) for(const mode of riverModes.slice(1)){
     const a=rows.get(site+' · Normal'), b=rows.get(site+' · '+mode);
     const d=b.map((r,i)=>100*(fps(r)/fps(a[i])-1));

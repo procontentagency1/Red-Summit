@@ -24,7 +24,7 @@ require('./play.js')(async pg=>{
     gl.getQueryParameter=(_,key)=>key===gl.QUERY_RESULT_AVAILABLE?true:7500000;
     const raf=window.requestAnimationFrame, draw=sim.R.render;
     const order=[];
-    let seen='', currentScene, now=0, cancel=true, cancelNormals=false;
+    let seen='', currentScene, now=0, cancel=true, cancelRegular=false;
     const stock=new Map();
     sim.R.render=(scene,cam)=>{
       if(!cam.isPerspectiveCamera) return;
@@ -45,16 +45,17 @@ require('./play.js')(async pg=>{
         const ford='FORD' in original.defines;
         groups.add(ford);
         const flags=m.material.defines;
-        if(m.geometry!==geometry||('FORD' in flags)!==ford||
-           ('SKIP_BASE_COLOUR' in flags)!==(ford&&mode==='Skip colour')||
-           ('SKIP_SOIL_NORMALS' in flags)!==(ford&&mode==='Skip normals')||
-           ((!ford||mode==='Normal')&&m.material!==original)||
-           m.material.vertexShader!==original.vertexShader||m.material.fragmentShader!==original.fragmentShader||
-           m.material.uniforms!==original.uniforms||m.material.fog!==original.fog)
+        const flat=!ford&&mode==='Flat regular';
+        if((m.material.fragmentShader.length<100)!==flat||m.geometry!==geometry||('FORD' in flags)!==ford||
+           ('SKIP_FORD_MAPS' in flags)!==(ford&&mode==='Skip maps')||
+           ('SKIP_WET_LIGHT' in flags)!==(ford&&mode==='Skip reflections')||
+           ((ford?!mode.startsWith('Skip '):!flat)&&m.material!==original)||
+           m.material.vertexShader!==original.vertexShader||(!flat&&m.material.fragmentShader!==original.fragmentShader)||
+           m.material.uniforms!==original.uniforms||(!flat&&m.material.fog!==original.fog))
           throw Error('Wrong outer terrain '+label);
       });
       if(groups.size!==2) throw Error('Missing terrain group');
-      if(mode==='Skip normals') cancelNormals=true;
+      if(mode==='Flat regular') cancelRegular=true;
       order.push(label);
     };
     localStorage.setItem('rs-save','{"coins":323}');
@@ -74,14 +75,14 @@ require('./play.js')(async pg=>{
       });
     }
     window.requestAnimationFrame=cb=>{
-      if(cancel&&cancelNormals) spdClose.click();
-      const rate=seen.includes('Skip normals')?30:seen.includes('Skip colour')?27:25;
+      if(cancel&&cancelRegular) spdClose.click();
+      const rate=seen.includes('Flat regular')?35:seen.includes('Skip reflections')?30:seen.includes('Skip maps')?27:25;
       queueMicrotask(()=>cb(now+=1000/rate));
     };
     try{
       await riverb.onclick();
       restored();
-      if(!cancelNormals||spd.open) throw Error('Cancel failed');
+      if(!cancelRegular||spd.open) throw Error('Cancel failed');
       cancel=false; enabled=true; seen=''; order.length=0;
       await riverb.onclick();
       restored();
@@ -92,21 +93,23 @@ require('./play.js')(async pg=>{
     }
   });
   assert.equal(result.disjoint,false);
-  assert.equal(result.order.length,24);
+  assert.equal(result.order.length,32);
   const orders=new Set();
-  for(let i=3;i<21;i+=3){
-    const row=result.order.slice(i,i+3).map(l=>l.split(' · ').pop().replace(' (diagnostic)',''));
+  for(let i=4;i<28;i+=4){
+    const row=result.order.slice(i,i+4).map(l=>l.split(' · ').pop().replace(' (diagnostic)',''));
+    if(orders.size%2) assert.equal(row.slice().reverse().join('/'),Array.from(orders).pop());
     orders.add(row.join('/'));
-    assert.deepEqual(row.sort(),['Normal','Skip colour','Skip normals']);
+    assert.deepEqual(row.sort(),['Flat regular','Normal','Skip maps','Skip reflections']);
   }
   assert.equal(orders.size,6);
   assert(!/Infinity|NaN/.test(result.report));
-  assert.match(result.report,/Skip colour vs Normal 8.0% \(6\/6 wins\)/);
-  assert.match(result.report,/Skip normals vs Normal 20.0% \(6\/6 wins\)/);
-  assert.match(result.report,/Skip normals vs Normal .*Time saved 6\.67 ms/);
-  assert.match(result.report,/Skip colour vs Normal .*Time saved 2\.96 ms/);
+  assert.match(result.report,/Skip maps vs Normal 8.0% \(6\/6 wins\)/);
+  assert.match(result.report,/Skip reflections vs Normal 20.0% \(6\/6 wins\)/);
+  assert.match(result.report,/Skip reflections vs Normal .*Time saved 6\.67 ms/);
+  assert.match(result.report,/Skip maps vs Normal .*Time saved 2\.96 ms/);
   const rows=result.report.split('\n\n').slice(1);
-  assert.equal(rows.length,6);
+  assert.equal(rows.length,8);
+  assert.match(result.report,/Flat regular vs Normal 40.0% \(6\/6 wins\)/);
   assert.match(rows[0],/GPU 7.50 ms, 25 samples/);
   for(const r of rows.filter(r=>r.startsWith('Crossing'))){
     assert.match(r,/GPU 7.50 ms, 78 samples/);

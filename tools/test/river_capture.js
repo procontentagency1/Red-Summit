@@ -40,10 +40,11 @@ function capture(pom){
       if(patchGround.material!==near[variant]) throw Error('Near patch changed');
       for(const [mesh,m,geometry] of outer){
         const ford='FORD' in m.defines, flags=mesh.material.defines;
-        if(mesh.geometry!==geometry||
-           ('SKIP_BASE_COLOUR' in flags)!==(ford&&mode==='Skip colour')||
-           ('SKIP_SOIL_NORMALS' in flags)!==(ford&&mode==='Skip normals')||
-           ((!ford||mode==='Normal')&&mesh.material!==m)) throw Error('Wrong terrain group');
+        const flat=!ford&&mode==='Flat regular';
+        if((mesh.material.fragmentShader.length<100)!==flat||mesh.geometry!==geometry||
+           ('SKIP_FORD_MAPS' in flags)!==(ford&&mode==='Skip maps')||
+           ('SKIP_WET_LIGHT' in flags)!==(ford&&mode==='Skip reflections')||
+           ((ford?!mode.startsWith('Skip '):!flat)&&mesh.material!==m)) throw Error('Wrong terrain group');
       }
       draw.call(R,scene,cam);
       const data=R.domElement.toDataURL(), gl=R.getContext();
@@ -65,7 +66,7 @@ require('./play.js')(async pg=>{
   for(const end of [20,52,82]){
     console.log('at',end,await pg.evaluate(n=>shots.advance(n),end));
     let control,triangles,draws;
-    for(const mode of ['Normal','Skip colour','Skip normals','Normal']){
+    for(const mode of ['Normal','Skip maps','Skip reflections','Flat regular','Normal']){
       const {data,calls,tris}=await pg.evaluate(m=>shots.shot(m),mode);
       if(triangles!==undefined) assert.equal(tris,triangles);
       if(draws!==undefined) assert.equal(calls,draws);

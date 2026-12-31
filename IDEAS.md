@@ -10,7 +10,9 @@ Mulai dari posisi sekarang dan urutan optimasi selanjutnya. Bagian bertanggal me
 
 ## Posisi sekarang
 
-**Acuan kode 20261231.2.** [Tahap 4](#warna-dan-normal-202612312)
+**Acuan kode 20261231.3.** [Tahap 5](#lapisan-sungai-202612313)
+memisahkan peta lokal FORD, kilap tanah dan beban kelompok tanah biasa.
+ [Tahap 4](#warna-dan-normal-202612312)
 selesai. [Hasil Android](#river-test-hp-202612312) menunjukkan manfaat
 kecil dari melewati campuran warna dasar dan peta normal di kelompok FORD.
 [Hasil HP tahap 3](#river-test-hp-202612311) tidak mendukung Slope split.
@@ -43,13 +45,13 @@ untuk mengklaim kenaikan FPS pada versi terbaru.
 
 ## Urutan optimasi selanjutnya
 
-1. **Ukur satu perangkat lebih dulu.** River test 20261231.2 sudah diukur. Pakai Speed test
+1. **Ukur satu perangkat lebih dulu.** Ukur River test 20261231.3. Pakai Speed test
    biasa untuk memeriksa dampak di luar sungai saat membandingkan kandidat. Simpan hasil asli beserta nomor versi, resolusi, kendaraan,
    POM, muatan, Ford HD, kondisi baterai dan pemanasan. Usahakan satu sesi awal
    dan satu sesudah 10 menit bermain. Jika tidak ada angka perangkat, lanjutkan
    eksperimen terisolasi yang dapat dibalik tanpa mengaktifkannya di gameplay.
-2. **Pisahkan dua pertanyaan.** Bandingkan Normal dengan dua percobaan isolasi lapisan FORD dan
-   pencahayaan permukaan basah secara terpisah di Crossing dan River dalam satu sesi. Perhatikan
+2. **Pisahkan tiga pertanyaan.** Bandingkan Normal dengan peta lokal FORD dimatikan,
+   kilap permukaan basah dimatikan dan tanah luar biasa dipoloskan secara terpisah di Crossing dan River dalam satu sesi. Perhatikan
    apakah penghematan berubah saat bergerak. Gunakan median selisih berpasangan, jumlah kemenangan, 1% low dan
    sendatan per detik. GPU n/a bisa terjadi di Android. Pakai waktu frame
    aktual jika itu terjadi. Jangan mengurangkan waktu CPU dari total untuk
@@ -1422,3 +1424,62 @@ basah. Pertahankan geometri, petak dekat, jejak, permukaan air sungai dan
 rute. Catat pengaruh silang karena peta lokal juga mengatur kelembapan.
 Jika keduanya lemah, ukur sisa beban tanah luar di luar kelompok FORD.
 Pilih bagian tetap yang layak disimpan setelah biaya terbukti di HP.
+
+
+## Lapisan sungai 20261231.3
+
+Tahap 5 pengukuran tanah luar. Acuan `a94232b`. Menunda cache besar sampai
+diketahui bagian mana yang paling berat. Tiga percobaan hanya di River test,
+masing-masing dibandingkan langsung dengan Normal dalam sesi yang sama.
+
+- **Skip maps** melewati pembacaan fordAB dan fordC pada kedua tingkat
+  detail tanah luar FORD, termasuk di dasar sungai. Pasir dasar tetap ada.
+  Normal relief lokal dinetralkan dan warna batu lokal dihilangkan.
+  Ini sekaligus mengubah masukan kelembapan, genangan dan cahaya setempat.
+  Gunakan Ford HD aktif agar perbandingan bermakna.
+- **Skip reflections** melewati kilap permukaan tanah basah dan pantulan
+  langit pada genangan di kelompok FORD. Kilap alur segar, cahaya riak
+  di dasar, tekstur lokal dan permukaan air sungai tetap dihitung.
+- **Flat regular** memberi warna cokelat polos pada kelompok tanah luar
+  selain FORD. Ini kontrol keseluruhan material, termasuk area jauh dan
+  bagian tanah yang terlihat di sela pohon. Klasifikasi mengikuti material
+  petak asli, bukan jarak ke jeep. Geometri tetap sama.
+
+Dalam semua mode, petak detail dekat jeep, simulasi jejak, muatan dan
+air sungai memakai kode asli. Warna di bawah air bisa berubah karena dasar
+terlihat melalui air. Batas material tajam saat diagnosis tidak dimaksudkan
+untuk bermain. Kedua mode FORD bisa memengaruhi hitungan yang sama.
+Jangan jumlahkan penghematan atau samakan dengan waktu GPU.
+
+Empat mode × dua putaran diam dan enam putaran bergerak = 32 putaran.
+Setiap urutan Crossing diikuti kebalikannya sehingga tiap pasangan
+bergantian lebih dulu tiga kali. River diam mengapit Crossing dengan
+urutan terbalik. Untuk HP, catat enam perbandingan, 1% low, sendatan dan
+kondisi HP. Utamakan kemenangan konsisten dan waktu yang dihemat dalam
+satu sesi. Jika Skip maps kuat, periksa pengemasan peta tetap dan pembacaan
+yang berulang. Jika Skip reflections kuat, cari area yang pasti kering
+sebelum melewati hitungan. Jika Flat regular kuat, periksa bahan tanah
+biasa menurut jarak. Bila semua lemah, ukur bagian yang masih dipakai
+bersama seperti pencahayaan dasar dan peta jejak. Jangan menerapkan mode
+diagnostik ke gameplay.
+
+### Kontrol visual tahap 5
+
+Chromium 1100 × 494. Piksel berbeda dari Normal di atas 8/255 pada
+satu kanal RGB dalam frame yang sama. Jumlah panggilan gambar dan
+segitiga tetap sama antarvarian di setiap titik.
+
+| POM | Frame | Skip maps | Skip reflections | Flat regular | Panggilan | Segitiga |
+|---|---:|---:|---:|---:|---:|---:|
+| 0 | 20 | 36.759 | 69.018 | 6.817 | 217 | 450.086 |
+| 0 | 52 | 6.626 | 15.655 | 7.071 | 219 | 452.462 |
+| 0 | 82 | 18.829 | 42.092 | 8.183 | 211 | 418.280 |
+| 1 | 20 | 36.867 | 69.086 | 6.817 | 217 | 450.086 |
+| 1 | 52 | 6.627 | 15.655 | 7.071 | 219 | 452.462 |
+| 1 | 82 | 18.829 | 42.085 | 8.183 | 211 | 418.280 |
+
+Kontrol Normal berulang dalam satu frame berselisih maksimum 4/255.
+Normal POM 0 dibanding tangkapan .2 dari sesi terpisah menghasilkan
+0, 6.403 dan 5.507 piksel di atas ambang. Percikan bisa berbeda
+antarsesi. Jumlah piksel tidak menunjukkan waktu GPU. Gunakan
+[tes gambar](tools/README.md#gambar-river-test) untuk mengulang.
