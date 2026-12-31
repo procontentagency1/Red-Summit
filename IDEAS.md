@@ -11,7 +11,8 @@ Mulai dari posisi sekarang dan urutan optimasi selanjutnya. Bagian bertanggal me
 ## Posisi sekarang
 
 **Acuan kode 20261231.2.** [Tahap 4](#warna-dan-normal-202612312)
-mengukur campuran warna dasar dan peta normal di kelompok FORD.
+selesai. [Hasil Android](#river-test-hp-202612312) menunjukkan manfaat
+kecil dari melewati campuran warna dasar dan peta normal di kelompok FORD.
 [Hasil HP tahap 3](#river-test-hp-202612311) tidak mendukung Slope split.
 Eksperimen itu diarsipkan di `e028da8`. Hasil HP 20261230.5 belum tersedia.
 [Tahap 2](#kelompok-tanah-luar-202612305)
@@ -42,13 +43,13 @@ untuk mengklaim kenaikan FPS pada versi terbaru.
 
 ## Urutan optimasi selanjutnya
 
-1. **Ukur satu perangkat lebih dulu.** Ukur River test 20261231.2 di Android. Pakai Speed test
+1. **Ukur satu perangkat lebih dulu.** River test 20261231.2 sudah diukur. Pakai Speed test
    biasa untuk memeriksa dampak di luar sungai saat membandingkan kandidat. Simpan hasil asli beserta nomor versi, resolusi, kendaraan,
    POM, muatan, Ford HD, kondisi baterai dan pemanasan. Usahakan satu sesi awal
    dan satu sesudah 10 menit bermain. Jika tidak ada angka perangkat, lanjutkan
    eksperimen terisolasi yang dapat dibalik tanpa mengaktifkannya di gameplay.
-2. **Pisahkan dua pertanyaan.** Bandingkan Normal dengan dua percobaan isolasi warna dan normal
-   tanah FORD secara terpisah di Crossing dan River dalam satu sesi. Perhatikan
+2. **Pisahkan dua pertanyaan.** Bandingkan Normal dengan dua percobaan isolasi lapisan FORD dan
+   pencahayaan permukaan basah secara terpisah di Crossing dan River dalam satu sesi. Perhatikan
    apakah penghematan berubah saat bergerak. Gunakan median selisih berpasangan, jumlah kemenangan, 1% low dan
    sendatan per detik. GPU n/a bisa terjadi di Android. Pakai waktu frame
    aktual jika itu terjadi. Jangan mengurangkan waktu CPU dari total untuk
@@ -1305,8 +1306,8 @@ bisa mengurangi manfaat. Jangan klaim kenaikan FPS dari hasil ini.
 ## River test HP 20261231.1
 
 Satu sesi Android, Rusty, Sharp, 1100 × 494 tetap, POM 0, Ford HD aktif,
-tanpa muatan. Simulasi 23 Hz, FPS layar nyata. Suhu dan baterai tidak
-dilaporkan. Timer GPU tidak tersedia. Penghematan adalah median selisih
+tanpa muatan. Simulasi 23 Hz, FPS layar nyata. HP sedang mengisi daya dan digunakan untuk
+panggilan. Suhu tidak diukur. Timer GPU tidak tersedia. Penghematan adalah median selisih
 waktu layar berpasangan. Setiap penyeberangan 13,21 m dan 60 cetakan.
 
 | Lokasi dan mode | FPS | 1% low | >50 / >100 ms | Maks ms | Median FPS relatif | Menang | Hemat ms/frame |
@@ -1385,3 +1386,39 @@ versi 20261231.1. Gambar awal Normal POM 0 antarversi berselisih maksimum
 ambang antarversi, terpusat di sekitar jeep dan percikan. Partikel dapat
 berbeda antarsesi. Jangan mengklaim gambar bergerak identik antarversi.
 Bandingkan mode dalam satu sesi dengan [alat gambar](tools/README.md#gambar-river-test).
+
+
+## River test HP 20261231.2
+
+Satu sesi Android, Rusty, Sharp, POM 0, Ford HD aktif, tanpa muatan,
+1100 × 494 tetap, simulasi 23 Hz. Status pengisian, panggilan dan suhu
+sesi ini tidak dilaporkan. Waktu GPU tidak tersedia. Selisih waktu dan
+persentase adalah median berpasangan dari interval layar. Setiap putaran
+Crossing menempuh 13,21 m dan membuat 60 cetakan.
+
+| Lokasi dan mode | FPS | 1% low | >50 / >100 ms | Maks ms | Median relatif | Menang | Hemat ms/frame |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Crossing Normal | 23,1 | 10,4 | 86 / 1 | 100 | — | — | — |
+| Crossing Skip colour | 24,1 | 12,0 | 76 / 0 | 84 | +3,6% | 6/6 | 1,48 |
+| Crossing Skip normals | 23,4 | 11,4 | 81 / 0 | 100 | +0,6% | 4/6 | 0,27 |
+| River Normal | 25,1 | 15,0 | 15 / 0 | 67 | — | — | — |
+| River Skip colour | 26,1 | 15,0 | 10 / 0 | 67 | +3,9% | 2/2 | 1,48 |
+| River Skip normals | 25,6 | 15,0 | 9 / 0 | 67 | +1,7% | 2/2 | 0,68 |
+
+Crossing 372 frame per mode, River 124. Waktu CPU fisika Crossing
+13,70 / 13,71 / 13,68 ms per frame sesuai urutan tabel. Normal .1
+berlangsung dengan beban tambahan. Perbedaan 19,9 ke 23,1 FPS antar
+sesi tidak membuktikan efek kode atau penyebab termal.
+
+Untuk 30 FPS, waktu rata-rata Crossing perlu turun dari sekitar 43,29
+ke 33,33 ms. Skip colour konsisten tetapi besarnya kecil terhadap
+selisih 9,96 ms. Cache yang mempertahankan warna juga membutuhkan
+pembacaan tekstur. Jangan anggap hasil diagnostik sebagai prediksi
+manfaat cache. Jangan jumlahkan hasil dua mode.
+
+Usulan tahap berikutnya khusus River test. Ukur terpisah lapisan lokal
+fordAB/fordC pada tanah luar dan kilap serta pantulan genangan di tanah
+basah. Pertahankan geometri, petak dekat, jejak, permukaan air sungai dan
+rute. Catat pengaruh silang karena peta lokal juga mengatur kelembapan.
+Jika keduanya lemah, ukur sisa beban tanah luar di luar kelompok FORD.
+Pilih bagian tetap yang layak disimpan setelah biaya terbukti di HP.
