@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Red Summit</title>
-<meta name="rs-version" content="20261231.7">
+<meta name="rs-version" content="20261231.8">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1c0f09">
 <meta name="mobile-web-app-capable" content="yes">
@@ -2478,10 +2478,10 @@ const bodyOff=new THREE.Vector3(), wheelOff=new THREE.Vector3(0,-1.5,0), made=ne
 let wheelMesh=null;
 jeepGlb.scene.traverse(m=>{
   if(!m.isMesh) return;
-  if(m.name==='glass'){ m.material=new THREE.MeshStandardMaterial({color:0xbfdde8,transparent:true,opacity:0.2,roughness:0.04,metalness:0.5}); return; }
+  if(m.name==='glass'){ m.material.side=THREE.FrontSide; m.material.envMapIntensity=2.4; m.material.roughness=0.05; m.material.metalness=0; m.castShadow=true; return; }
   if(m.material.emissive&&m.material.emissive.r>0.01) return;
   m.castShadow=m.receiveShadow=true; m.material.map.anisotropy=4; m.material.envMapIntensity=1.25;
-  if(m.name==='wheel') wheelMesh=m; else m.material=soil(m.material,bodyOff);
+  if(m.name==='wheel') wheelMesh=m; else if(m.name==='spare') m.material=soil(m.material,wheelOff,true); else m.material=soil(m.material,bodyOff);
 });
 // the four wheels are one mesh drawn four times in one go
 const HUB=[[1.5,-1.08],[1.5,1.08],[-1.5,-1.08],[-1.5,1.08]];
@@ -2571,7 +2571,7 @@ for(const [x,y,z,w,h] of [[2.34,1.22,0.5,0.6,0.6],[2.34,1.22,-0.5,0.6,0.6],[0.56
 // brake lights that bloom: two soft halos, cheaper than any full-screen glow
 const brakeMat=new THREE.SpriteMaterial({map:glowMat.map,color:0xff2a14,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:0.2,fog:false});
 { const box=new THREE.Box3().setFromObject(jeepGlb.scene.getObjectByName('tail')), mid=(box.min.z+box.max.z)/2, half=(box.max.z-box.min.z)/2-0.12;
-  for(const side of [-1,1]){ const sp=new THREE.Sprite(brakeMat); sp.position.set(box.min.x-hull.position.x-car.position.x-0.06,(box.min.y+box.max.y)/2-car.position.y-chassis.position.y,mid+side*half); sp.scale.set(0.55,0.55,1); chassis.add(sp); } }
+  for(const side of [-1,1]){ const sp=new THREE.Sprite(brakeMat); sp.position.set(box.min.x-hull.position.x-car.position.x-0.06,(box.min.y+box.max.y)/2-car.position.y-chassis.position.y,mid+side*half); sp.scale.set(0.36,0.42,1); chassis.add(sp); } }
 
 const flare=[[0.62,1,'#fff1cf'],[0.16,0.45,'#ffb46b'],[0.09,-0.25,'#c9a2ff'],[0.22,-0.55,'#ffd9a0']].map(([size,along,color])=>{
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowMat.map,color,blending:THREE.AdditiveBlending,depthTest:false,depthWrite:false,transparent:true,opacity:0,fog:false,toneMapped:false}));
@@ -3658,7 +3658,8 @@ function keep(){
 })();
 
 /* ---------- dressing the jeep ---------- */
-const bodyParts=[]; hull.traverse(m=>{ if(m.isMesh&&m.name!=='glass') bodyParts.push({m,at:m.geometry.attributes.position.array.slice()}); });
+const bodyParts=[]; hull.traverse(m=>{ if(m.isMesh&&m.name!=='spare') bodyParts.push({m,at:m.geometry.attributes.position.array.slice()}); });
+const spare=hull.getObjectByName('spare'), spareX=spare.position.x;
 const stretched=(x,k)=>x<-0.6?-0.6+(x+0.6)*(1+k):x;
 const metal=(c,r=0.5,m=0.6)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,envMapIntensity:1.2});
 const piece=(geo,mat_,x,y,z,group)=>{ const o=new THREE.Mesh(geo,mat_); o.position.set(x,y-1,z); o.castShadow=true; group.add(o); return o; }; // y as in the model
@@ -3677,18 +3678,18 @@ const rearBed=new THREE.Group(), sport=new THREE.Group(); chassis.add(rearBed,sp
   piece(new THREE.CylinderGeometry(0.012,0.02,2.3,6),chrome,-2.25,3.1,-0.85,gear.flag);
   const pennant=new THREE.BufferGeometry(); pennant.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0, -0.8,-0.2,0, 0,-0.42,0],3)); pennant.computeVertexNormals();
   piece(pennant,new THREE.MeshStandardMaterial({color:0xff7a12,side:THREE.DoubleSide,roughness:0.8}),-2.25,4.24,-0.85,gear.flag);
-  // canvas roof and back over the cage
-  piece(new THREE.BoxGeometry(2.0,0.07,1.72),canvas_,-1.05,2.86,0,gear.canopy);
-  for(const z of [-0.87,0.87]) piece(new THREE.BoxGeometry(1.9,0.42,0.04),canvas_,-1.08,2.62,z,gear.canopy);
-  piece(new THREE.BoxGeometry(0.04,0.55,1.72),canvas_,-2.04,2.55,0,gear.canopy);
-  // the quick one carries a wing
-  { const wing=piece(new THREE.BoxGeometry(0.42,0.05,1.9),black,-2.3,3.0,0,sport); wing.rotation.z=-0.16;
-    for(const z of [-0.72,0.72]) piece(new THREE.BoxGeometry(0.08,0.36,0.06),black,-2.2,2.82,z,sport);
-    for(const z of [-0.95,0.95]) piece(new THREE.BoxGeometry(0.46,0.22,0.04),black,-2.31,3.0,z,sport); }
-  // side boards of the long bed
-  for(const z of [-1.0,1.0]){ for(const y of [1.62,1.9]) piece(new THREE.BoxGeometry(1.45,0.19,0.07),wood,-2.15,y,z,rearBed);
-    for(const x of [-2.82,-2.15,-1.48]) piece(new THREE.BoxGeometry(0.1,0.66,0.1),black,x,1.72,z,rearBed); }
-  piece(new THREE.BoxGeometry(0.07,0.19,1.98),wood,-2.86,1.62,0,rearBed);
+  // a tarpaulin lashed over the roof rack
+  piece(new THREE.BoxGeometry(2.3,0.03,1.5),canvas_,-0.95,2.93,0,gear.canopy);
+  for(const z of [-0.755,0.755]) piece(new THREE.BoxGeometry(2.3,0.2,0.02),canvas_,-0.95,2.84,z,gear.canopy);
+  for(const x of [-2.1,0.2]) piece(new THREE.BoxGeometry(0.02,0.2,1.5),canvas_,x,2.84,0,gear.canopy);
+  // the quick one has a spoiler over its back door
+  { const wing=piece(new THREE.BoxGeometry(0.36,0.035,1.6),black,-2.4,2.63,0,sport); wing.rotation.z=-0.14;
+    for(const z of [-0.8,0.8]) piece(new THREE.BoxGeometry(0.38,0.11,0.025),black,-2.4,2.61,z,sport); }
+  // the long one has a ladder at the back and an awning rolled up along its rack
+  for(const z of [0.66,0.9]) piece(new THREE.CylinderGeometry(0.014,0.014,1.35,6),black,-2.87,2.13,z,rearBed);
+  for(let y=1.6;y<2.8;y+=0.26) piece(new THREE.CylinderGeometry(0.012,0.012,0.24,6),black,-2.87,y,0.78,rearBed).rotation.x=Math.PI/2;
+  { const roll=piece(new THREE.CylinderGeometry(0.085,0.085,2.3,12),canvas_,-1.1,2.76,-0.86,rearBed); roll.rotation.z=Math.PI/2;
+    for(const x of [-2.1,-1.1,-0.1]) piece(new THREE.CylinderGeometry(0.09,0.09,0.05,12),black,x,2.76,-0.86,rearBed).rotation.z=Math.PI/2; }
 }
 const rackDeck=new THREE.Group(); rackDeck.visible=false; chassis.add(rackDeck);
 { const wood=metal(0x5a3d22,0.9,0), black=metal(0x141414,0.6,0.5);
@@ -3709,7 +3710,7 @@ function wear(id,look){ // put on a jeep: its shape, its wheels, its weight and 
   ride=JEEPS.find(j=>j.id===id)||JEEPS[0];
   const k=ride.stretch;
   for(const {m,at} of bodyParts){ const a=m.geometry.attributes.position; for(let i=0;i<a.count;i++) a.array[i*3]=stretched(at[i*3],k); a.needsUpdate=true; m.geometry.computeBoundingBox(); m.geometry.computeBoundingSphere(); }
-  rearBed.visible=k>0;
+  spare.position.x=stretched(spareX,k); rearBed.visible=k>0;
   for(const g_ of glows) g_.o.position.x=g_.x<-1?stretched(g_.x,k):g_.x;
   gear.flag.position.x=gear.canopy.position.x=k?-0.35:0;
   configureWheels();

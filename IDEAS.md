@@ -10,7 +10,7 @@ Mulai dari posisi sekarang dan urutan optimasi selanjutnya. Bagian bertanggal me
 
 ## Posisi sekarang
 
-**Versi terbaru 20261231.7**, lihat [cahaya jeep](#cahaya-jeep-202612317).
+**Versi terbaru 20261231.8**, lihat [jeep baru](#jeep-baru-202612318).
 **Acuan sungai 20261231.3.** [Tahap 5](#lapisan-sungai-202612313)
 selesai. [Hasil HP dan usulan berikutnya](#river-test-hp-202612313) mengarahkan
 percobaan ke material tanah biasa sambil mempertahankan pantulan.
@@ -1685,3 +1685,26 @@ Kamera diam, piksel yang melonjak antar gambar, .6 → .7: board 0,23 → 0,13%,
 water 0,31 → 0,16%, sun 0,17 → 0,09%. Waktu gambar SwiftShader bergantian:
 gate 457 → 472, meadow 500 → 494, board 445 → 491 ms. Bukan FPS HP.
 Fisika identik 5.652 langkah. deploy, r45, speed, terrain, river dan swamp lulus.
+
+## Jeep baru 20261231.8
+
+- 4x4 klasik beratap baja menggantikan jeep terbuka. Posisi roda, ukuran ban dan fisika tetap.
+- Sekitar 40.800 segitiga (dahulu 71.160) dan 3,6 MB (dahulu 3,8). Satu panggilan gambar tambahan untuk ban serep.
+- Trik termurah: tepi membulat, celah pintu, baut dan tulisan ban ada di normal map.
+  Karat, lumpur, kulit dan kayu dari foto Poly Haven (CC0). Bayangan celah dari occlusion map.
+- Kaca satu lapis dengan debu dan bekas wiper. Lampu tidak lagi menyala rata.
+- Terpal, spoiler Falcon, tangga dan awning Rhino disesuaikan. Papan bak Rhino dihapus.
+
+Membuat ulang, sekitar 4 menit, dengan foto 1K `rust_coarse_01`, `brown_mud_03`,
+`brown_leather`, `green_metal_rust` dan `weathered_planks` di folder FOTO:
+
+    python tools/jeep2/build.py KERJA
+    python tools/jeep2/bake.py KERJA maps
+    python -I tools/jeep2/paint.py KERJA FOTO
+    python tools/jeep2/bake.py KERJA finish    # hasil: KERJA/jeep.glb
+
+Waktu gambar SwiftShader, .7 → .8: gate 517 → 467, meadow 453 → 429, board 500 → 512 ms.
+Selisih sekecil itu termasuk derau. Bukan FPS HP. Semua tes HANDOFF bagian 6 lulus.
+
+Masih kurang: pantulan langit di cat sisi teduh, lampu depan tanpa kedalaman kaca,
+lumpur belum menebal saat menyetir, dan suspensi belum ikut roda.

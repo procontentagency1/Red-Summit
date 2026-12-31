@@ -15,11 +15,19 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 - `IDEAS.md`: rencana bertahap yang sudah disetujui.
 
 ## 3. Kondisi sekarang
+**20261231.8 • Model jeep baru.** Belum diuji di HP.
+Baca [jeep baru](IDEAS.md#jeep-baru-202612318). Pembanding `f41ecb4` (.7).
+
+- `jeep.glb` dibuat dari kode di `tools/jeep2` (Blender lewat `pip install bpy`,
+  5.3.1, Python 3.13). Ubah di sana lalu buat ulang, jangan mengedit glb.
+- Ban serep adalah node `spare` yang memakai mesh dan tekstur roda.
+- Tampilan muatan misi di atas rak baru belum diperiksa lewat foto.
+
+### Riwayat 20261231.7
+
 **20261231.7 • Rawa: cahaya jeep dan air tenang.** Belum diuji di HP.
 Baca [cahaya jeep dan kedip air](IDEAS.md#cahaya-jeep-202612317). Pembanding `faca8ed` (.6).
 
-- Pemilik mengizinkan model jeep dirombak supaya lebih fotorealistik. Blender
-  tersedia lewat `pip install bpy` (5.3.1, Python 3.13).
 - Pencahayaan khusus rawa di `dapple` dan `soil`. Map utama tetap.
 
 ### Riwayat 20261231.6
