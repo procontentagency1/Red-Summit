@@ -10,7 +10,7 @@ Mulai dari posisi sekarang dan urutan optimasi selanjutnya. Bagian bertanggal me
 
 ## Posisi sekarang
 
-**Versi terbaru 20261231.6**, lihat [rumput tetap](#rumput-tetap-202612316).
+**Versi terbaru 20261231.7**, lihat [cahaya jeep](#cahaya-jeep-202612317).
 **Acuan sungai 20261231.3.** [Tahap 5](#lapisan-sungai-202612313)
 selesai. [Hasil HP dan usulan berikutnya](#river-test-hp-202612313) mengarahkan
 percobaan ke material tanah biasa sambil mempertahankan pantulan.
@@ -1669,3 +1669,19 @@ deploy, r45, speed, speed terrain, river dan swamp lulus.
 Urutan: kayu dan tanah, lumpur, daun dan rumput, air dan cipratan. Setiap aset
 dibuat sebagai pustaka bersama untuk kedua map. Poly Haven terjangkau dari server
 dan punya beberapa foto papan lapuk dan lumpur (CC0). Sumber foto ranting belum dicari.
+
+## Cahaya jeep 20261231.7
+
+- Sisi jeep yang membelakangi matahari hampir hitam. Sekarang tanah yang terkena
+  matahari memantulkan cahaya hangat ke sisi teduh, dan bagian bawah tetap gelap.
+- Bayangan pohon dahulu meredupkan seluruh jeep sekaligus. Sekarang tiap titik
+  jeep membaca `shadeRT`, jadi bintik cahaya bergerak di badannya.
+- Pantulan air dahulu diperbarui tiap dua gambar dan berkedip saat melaju.
+  Sekarang tiap gambar pada 400 × 180. Riak mengecil dengan jarak, kilau lebih lembut.
+- Ganggang di air dahulu membesar dan mengecil. Sekarang diam. Goyangan daun dan alang-alang dikurangi.
+- Garis putus-putus di atas pohon berasal dari tepi tekstur yang bocor. Hilang.
+
+Kamera diam, piksel yang melonjak antar gambar, .6 → .7: board 0,23 → 0,13%,
+water 0,31 → 0,16%, sun 0,17 → 0,09%. Waktu gambar SwiftShader bergantian:
+gate 457 → 472, meadow 500 → 494, board 445 → 491 ms. Bukan FPS HP.
+Fisika identik 5.652 langkah. deploy, r45, speed, terrain, river dan swamp lulus.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Red Summit</title>
-<meta name="rs-version" content="20261231.6">
+<meta name="rs-version" content="20261231.7">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1c0f09">
 <meta name="mobile-web-app-capable" content="yes">
@@ -2439,14 +2439,16 @@ const canyon=new THREE.Group(); { for(const o of [...scene.children]) if(!o.isLi
 const car=new THREE.Group(); scene.add(car);
 const dirty={mud:{value:0.1},dust:{value:0.18}};
 const dress={paint:{value:new THREE.Color()},paintOn:{value:0},stripe:{value:new THREE.Color()},stripeOn:{value:0},rim:{value:new THREE.Color()},rimOn:{value:0}};
+// Light on the jeep where a land has a map of its tree shade: leaves throw real spots on it, and sunlit ground shines back up into its dark side
+const dapple={map:{value:(()=>{ const t=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1); t.needsUpdate=true; return t; })()},on:{value:0},frame:{value:new THREE.Vector4(0,0,1,0)},bounce:{value:new THREE.Vector3()}};
 function soil(material,off,wheel){
   const m=material.clone();
   m.onBeforeCompile=sh=>{
     sh.uniforms.uPaint=dress.paint; sh.uniforms.uPaintOn=dress.paintOn; sh.uniforms.uStripe=dress.stripe; sh.uniforms.uStripeOn=dress.stripeOn; sh.uniforms.uRim=dress.rim; sh.uniforms.uRimOn=dress.rimOn; sh.uniforms.uWheel={value:wheel?1:0};
-    sh.uniforms.uMud=dirty.mud; sh.uniforms.uDust=dirty.dust; sh.uniforms.uOff={value:off};
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vObj; uniform vec3 uOff;').replace('#include <begin_vertex>','#include <begin_vertex>\nvObj=position+uOff;');
+    sh.uniforms.uMud=dirty.mud; sh.uniforms.uDust=dirty.dust; sh.uniforms.uOff={value:off}; sh.uniforms.dapT=dapple.map; sh.uniforms.dapOn=dapple.on; sh.uniforms.dapF=dapple.frame; sh.uniforms.dapB=dapple.bounce;
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vObj,vWor; uniform vec3 uOff;').replace('#include <begin_vertex>','#include <begin_vertex>\nvObj=position+uOff; vec4 wAt=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwAt=instanceMatrix*wAt;\n#endif\nvWor=(modelMatrix*wAt).xyz;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-      varying vec3 vObj; uniform float uMud,uDust,uPaintOn,uStripeOn,uRimOn,uWheel; uniform vec3 uPaint,uStripe,uRim;
+      varying vec3 vObj,vWor; uniform sampler2D dapT; uniform float dapOn; uniform vec4 dapF; uniform vec3 dapB; uniform float uMud,uDust,uPaintOn,uStripeOn,uRimOn,uWheel; uniform vec3 uPaint,uStripe,uRim;
       float h31(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.55);}
       float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
         return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
@@ -2463,7 +2465,12 @@ function soil(material,off,wheel){
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.085,.042,.018)*(.7+nz*.8),cake*.94);`)
     .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,.92,uDust*.7),.3,cake);')
     .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor*=(1.-cake)*(1.-uDust*.6);')
-    .replace('#include <opaque_fragment>','outgoingLight+=vec3(.55,.62,.8)*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.)*.14*(1.-cake*.8); // the sky catches every edge\n#include <opaque_fragment>');
+    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+      float edgy=.14; if(dapOn>.5){ vec2 dq=(vWor.xz-vWor.y*vec2(${SUN.x/SUN.y},${SUN.z/SUN.y})-dapF.xy)*dapF.z+.5; float spot=texture2D(dapT,dq,1.2).r, wide=texture2D(dapT,(vWor.xz-dapF.xy)*dapF.z+.5,5.).r;
+        reflectedLight.directDiffuse*=spot; reflectedLight.directSpecular*=spot;
+        float ny=inverseTransformDirection(normal,viewMatrix).y, up_=vWor.y-dapF.w, near_=clamp(1.15-up_*.33,.25,1.)*(.3+.7*smoothstep(-.1,.9,up_)); reflectedLight.indirectDiffuse*=.45+.55*smoothstep(-.1,1.1,up_);
+        reflectedLight.indirectDiffuse+=diffuseColor.rgb*dapB*(.62-.38*ny)*near_*(.35+.65*wide); edgy=${wheel?'.03':'.09'}; }`)
+    .replace('#include <opaque_fragment>','outgoingLight+=vec3(.55,.62,.8)*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.)*edgy*(1.-cake*.8); // the sky catches every edge\n#include <opaque_fragment>');
   };
   return m;
 }
@@ -2553,8 +2560,8 @@ function placeShadow(x,y,z,yaw,dt){
   }
   carU.uShadeRadius.value=radius;
   sun.target.position.set(cx,y,cz); sun.position.copy(sun.target.position).addScaledVector(SUN,40);
-  shade+=((x>1000?SW.sunAt(x,y+0.9,z):sunAt(x,z))-shade)*Math.min(1,dt*8);
-  sun.intensity=lookNow.power*(0.3+0.7*shade); patchMat.opacity=0.48*shade;
+  shade+=((x>1000?SW.sunAt(x,y+0.9,z):sunAt(x,z))-shade)*Math.min(1,dt*(x>1000?3:4)); dapple.frame.value.w=y;
+  sun.intensity=lookNow.power*(x>1000?1:0.3+0.7*shade); patchMat.opacity=0.48*shade;
 }
 const [gc,g2]=canvas(64);
 {const g=g2.createRadialGradient(32,32,0,32,32,32); g.addColorStop(0,'rgba(255,244,214,1)'); g.addColorStop(0.25,'rgba(255,220,160,.4)'); g.addColorStop(1,'rgba(255,200,130,0)'); g2.fillStyle=g; g2.fillRect(0,0,64,64);}
@@ -4003,7 +4010,7 @@ function buildSwamp(skyImage){
       const face=Math.max(0,(ox*SUN.x+(oy+0.2)*SUN.y+oz*SUN.z)/len*0.62+0.38), size=R_*r2(0.55,0.92), roll=r2(-.7,.7), co=Math.cos(roll)*size, si=Math.sin(roll)*size, u0=r02()<0.5?0:0.5, tone=r2(0.82,1.16);
       for(const [p,q_] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){
         const hang=Math.min(1,Math.max(0,0.5+0.42*up+0.2*q_)), lit=(face*(0.86+0.24*q_))**2*1.9, ao=(0.36+0.64*hang)*(0.68+0.32*far)*tone;
-        out.pos.push(SWX+x+ox*R_,y+oy*R_*flat,z+oz*R_); out.uv.push(u0+(p+1)*0.248+0.002,0.502+(1-q_)*0.248); out.sway.push(p*co-q_*si,p*si+q_*co);
+        out.pos.push(SWX+x+ox*R_,y+oy*R_*flat,z+oz*R_); out.uv.push(u0+(p+1)*0.238+0.012,0.514+(1-q_)*0.236); out.sway.push(p*co-q_*si,p*si+q_*co);
         out.col.push((0.30+0.12*hang+1.62*lit)*ao*tint[0],(0.34+0.22*hang+1.30*lit)*ao*tint[1],(0.32+0.32*hang+0.62*lit)*ao*tint[2]); }
     }
   }
@@ -4043,9 +4050,9 @@ function buildSwamp(skyImage){
     vertexShader:`#include <common>
     #include <fog_pars_vertex>
     attribute vec2 sway; attribute vec3 color; uniform float uTime; varying vec2 u; varying vec3 vC;
-    void main(){ u=uv; vec3 W=position; float g=sin(uTime*1.3+W.x*.35+W.z*.3)+.5*sin(uTime*3.1+W.z*.9); W.xz+=vec2(.035,.02)*g;
+    void main(){ u=uv; vec3 W=position; float g=sin(uTime*1.3+W.x*.35+W.z*.3)+.5*sin(uTime*3.1+W.z*.9); W.xz+=vec2(.018,.01)*g;
       vC=color*(1.+vec3(.9,.72,.2)*pow(max(dot(normalize(W-cameraPosition),${S3}),0.),4.));
-      vec4 mvPosition=viewMatrix*vec4(W,1.); mvPosition.xy+=sway+vec2(-sway.y,sway.x)*g*.02; gl_Position=projectionMatrix*mvPosition;
+      vec4 mvPosition=viewMatrix*vec4(W,1.); mvPosition.xy+=sway+vec2(-sway.y,sway.x)*g*.009; gl_Position=projectionMatrix*mvPosition;
       #include <fog_vertex>
     }`,
     fragmentShader:`#include <common>
@@ -4237,7 +4244,7 @@ function buildSwamp(skyImage){
               float yaw=place.w*6.2832, cs=cos(yaw), sn=sin(yaw);
               vec3 o=vec3((position.x*cs-position.z*sn)*wide,position.y*tall,(position.x*sn+position.z*cs)*wide);
               float gust=sin(uTime*1.7+w.x*.35+w.y*.27+rnd*4.)+.35*sin(uTime*4.1+w.y*1.3+r2_*6.);
-              o.xz+=position.y*tall*(vec2(.075,.045)*gust*mix(.08,.55,reed)+(vec2(r2_,rnd)-.5)*.5);
+              o.xz+=position.y*tall*(vec2(.075,.045)*gust*mix(.05,.30,reed)+(vec2(r2_,rnd)-.5)*.5);
               vec2 at=w+o.xz;
               float foot=v.x+(f.x+f.y<=1.?dot(o.xz,vec2(e.x-a.x,b.x-a.x)):dot(o.xz,vec2(d.x-b.x,d.x-e.x)))/${CELL_.toFixed(6)};
               vec3 W=vec3(at.x,foot-.05+o.y,at.y);
@@ -4266,8 +4273,8 @@ function buildSwamp(skyImage){
   }
 
   /* ----- still, murky water ----- */
-  const mirrorRT=new THREE.WebGLRenderTarget(512,232,{type:THREE.HalfFloatType}), mirrorM=new THREE.Matrix4(), mirrorCam=new THREE.PerspectiveCamera(); mirrorCam.layers.set(5); mirrorCam.matrixAutoUpdate=false;
-  let mirrorAge=0; const mEye=new THREE.Vector3(), mAim=new THREE.Vector3(), mUp=new THREE.Vector3(), mWas=new THREE.Vector3(), mTo=new THREE.Vector3(1e9,0,0), mDir=new THREE.Vector3();
+  const mirrorRT=new THREE.WebGLRenderTarget(400,180,{type:THREE.HalfFloatType}), mirrorM=new THREE.Matrix4(), mirrorCam=new THREE.PerspectiveCamera(); mirrorCam.layers.set(5); mirrorCam.matrixAutoUpdate=false;
+  const mEye=new THREE.Vector3(), mAim=new THREE.Vector3(), mDir=new THREE.Vector3();
   const rt=new THREE.WebGLCubeRenderTarget(256,{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
   { const wN=96, pos=[], dep=[], bg=[], idx=[];
     for(let j=0;j<=wN;j++) for(let i=0;i<=wN;i++){ const x=i/wN*half*2-half, z=j/wN*half*2-half; pos.push(SWX+x,0,z); dep.push(-h(x,z)); bg.push(bogAt(x,z)); }
@@ -4289,12 +4296,13 @@ function buildSwamp(skyImage){
         if(vD<=0.) discard;
         vec2 p=vW.xz; vec3 V=normalize(vW-cameraPosition);
         vec2 slope=(texture2D(nT,p*.09+uTime*vec2(.006,.004)).xy-.5)*.055+(texture2D(nT,p*.31-uTime*vec2(.008,.005)).xy-.5)*.035;
+        float gone=length(vW-cameraPosition); slope*=1./(1.+gone*.045);
         vec2 off=p-carP.xz; float r=length(off)+.001, churn=0.;
         if(stir>.01){ slope+=off/r*sin(r*5.5-uTime*10.)*.19*exp(-r*.32)*stir; churn=clamp(smoothstep(4.2,1.4,r)*stir*1.2,0.,1.); }
         vec3 n=normalize(vec3(-slope.x,1.,-slope.y)), R=reflect(V,n); R.y=max(R.y,.02); R=normalize(R);
         vec4 mp=mirrorM*vec4(vW,1.); vec2 mu=clamp(mp.xy/mp.w+vec2(slope.x*.55+slope.y*.2,-abs(slope.y)*1.5-abs(slope.x)*.5)*(1.+churn*2.),vec2(.002),vec2(.998));
         vec3 refl=texture2D(mirrorT,mu).rgb*vec3(.94,.95,.92); vec2 sAt=shadeAt(vW); float lit=texture2D(shadeT,sAt,1.).r;
-        refl+=vec3(7.,5.6,3.6)*pow(max(dot(reflect(V,normalize(vec3(-slope.x*3.2,1.,-slope.y*3.2))),${S3}),0.),220.)*lit;
+        refl+=vec3(2.6,2.1,1.35)*pow(max(dot(reflect(V,normalize(vec3(-slope.x*3.,1.,-slope.y*3.))),${S3}),0.),64.)*lit;
         if(r<9.){ vec3 lo=vec3(dot(off,carH), vW.y-carP.y, dot(off,vec2(-carH.y,carH.x))), ld=vec3(dot(R.xz,carH), R.y, dot(R.xz,vec2(-carH.y,carH.x)));
           vec3 i_=1./(ld+vec3(1e-4)), t0=(vec3(-2.3,.5,-1.15)-lo)*i_, t1=(vec3(2.3,2.6,1.15)-lo)*i_, mn=min(t0,t1), mx=max(t0,t1);
           float hit=smoothstep(-.12,.4,min(min(mx.x,mx.y),mx.z)-max(max(max(mn.x,mn.y),mn.z),0.)); refl=mix(refl,vec3(.02,.03,.03),hit*.85); }
@@ -4305,7 +4313,7 @@ function buildSwamp(skyImage){
         float cover=max(smoothstep(0.,.3,vD)*.78,max(vB*.96,max(silt,churn)*.7)*smoothstep(0.,.03,vD));
         float alpha=cover+(1.-cover)*F;
         vec3 col=(body*cover*(1.-F)+refl*F)/max(alpha,.001);
-        float grain=texture2D(nT,p*.93).z, weed=smoothstep(.6,.66,texture2D(nT,p*.043+uTime*.0012).z*.62+texture2D(nT,p*.21).z*.26+grain*.12)*smoothstep(.015,.09,vD)*(1.-churn)*(1.-vB)*(1.-silt);
+        float grain=texture2D(nT,p*.93).z, weed=smoothstep(.585,.675,texture2D(nT,p*.043).z*.62+texture2D(nT,p*.21).z*.26+grain*.12)*smoothstep(.015,.09,vD)*(1.-churn)*(1.-vB)*(1.-silt);
         col=mix(col,vec3(.105,.125,.030)*(.45+1.1*grain)*(.35+1.1*lit),weed); alpha=max(alpha,weed*.94);
         col+=vec3(.5,.55,.5)*churn*smoothstep(.62,.8,texture2D(nT,p*.6-uTime*.06).z)*.35;
         gl_FragColor=vec4(col,alpha);
@@ -4393,15 +4401,14 @@ function buildSwamp(skyImage){
         a[i*3]=x+wrapx+Math.sin(t*0.7+i)*0.8; a[i*3+1]=by+Math.sin(t*1.3+i*2.7)*0.35; a[i*3+2]=z+wrapz+Math.cos(t*0.6+i*1.9)*0.8; }
       flyG.attributes.position.needsUpdate=true;
       for(const m of mists){ const wx=((m.dx+t*m.v-x)%70+105)%70-35, wz=((m.dz-z)%70+105)%70-35; m.s.position.set(x+wx,0.9,z+wz); m.s.material.opacity=0.10*smooth(35,24,Math.max(Math.abs(wx),Math.abs(wz)))*smooth(5,12,Math.hypot(wx,wz)); } },
-    sunAt:sunAt_,
-    mirror(cam){ // the world upside down in the water, small and at every other picture: ripples hide both
+    sunAt:sunAt_, shadeRT,
+    mirror(cam){ // the world upside down in the water, small: ripples hide it. Never let it lag behind the picture, that flickers
       const water=G.userData.water; if(water.layers.mask!==1) return;
       cam.updateMatrixWorld(); mEye.setFromMatrixPosition(cam.matrixWorld); cam.getWorldDirection(mDir);
-      if(++mirrorAge%2&&mWas.distanceToSquared(mEye)<1&&mTo.dot(mDir)>0.995) return; mWas.copy(mEye); mTo.copy(mDir);
       mirrorCam.position.set(mEye.x,-mEye.y,mEye.z); mirrorCam.up.set(0,1,0); mAim.set(mEye.x+mDir.x,-mEye.y-mDir.y,mEye.z+mDir.z); mirrorCam.lookAt(mAim); mirrorCam.updateMatrix(); mirrorCam.matrixWorld.copy(mirrorCam.matrix); mirrorCam.matrixWorldInverse.copy(mirrorCam.matrix).invert(); mirrorCam.matrixWorldAutoUpdate=false;
       mirrorCam.projectionMatrix.copy(cam.projectionMatrix); mirrorCam.projectionMatrixInverse.copy(cam.projectionMatrixInverse); mirrorCam.near=cam.near; mirrorCam.far=cam.far;
       mirrorM.set(.5,0,0,.5, 0,.5,0,.5, 0,0,.5,.5, 0,0,0,1).multiply(mirrorCam.projectionMatrix).multiply(mirrorCam.matrixWorldInverse);
-      const auto=R.shadowMap.autoUpdate, move=scene.matrixWorldAutoUpdate; R.shadowMap.autoUpdate=false; scene.matrixWorldAutoUpdate=false; for(const c of cells){ const near_=Math.hypot(c.x-mEye.x,c.z-mEye.z)<92; for(const m of c.list){ const k=m.userData.part; m.userData.was=m.visible; m.visible=near_&&k!==0; } } for(const g of lawns){ const b=g.geometry.boundingSphere; g.visible=!!b&&Math.hypot(b.center.x-mEye.x,b.center.z-mEye.z)<95; } // light trunks, and only what stands near enough to be told apart
+      const auto=R.shadowMap.autoUpdate, move=scene.matrixWorldAutoUpdate; R.shadowMap.autoUpdate=false; scene.matrixWorldAutoUpdate=false; for(const c of cells){ const near_=Math.hypot(c.x-mEye.x,c.z-mEye.z)<118; for(const m of c.list){ const k=m.userData.part; m.userData.was=m.visible; m.visible=near_&&k!==0; } } for(const g of lawns){ const b=g.geometry.boundingSphere; g.visible=!!b&&Math.hypot(b.center.x-mEye.x,b.center.z-mEye.z)<95; } // light trunks, and only what stands near enough to be told apart
       R.setRenderTarget(mirrorRT); R.render(scene,mirrorCam); R.setRenderTarget(null); for(const c of cells) for(const m of c.list) m.visible=m.userData.was; for(const g of lawns) g.visible=true; R.shadowMap.autoUpdate=auto; scene.matrixWorldAutoUpdate=move; },
     photograph(){ const hidden=[car,G.userData.water,fly,...mists.map(m=>m.s)]; for(const o of hidden) o.visible=false; this.cull(SWX-10,8); for(const c of cells) if(Math.hypot(c.x-SWX+10,c.z-8)<42) for(const m of c.list) m.visible=false; // open sky over the middle of the mirror
       const eye=new THREE.CubeCamera(0.6,400,rt); eye.position.set(SWX-10,1.6,8); eye.update(R,scene); R.setRenderTarget(null); for(const o of hidden) o.visible=o!==fly;
@@ -4517,13 +4524,14 @@ function truckTick(time){
 }
 
 /* passing between the two lands */
-const LOOK_OF={ canyon:{fog:0xc4ada8,near:18,far:300,env:1,sun:[1,0.74,0.48],power:3.0}, swamp:{fog:0xc6c6bd,near:26,far:15,env:1.15,sun:[1,0.86,0.62],power:4.4} };
+const LOOK_OF={ canyon:{fog:0xc4ada8,near:18,far:300,env:1,sun:[1,0.74,0.48],power:3.0}, swamp:{fog:0xc6c6bd,near:26,far:15,env:1.2,sun:[1,0.86,0.62],power:4.4} };
 function setZone(z){
   zone=z; const L=lookNow=LOOK_OF[z];
   canyon.visible=z==='canyon'; if(SW) SW.group.visible=z==='swamp';
   scene.fog.color.set(L.fog); scene.fog.near=L.near; scene.fog.far=L.far; scene.environmentIntensity=L.env; sun.color.setRGB(...L.sun);
   scene.background=z==='swamp'?new THREE.Color(L.fog):sky;
   scene.environment=z==='swamp'&&SW?.env||sky.userData.env;
+  dapple.on.value=z==='swamp'?1:0; if(z==='swamp'){ dapple.map.value=SW.shadeRT.texture; dapple.frame.value.set(SWX,0,1/(SW.half*2),0); dapple.bounce.value.set(0.64,0.54,0.38); }
   $('swampb').hidden=z!=='swamp';
   if(truck) truck.group.visible=z==='swamp';
   for(const s of flare) s.visible=false;

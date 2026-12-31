@@ -15,6 +15,15 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 - `IDEAS.md`: rencana bertahap yang sudah disetujui.
 
 ## 3. Kondisi sekarang
+**20261231.7 • Rawa: cahaya jeep dan air tenang.** Belum diuji di HP.
+Baca [cahaya jeep dan kedip air](IDEAS.md#cahaya-jeep-202612317). Pembanding `faca8ed` (.6).
+
+- Pemilik mengizinkan model jeep dirombak supaya lebih fotorealistik. Blender
+  tersedia lewat `pip install bpy` (5.3.1, Python 3.13).
+- Pencahayaan khusus rawa di `dapple` dan `soil`. Map utama tetap.
+
+### Riwayat 20261231.6
+
 **20261231.6 • Rawa: rumput tidak lagi muncul mendadak dan tanah tidak bernapas.** Belum diuji di HP.
 Baca [sebab, bukti dan audit](IDEAS.md#rumput-tetap-202612316). Pembanding `c9c5958` (.5).
 
