@@ -61,6 +61,8 @@ Belum dikerjakan: penajaman gambar saat resolusi otomatis turun.
 **Speed test versi 4 di HP:** 24,5 fps (40,8 ms), resolusi 70% 30,9 fps, tanpa melukis tanah 26,8, prosesor 7 ms. Tidak ada satu penyebab utama lagi.
 Menurunkan resolusi adalah pilihan terakhir menurut pemilik.
 
+**Uji foto Blender:** satu foto acuan selesai (`tools/lab/photo/target.jpg`), belum ada yang masuk ke game. Kesimpulan dan usulan penggantinya: nomor 4 dan 6 di `IDEAS.md`, bagian Ide besar.
+
 **Berikutnya:**
 1. Minta hasil **Speed test** rawa terbuka versi terbaru dari HP (sekitar satu menit).
 2. Minta pendapat pemilik tentang rumput dan cahaya luar hutan (versi 4: rumput rapat hijau-emas, langit biru, daun menyala melawan matahari).

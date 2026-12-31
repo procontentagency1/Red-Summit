@@ -136,3 +136,13 @@ Tes rawa terbuka, masing-masing satu sampai dua menit:
 
 `JS=/path/swamp.js` di empat tes itu menguji versi lain. Paling banyak dua sekaligus, karena tiap tes memakai beberapa inti prosesor. Photo lab: `shoot.js` dan `ui.js`.
 Nilai warnanya dengan `python3 -I tools/test/tone.py foto.png`.
+
+## Foto acuan dari Blender
+Di `tools/lab/photo`. Potongan rawa di titik awal, dibangun ulang dari pindaian penuh Poly Haven (CC0). Bukan bagian game.
+
+    node export.js land.json now.png                      # ambil tanah, pohon dan kamera dari rawa
+    python scene.py land.json <pindaian> a.blend          # <pindaian> berisi m/, t/, h/ dari fetch.py; termasuk m:pine_tree_01:1k (sekitar 1 GB)
+    python view.py a.blend land.json foto.exr 0 110 1     # titik kamera 0, 110 sampel, ukuran penuh
+    python grade.py foto.exr foto.jpg 1.9                 # perlu OpenImageIO
+
+Perlu sekitar 8 GB memori. `target.jpg` adalah hasilnya.

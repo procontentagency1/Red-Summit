@@ -1,0 +1,5 @@
+# python view.py in.blend land.json out shot spp [scale] : one picture from the camera of the game
+import bpy,sys,json,math,time
+from mathutils import Matrix
+B,LAND,OUT,i,spp=sys.argv[1:6]; k=float(sys.argv[6]) if len(sys.argv)>6 else 1; bpy.ops.wm.open_mainfile(filepath=B); s=bpy.context.scene; D=json.load(open(LAND)); h=D['shots'][int(i)]; e=h['cam']; M=Matrix([[e[c*4+r] for c in range(4)] for r in range(4)]); Y=Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
+s.camera.matrix_world=Y@M; c=s.camera.data; c.sensor_fit='VERTICAL'; c.angle_y=math.radians(h['fov']); c.clip_start=.05; c.clip_end=600; s.render.resolution_x=int(1100*k); s.render.resolution_y=int(494*k); s.cycles.samples=int(spp); s.view_layers[0].use_pass_z=True; s.render.image_settings.media_type='MULTI_LAYER_IMAGE'; s.render.image_settings.file_format='OPEN_EXR_MULTILAYER'; s.render.image_settings.color_depth='32'; s.render.filepath=OUT; t=time.time(); bpy.ops.render.render(write_still=True); print('## render',round(time.time()-t),'s')

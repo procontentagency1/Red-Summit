@@ -228,7 +228,7 @@ diuji ulang. Pisahkan hasil terukur dari usulan. Keuntungan FPS di sungai
 tidak otomatis berlaku di sirkuit.
 
 ## Ide besar yang menunggu keputusan pemilik
-Dicatat 31 Desember 2026. **Belum disetujui, jangan dikerjakan dulu.** Pemilik minta diingatkan lagi tentang daftar ini.
+Dicatat 31 Desember 2026. **Belum disetujui, jangan dikerjakan dulu**, kecuali uji nomor 4 yang sudah diizinkan. Pemilik minta diingatkan lagi tentang daftar ini.
 
 Rute contoh sekitar 150 m: potongan dari rawa terbuka, dikerjakan di salinan halaman terpisah. Bukan pengganti rawa.
 Yang berhasil dan ringan dipindahkan ke seluruh rawa. Isi: hutan gelap, lumpur dalam, tepi danau.
@@ -237,4 +237,13 @@ Yang berhasil dan ringan dipindahkan ke seluruh rawa. Isi: hutan gelap, lumpur d
 2. Memakai ulang gambar sebelumnya supaya tiap gambar cukup dihitung sebagian. Risiko: bayangan hantu.
 3. Hutan jauh menjadi foto yang diperbarui bergiliran. Harapan: lebih ringan dan pop-up pohon berkurang.
 4. Dunia difoto dengan kualitas film lalu ditempel ke bentuk 3D. Uji 20 m dulu. Risiko: melar saat kamera diputar, unduhan besar.
+   **Uji tahap pertama selesai (31 Desember):** foto Blender dari kamera game di titik awal, `tools/lab/photo/target.jpg`. Pemilik menilai sangat fotorealistis.
+   Satu foto 1100x494 butuh 328 detik. Belum ditempel ke game. Memfoto seluruh peta tidak berkelanjutan: terikat tempat, harus diulang tiap peta berubah.
 5. Lumpur tergali, ban amblas, rumput rebah di jalur roda. Mengubah rasa menyetir, jadi perlu izin.
+6. **Pengganti yang diusulkan untuk nomor 4: kotak bahan dan guru.** Belum disetujui.
+   - Kotak bahan: tiap pohon, semak, batu, petak tanah, rumah difoto dan dihitung cahayanya di Blender sekali, lalu dipakai ulang di mana saja.
+     Unduhan mengikuti jumlah jenis bahan, bukan luas peta.
+   - Guru: tempat yang sama digambar Blender dan game, selisihnya diukur, lalu aturan cahaya dan warna game disetel supaya mendekati.
+     Hasilnya aturan untuk semua tempat, bukan foto satu tempat. Perlu beberapa tempat acuan, supaya tidak hanya cocok di satu titik.
+   - Foto tempat hanya untuk latar sangat jauh, misalnya pegunungan, beberapa lembar per wilayah.
+   - Uji pertama: satu pohon, satu semak, satu petak tanah, di salinan rawa.
