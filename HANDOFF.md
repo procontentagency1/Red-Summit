@@ -24,7 +24,7 @@ Ada tiga halaman. Menu untuk memilih: https://procontentagency1.github.io/Red-Su
 |---|---|---|
 | `/` (`index.html`) | Game lengkap, versi **20261231.13** | Dimainkan pemilik di HP. Tidak disentuh oleh pekerjaan lab |
 | `/lab/` (`lab/index.html`) | Photo lab: contoh 20 meter | **Jangan diubah.** Pemilik memakainya sebagai pembanding |
-| `/lab/swamp.html` (`lab/swamp.js`) | Rawa terbuka 512 x 512 m, bebas jelajah | **Sedang dikerjakan.** Versi 2 di HP: 22,5 fps (29 tanpa melukis tanah). Versi 3 dan 4 belum diuji di HP |
+| `/lab/swamp.html` (`lab/swamp.js`) | Rawa terbuka 512 x 512 m, bebas jelajah | **Sedang dikerjakan.** Versi 2 di HP: 22,5 fps (29 tanpa melukis tanah). Versi 4 di HP: 24,5 fps. Versi 5 belum diuji di HP |
 
 **Rawa terbuka.** Teknik photo lab dipakai di dunia luas. Setir, gearbox, kamera dan suara disalin
 kata demi kata dari game. Belum ada misi, derek, bengkel atau simpanan. Cara kerja, angka dan
@@ -46,7 +46,7 @@ peta kasar 3072²; pencahayaan menyesuaikan tempat (`expo`, `open_`, dari `openA
 lambat; benda padat yang jauh dimatikan di fisika (`wakeSolids`); Speed test 8 kasus dengan waktu prosesor.
 Terukur di server: pop-up per meter turun 3-10 kali, setir identik, tanah yang terlihat selalu tajam saat melaju. Pengaruh ke fps HP belum diketahui.
 
-**Versi 5 (di cabang kerja `claude/jolly-cori-ve0j2l`, BELUM live, menunggu pemilik menyetujui fotonya):** satu langit untuk seluruh peta.
+**Versi 5 (foto disetujui pemilik):** satu langit untuk seluruh peta.
 Foto hutan tidak lagi dipasang di langit. Keterbukaan tempat disimpan di `skyT.a` dan dibaca per titik (`op_`), jadi warna mengikuti tempat, bukan kamera.
 Diperiksa dengan `tools/lab/tone_walk.js`.
 
@@ -54,7 +54,7 @@ Diperiksa dengan `tools/lab/tone_walk.js`.
 Menurunkan resolusi adalah pilihan terakhir menurut pemilik.
 
 **Berikutnya:**
-1. Minta hasil **Speed test** rawa terbuka versi 4 dari HP (sekitar satu menit).
+1. Minta hasil **Speed test** rawa terbuka versi terbaru dari HP (sekitar satu menit).
 2. Minta pendapat pemilik tentang rumput dan cahaya luar hutan (versi 4: rumput rapat hijau-emas, langit biru, daun menyala melawan matahari).
 3. Kerjakan [daftar kritik](IDEAS.md#daftar-kritik-dan-urutan-kerja) dari atas.
 4. Memindahkan teknik ini ke `index.html` hanya setelah pemilik setuju.
