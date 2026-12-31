@@ -24,7 +24,7 @@ require('./play.js')(async pg=>{
     gl.getQueryParameter=(_,key)=>key===gl.QUERY_RESULT_AVAILABLE?true:7500000;
     const raf=window.requestAnimationFrame, draw=sim.R.render;
     const order=[];
-    let seen='', currentScene, now=0, cancel=true, cancelRegular=false;
+    let seen='', currentScene, now=0, cancel=true, cancelSplit=false;
     const stock=new Map();
     sim.R.render=(scene,cam)=>{
       if(!cam.isPerspectiveCamera) return;
@@ -39,18 +39,26 @@ require('./play.js')(async pg=>{
       if(patch.material.fragmentShader.length<100) throw Error('Near patch changed '+label);
       const groups=new Set();
       scene.traverse(m=>{
-        if(m===patch||!m.material?.uniforms?.uInk||!m.geometry?.attributes.ao) return;
-        if(!stock.has(m)) stock.set(m,m.material);
-        const original=stock.get(m);
-        const group='FORD' in original.defines?'Flat ford':'Flat regular';
-        groups.add(group);
-        if((m.material.fragmentShader.length<100)!==(mode===group)||
-           (mode!==group&&m.material!==original)||
+        if(m===patch||!m.geometry?.attributes.ao||!(m.material?.uniforms?.uInk||stock.has(m))) return;
+        if(!stock.has(m)) stock.set(m,{material:m.material,geometry:m.geometry});
+        const {material:original,geometry}=stock.get(m);
+        const ford='FORD' in original.defines;
+        groups.add(ford);
+        if(ford&&mode==='Slope split'){
+          const [light,full]=m.material;
+          if(full!==original||light.uniforms!==original.uniforms||!('LEVEL_PATCH' in light.defines)||
+             !('FORD' in light.defines)||m.geometry===geometry||!m.geometry.groups.length)
+            throw Error('Wrong split '+label);
+          return;
+        }
+        const plain=ford&&mode==='Flat ford';
+        if(m.geometry!==geometry||(m.material.fragmentShader.length<100)!==plain||
+           (!plain&&m.material!==original)||
            m.material.vertexShader!==original.vertexShader||m.material.uniforms!==original.uniforms)
           throw Error('Wrong outer terrain '+label);
       });
       if(groups.size!==2) throw Error('Missing terrain group');
-      if(mode==='Flat regular') cancelRegular=true;
+      if(mode==='Slope split') cancelSplit=true;
       order.push(label);
     };
     localStorage.setItem('rs-save','{"coins":323}');
@@ -63,21 +71,21 @@ require('./play.js')(async pg=>{
     const before=state();
     function restored(){
       if(active||pending||state()!==before) throw Error('Player or GPU state leaked');
-      for(const [m,original] of stock) if(m.material!==original) throw Error('Outer material leaked');
+      for(const [m,original] of stock) if(m.material!==original.material||m.geometry!==original.geometry) throw Error('Outer material leaked');
       currentScene.traverse(m=>{
         if(m.userData.mats&&m.material?.uniforms?.uInk&&m.userData.mats.some(mat=>mat.fragmentShader.length<100))
           throw Error('Temporary patch leaked');
       });
     }
     window.requestAnimationFrame=cb=>{
-      if(cancel&&cancelRegular) spdClose.click();
-      const rate=seen.includes('Flat regular')?30:seen.includes('Flat ford')?27:25;
+      if(cancel&&cancelSplit) spdClose.click();
+      const rate=seen.includes('Slope split')?30:seen.includes('Flat ford')?27:25;
       queueMicrotask(()=>cb(now+=1000/rate));
     };
     try{
       await riverb.onclick();
       restored();
-      if(!cancelRegular||spd.open) throw Error('Cancel failed');
+      if(!cancelSplit||spd.open) throw Error('Cancel failed');
       cancel=false; enabled=true; seen=''; order.length=0;
       await riverb.onclick();
       restored();
@@ -93,13 +101,13 @@ require('./play.js')(async pg=>{
   for(let i=3;i<21;i+=3){
     const row=result.order.slice(i,i+3).map(l=>l.split(' · ').pop().replace(' (diagnostic)',''));
     orders.add(row.join('/'));
-    assert.deepEqual(row.sort(),['Flat ford','Flat regular','Normal']);
+    assert.deepEqual(row.sort(),['Flat ford','Normal','Slope split']);
   }
   assert.equal(orders.size,6);
   assert(!/Infinity|NaN/.test(result.report));
   assert.match(result.report,/Flat ford vs Normal 8.0% \(6\/6 wins\)/);
-  assert.match(result.report,/Flat regular vs Normal 20.0% \(6\/6 wins\)/);
-  assert.match(result.report,/Flat regular vs Normal .*Time saved 6\.67 ms/);
+  assert.match(result.report,/Slope split vs Normal 20.0% \(6\/6 wins\)/);
+  assert.match(result.report,/Slope split vs Normal .*Time saved 6\.67 ms/);
   assert.match(result.report,/Flat ford vs Normal .*Time saved 2\.96 ms/);
   const rows=result.report.split('\n\n').slice(1);
   assert.equal(rows.length,6);

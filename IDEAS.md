@@ -10,7 +10,10 @@ Mulai dari posisi sekarang dan urutan optimasi selanjutnya. Bagian bertanggal me
 
 ## Posisi sekarang
 
-**Acuan kode 20261230.5.** [Tahap 2](#kelompok-tanah-luar-202612305)
+**Acuan kode 20261231.1.** [Tahap 3](#pemisahan-lereng-202612311)
+menguji pemisahan lereng di River test saja. Hasil HP .5 belum tersedia.
+Penyeberangan dipilih sementara berdasarkan luas yang tampak di gambar.
+ [Tahap 2](#kelompok-tanah-luar-202612305)
 memisahkan kelompok material luar lewat River test. [Pengukuran tanah luar](#uji-tanah-luar-202612304)
 adalah tahap 1 dari rangkaian optimasi baru. Tahap 1 rencana lama selesai. Tanah dan alur di sekitar jeep
 sekarang lebih stabil pada uji kamera diam. Lihat [hasil gambar](#kestabilan-tanah-202612302)
@@ -38,13 +41,13 @@ untuk mengklaim kenaikan FPS pada versi terbaru.
 
 ## Urutan optimasi selanjutnya
 
-1. **Ukur satu perangkat lebih dulu.** Ukur River test .5 setelah hasil .4. Pakai Speed test
+1. **Ukur satu perangkat lebih dulu.** Ukur River test 20261231.1. Pakai Speed test
    biasa untuk memeriksa dampak di luar sungai saat membandingkan kandidat. Simpan hasil asli beserta nomor versi, resolusi, kendaraan,
    POM, muatan, Ford HD, kondisi baterai dan pemanasan. Usahakan satu sesi awal
    dan satu sesudah 10 menit bermain. Jika tidak ada angka perangkat, lanjutkan
    eksperimen terisolasi yang dapat dibalik tanpa mengaktifkannya di gameplay.
-2. **Pisahkan dua pertanyaan.** Bandingkan Normal dengan Flat ford dan Flat
-   regular secara terpisah di Crossing dan River dalam satu sesi. Perhatikan
+2. **Pisahkan dua pertanyaan.** Bandingkan Normal dengan Slope split dan Flat
+   ford secara terpisah di Crossing dan River dalam satu sesi. Perhatikan
    apakah penghematan berubah saat bergerak. Gunakan median selisih berpasangan, jumlah kemenangan, 1% low dan
    sendatan per detik. GPU n/a bisa terjadi di Android. Pakai waktu frame
    aktual jika itu terjadi. Jangan mengurangkan waktu CPU dari total untuk
@@ -1247,3 +1250,52 @@ Uji batas X/Z, lereng, jejak dalam, kamera rendah serta adegan lengkap.
 Periksa lubang, kedipan dan ketajaman sebelum uji A/B HP. Jangan membuang
 tanah dasar secara membabi buta. Tetap tunggu River test .5 untuk memilih
 kelompok shader tanah luar pada tahap 3.
+
+
+## Pemisahan lereng 20261231.1
+
+Tahap 3, acuan `250d7be`. Pemilik meminta lanjut langsung. Data HP .4
+mengukur batas potensi tanah luar polos. Luas piksel pada .5 membantu
+memilih kandidat, belum menunjukkan waktu GPU. Flat regular diarsipkan
+di .5 agar tes baru tetap 24 putaran. Flat ford tetap menjadi pembanding
+diagnostik berwarna cokelat. Bandingkan **Slope split** dengan Normal.
+
+- Saat River test dimulai, siapkan indeks kedua tingkat detail khusus
+  kelompok FORD untuk setiap kombinasi kuadran. Semua segitiga asli
+  dipakai. Bila ketiga normal simpul punya komponen Y > 0,934, interpolasi
+  normal satuan yang dinormalisasi kembali tetap di atas ambang batu 0,93.
+  Pakai varian LEVEL_PATCH yang melewati hitungan tebing dan membatasi
+  evaluasi bayangan jeep pada jangkauan yang sudah dihitung. Di lereng
+  lainnya pakai material asli. Jangan terapkan aturan ini pada permukaan
+  dengan normal yang berubah di shader tanpa memeriksa ulang batasnya.
+- Pengelompokan memakai memori sementara dan bisa menambah panggilan
+  gambar. Ketika tes ditutup atau dibatalkan, pulihkan material dan
+  geometri asli lalu lepaskan salinan. Petak detail, air, resolusi,
+  fisika dan penyimpanan tetap memakai kode sebelumnya. Pita di bawah
+  tangga ditangani terpisah.
+- Di HP uji Rusty, Sharp, POM 0, Ford HD aktif, tanpa muatan, 1100 × 494
+  bila tersedia. Catat dua sesi termasuk HP hangat. Periksa 1% low dan
+  sendatan. Target Crossing +10% dengan minimal 5/6 kemenangan per sesi.
+  Jika lemah meski Flat ford unggul, ukur campuran warna dan normal tetap
+  di area 44 × 44 m sebelum mencoba cache. Jika kuat, uji berkendara
+  normal dan dampak di lumpur sebelum mengaktifkannya untuk bermain.
+
+### Kontrol visual tahap 3
+
+Chromium 1100 × 494. Tiga titik dengan POM 0 dan 1. Angka per baris
+berlaku untuk kedua pengaturan. Kontrol Normal ulang maksimum 5/255.
+Pemeriksaan 128 kombinasi mesh dan mask lulus pada pengambilan POM 1.
+
+| Frame | Cetakan | Segitiga per mode | Panggilan Normal → Slope split | Piksel >8/255 | Selisih puncak |
+|---|---:|---:|---:|---:|---:|
+| 20 | 0 | 451.366 | 217 → 221 | 1 | 19 |
+| 52 | 28 | 455.022 | 219 → 223 | 4 | 38 |
+| 82 | 60 | 421.480 | 211 → 215 | 3 | 11 |
+
+Perbandingan ketat gagal pada kedua pengaturan. Secara visual tidak terlihat
+bidang hilang pada gambar uji. Selisih di atas 8/255 muncul jauh dari jeep.
+Belum terisolasi apakah urutan gambar segitiga atau perbedaan shader yang
+menyebabkannya. Jika hasil HP menjanjikan, coba susunan indeks terpisah
+dengan shader lengkap di kedua kelompok sebagai kontrol. Ulangi pemeriksaan
+ketat sebelum mengaktifkan di gameplay. Empat panggilan gambar tambahan
+bisa mengurangi manfaat. Jangan klaim kenaikan FPS dari hasil ini.

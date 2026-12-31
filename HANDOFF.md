@@ -15,6 +15,28 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 - `IDEAS.md`: rencana bertahap yang sudah disetujui.
 
 ## 3. Kondisi sekarang
+
+**20261231.1 • Tahap 3, percobaan Slope split di River test saja.**
+Acuan `250d7be`. Pemilik meminta lanjut tanpa menunggu angka Android .5.
+Fokus sementara pada kelompok FORD karena luasnya di gambar. Permainan
+biasa tetap memakai material asli. Belum ada bukti peningkatan FPS.
+
+- Jalankan River test di HP. Rusty, Sharp, POM 0, Ford HD aktif, tanpa
+  muatan, 1100 × 494 jika tersedia. Salin empat baris perbandingan dan
+  versi. Prioritaskan Crossing Slope split vs Normal. Flat ford adalah
+  kontrol polos. Flat regular ada di versi .5. Lihat
+  [rencana pengukuran](IDEAS.md#pemisahan-lereng-202612311).
+- Tes Chromium dengan muatan menghasilkan 13,26 m dan 60 cetakan pada
+  masing-masing dari 18 penyeberangan. Pembatalan, pemulihan, salin hasil,
+  Speed test, Terrain test, pemuatan aset dan tes ujung alur lulus. Rute
+  hutan dua arah dan penyeberangan pelan bebas hambatan. Dua acuan dan versi
+  baru identik pada 5.652 langkah fisika, selisih posisi maksimum 0 m.
+- [Perbandingan ketat gambar](IDEAS.md#kontrol-visual-tahap-3) gagal.
+  Sebanyak 1–4 piksel per gambar melewati batas 8/255. Segitiga tetap,
+  panggilan gambar bertambah empat. Jangan aktifkan untuk bermain sebelum
+  hasil HP dan pemeriksaan lanjutan. Pita tepi sungai belum diubah.
+
+### Riwayat pengukuran sebelumnya
 **31 Desember • Investigasi saja, game tetap 20261230.5.** [Pita di bawah tangga](IDEAS.md#pemeriksaan-pita-tepi-sungai) muncul saat tanah dasar menutupi sebagian petak detail. Tidak ada lubang di area uji. Perubahan warna paling jelas saat pusat detail bergeser di sumbu Z. Dampak FPS belum diukur. Lanjutkan dengan percobaan sambungan terpisah dan hasil River test .5 dari HP.
 
 [Rencana game sirkuit Android](IDEAS.md#rencana-game-sirkuit-android) disimpan untuk proyek terpisah. Fokus aktif tetap Red Summit.
