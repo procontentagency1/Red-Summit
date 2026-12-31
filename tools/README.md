@@ -48,7 +48,7 @@ Simpan hasil di direktori terpisah agar pengujian berikutnya tidak menimpa acuan
 
 `ground_diff.py` menghitung piksel yang berubah lebih dari 8 tingkat pada
 salah satu kanal RGB. `control` harus nol untuk render ulang diam. `peak`
-ialah selisih maksimum satu kanal. Lihat [catatan pengukuran](../IDEAS.md#kestabilan-tanah-202612302).
+ialah selisih maksimum satu kanal. Lihat catatan pengukuran di riwayat git.
 Hasil ini tidak mengukur FPS. Periksa juga saat berkendara,
 terutama belokan dan mundur. Jangan menghapus detail untuk mengejar angka rendah.
 
@@ -73,7 +73,7 @@ pasangan. Pengulangan Normal harus tetap dalam toleransi 8/255 per
 kanal RGB. Ketiga mode diagnostik harus mengubah gambar di atas toleransi.
 Ulangi perhitungan dengan `python3 -I ground_diff.py --river ../web/river-shots`.
 Tes tahap 4 tersedia di `a94232b`. Gunakan River test di HP untuk
-[mengukur waktu](../IDEAS.md#lapisan-sungai-202612313).
+mengukur waktu.
 
 ## Tes otomatis dan pengukuran HP
 
@@ -109,8 +109,22 @@ Setelah bagian 6 di `HANDOFF.md`, dari `tools/test`: `node swamp.js` menguji Swa
 `node swamp_capture.js _t2 folder` memotret delapan sudut tetap beserta panggilan gambar dan segitiganya.
 `python3 -I tone.py gambar...` mencetak titik hitam, kontras, saturasi dan warna untuk dibandingkan dengan foto acuan.
 
-## Contoh 20 meter
+## Photo lab dan rawa terbuka
 
-`lab/`: `fetch.py` mengunduh, `cook.py` (Blender) memotret dan menyederhanakan, `pack.py` menyusun ke `../lab`.
-Setelah `setup.sh`, dari `tools/lab`: `TIME=1 node shoot.js folder 1,.36,0,.62,0,2.2` (tampilan, posisi, geser, arah kamera,
-tinggi kamera, detik menyetir) dan `node ui.js foto.png` (tombol, sentuhan, Speed test). Keduanya sekitar satu menit.
+Semua di `tools/lab`. Jalankan `sh tools/setup.sh` sekali lebih dulu.
+
+Membuat aset (perlu Blender: `pip install bpy`), dari Poly Haven, CC0:
+- `fetch.py` mengunduh. `cook.py` memotret tanaman dan menyederhanakan model.
+- `pack.py` menyusun aset photo lab. **Jangan dijalankan ke `lab/`**: halaman itu pembanding dan tidak diubah.
+- `pack_swamp.py` menyusun aset rawa terbuka (`s_*`).
+
+Tes rawa terbuka, masing-masing satu sampai dua menit:
+
+    node swamp.js folder "0,8,-0.3,1.5,0,0,1,p"   # foto: x, z, arah, detik menyetir, putar kamera, tinggi, zoom, p = ikut jalan
+    TIME=1 node swamp.js folder                    # berat tiap bagian
+    ESC=8,3 node swamp.js folder                   # 8 titik acak (benih 3): jeep harus bisa pergi 14 m sendiri
+    node ui_swamp.js foto.png                      # tombol dan sentuhan di layar seukuran HP
+    TEST=1 node ui_swamp.js foto.png               # Speed test sampai selesai
+
+Paling banyak dua sekaligus, karena tiap tes memakai beberapa inti prosesor. Photo lab: `shoot.js` dan `ui.js`.
+Nilai warnanya dengan `python3 -I tools/test/tone.py foto.png`.
