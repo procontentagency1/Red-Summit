@@ -10,7 +10,7 @@ Mulai dari posisi sekarang dan urutan optimasi selanjutnya. Bagian bertanggal me
 
 ## Posisi sekarang
 
-**Versi terbaru 20261231.10**, lihat [percikan](#percikan-2026123110).
+**Versi terbaru 20261231.11**, lihat [percikan](#percikan-2026123110).
 **Acuan sungai 20261231.3.** [Tahap 5](#lapisan-sungai-202612313)
 selesai. [Hasil HP dan usulan berikutnya](#river-test-hp-202612313) mengarahkan
 percobaan ke material tanah biasa sambil mempertahankan pantulan.
@@ -1734,6 +1734,10 @@ lumpur belum menebal saat menyetir, dan suspensi belum ikut roda.
 - Air rawa memakai gelombang roda dan jejak perahu seperti sungai map utama.
 - Waktu gambar SwiftShader .9 → .10: lumpur 455 → 491, selip 467 → 482, papan 500 → 446,
   kubangan 488 → 489, sungai 688 → 681 ms. Variasi alat ukur sekitar 10%. Bukan FPS HP.
+- .11: roda yang masuk atau jatuh ke air dan lumpur melempar mahkota sekali
+  (`plunge`), sesuai kecepatan dan jatuhnya. Disertai suara, noda di layar dan getaran
+  8–34 ms bila HP mendukung. Butir besar yang jatuh ke air memercik lagi. Waktu gambar
+  .10 → .11 saat masuk sungai: 645 → 665, 689 → 664, 692 → 698 ms.
 
 ## Rawa terbuka (rencana)
 
