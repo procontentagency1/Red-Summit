@@ -15,12 +15,12 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 - `IDEAS.md`: rencana bertahap yang sudah disetujui.
 
 ## 3. Kondisi sekarang
-**20261231.11 • Percikan air dan lumpur baru serta hantaman roda, kedua map.** Belum
-diuji di HP. Baca [percikan](IDEAS.md#percikan-2026123110). Pembanding `11583d3` (.10)
-dan `64aede3` (.9, percikan lama).
+**20261231.12 • Air dan lumpur bervolume, gelombang sungguhan, kedua map.** Belum
+diuji di HP. Baca [cairan 3D](IDEAS.md#cairan-3d-2026123112). Pembanding `7d523b2` (.11).
 
-- `plunge` menangani saat roda masuk air atau lumpur, termasuk getaran HP. Tanyakan
-  ke pemilik apakah getarannya pas. Lumpur di `mudfast` masih bisa lebih banyak.
+- Pemilik di HP (.11): air lebih alami tetapi terasa 2D, lumpur kurang mantap dari
+  dulu, air masih sedikit berkedip. Ketiganya dikerjakan di .12. Tanyakan hasilnya.
+- Nilai percikan dari rangkaian gambar: `node splash_seq.js` di `tools/test`.
 
 - **Arah besar berikutnya dari pemilik:** rawa dirombak menjadi open world yang luas,
   bukan rute sempit. Baca [rawa terbuka](IDEAS.md#rawa-terbuka-rencana) sebelum mulai.
