@@ -1785,3 +1785,24 @@ Permintaan pemilik, 31 Desember. Belum dikerjakan.
   Uji otomatis: taruh jeep di petak acak seluruh map dan pastikan bisa keluar.
 - Tujuan misi tetap, tetapi jalurnya bebas. Pilihan nyata: memutar lewat tanah kering
   atau memotong lewat lumpur. Pertahankan simpanan lama dan misi yang ada.
+
+## Contoh 20 meter (lab)
+
+`lab/index.html` berdiri sendiri. Tombol Look menukar NEW dan OLD di tempat yang sama.
+OLD adalah tiruan cara gambar rawa sekarang, bukan salinan persisnya. Aset dibuat oleh
+`tools/lab` (fetch.py, cook.py, pack.py) dari Poly Haven (CC0). Folder sekitar 17 MB.
+
+- **Tanah dilukis sekali** saat memuat dari lima foto (ubin diputar acak, tidak berulang):
+  3072 x 1536 untuk 31 x 15,5 m (sekitar 99 titik per meter), 1536 untuk 48 m.
+- **Cahaya dihitung sekali**: 80 arah langit dan 14 arah matahari melewati semua daun dan
+  batu. Hasil: `skyRT`, `dirRT` (arah cahaya teduh, tanpa ini tanah teduh tampak datar),
+  `sunRT`, dan `volRT` (cahaya per ketinggian untuk tanaman, batu, jeep).
+- **Hidup di atasnya**: jejak ban, riak, cipratan, bayangan jeep, rumput rebah, angin.
+- Pekerjaan awal dipecah kecil (`flush`) supaya GPU HP tidak menyerah.
+- Warna: saturasi 0,47-0,53 turun ke 0,33-0,35 (acuan 0,21-0,46), 1% tergelap 0,02-0,03
+  naik ke 0,07-0,08 (acuan 0,05-0,18).
+- Waktu per gambar tanpa GPU: NEW 599 ms, OLD 356 ms. Tanah 136, daun 162, batu dan kayu
+  54, latar 4. Bukan angka HP. Kalau HP berat, daun dikurangi lebih dulu.
+- `textureGrad` di tanah dan batu membuat gambar 956 ms. Pakai `texture2D` atau `textureLod`.
+- Kurang: tepi pandang (lebih dari 14 m) memakai foto datar, jadi open world perlu cincin
+  jauh yang lain. Mengubah benda besar berarti menghitung ulang cahaya di sekitarnya.

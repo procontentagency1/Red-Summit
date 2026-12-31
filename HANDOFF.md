@@ -15,6 +15,13 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 - `IDEAS.md`: rencana bertahap yang sudah disetujui.
 
 ## 3. Kondisi sekarang
+**Contoh 20 meter di `lab/` (halaman terpisah, game tetap .13).** Belum diuji di HP.
+Baca [contoh foto](IDEAS.md#contoh-20-meter-lab). Alamat: https://procontentagency1.github.io/Red-Summit/lab/
+
+- Pemilik: ketajaman tekstur sangat bagus, warna awal terlalu menyala. Warna sudah
+  disetel ke acuan (`PRINT` di `lab/index.html`). Tanyakan hasil di HP dan Speed test.
+- **Jangan memindahkan tekniknya ke `index.html` sebelum pemilik setuju.**
+
 **20261231.13 • Tepi air alami dan percikan ban yang menyibak.** Belum diuji di HP.
 Baca [tepi air](IDEAS.md#tepi-air-2026123113). Pembanding `326be5d` (.12).
 

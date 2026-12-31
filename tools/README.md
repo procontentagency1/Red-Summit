@@ -108,3 +108,9 @@ diambil dari tombol Speed test, Terrain test atau River test dalam permainan.
 Setelah bagian 6 di `HANDOFF.md`, dari `tools/test`: `node swamp.js` menguji Swamp test dengan jam buatan.
 `node swamp_capture.js _t2 folder` memotret delapan sudut tetap beserta panggilan gambar dan segitiganya.
 `python3 -I tone.py gambar...` mencetak titik hitam, kontras, saturasi dan warna untuk dibandingkan dengan foto acuan.
+
+## Contoh 20 meter
+
+`lab/`: `fetch.py` mengunduh, `cook.py` (Blender) memotret dan menyederhanakan, `pack.py` menyusun ke `../lab`.
+Setelah `setup.sh`, dari `tools/lab`: `TIME=1 node shoot.js folder 1,.36,0,.62,0,2.2` (tampilan, posisi, geser, arah kamera,
+tinggi kamera, detik menyetir) dan `node ui.js foto.png` (tombol, sentuhan, Speed test). Keduanya sekitar satu menit.
