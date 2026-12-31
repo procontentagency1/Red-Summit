@@ -20,17 +20,19 @@ Aturan: dikerjakan di salinan halaman rawa, potongan sekitar 150 m; yang lolos d
 dan pemilik mencoba di HP sebelum lanjut. Rawa yang live dan photo lab tidak disentuh.
 
 0. **Persiapan.** Hasil Speed test versi terbaru dari HP. Buat salinan. Bentuk potongan 150 m: hutan gelap, lumpur dalam, tepi danau.
-1. **Ingatan tanah.** Kedalaman, kebasahan dan jumlah lintasan tersimpan. Alur makin dalam tiap lewat, lumpur terdorong ke pinggir.
+   Di dalamnya sudah ada area lumpur contoh: basah licin, tebal lengket, tanah gembur, genangan keruh.
+1. **Ingatan tanah dan bahan tanah baru.** Kedalaman, kebasahan dan jumlah lintasan tersimpan. Alur makin dalam tiap lewat, lumpur terdorong ke pinggir.
+   Bahan lumpur, tanah gembur dan serasah dibuat dari Blender, warnanya disetel ke foto acuan (guru). Ukur ketat: tanah termasuk bagian terberat.
 2. **Air dan efek lumpur.** Air merembes ke bekas ban. Cipratan dan gumpalan mengikuti jenis tanah. Lumpur di jeep menempel, mengering pucat, luntur, menetes.
 3. **Rumput dan semak.** Rebah di dua jalur ban searah jalan, sebagian bangkit, lalu gundul kalau sering dilewati. Semak rebah, ranting patah.
-4. **Roda merasakan tanah.** Masuk alur, menggali saat selip, bisa amblas, keluar dengan maju-mundur. Mengubah rasa menyetir: hanya di salinan,
+4. **Bahan pohon, semak dan batu baru** (kotak bahan dan guru, nomor 6 di [ide besar](#ide-besar-yang-menunggu-keputusan-pemilik)). Sekalian mengurangi pop-up pohon.
+5. **Roda merasakan tanah.** Masuk alur, menggali saat selip, bisa amblas, keluar dengan maju-mundur. Mengubah rasa menyetir: hanya di salinan,
    bisa dimatikan, dan selalu ada jalan keluar. Idenya disetujui; masuk ke rawa hanya setelah pemilik mencobanya.
-5. **Suara mengikuti tanah.** Kering, becek, lumpur menyedot, ranting patah.
-6. **Rute dan area lumpur.** Beberapa jenis lumpur, area diperluas, cabang pendek berlumpur lawan panjang kering, celah cahaya sebagai penunjuk jalan.
+6. **Suara mengikuti tanah.** Kering, becek, lumpur menyedot, ranting patah.
+7. **Rute dan area lumpur di seluruh rawa.** Area lumpur diperluas, cabang pendek berlumpur lawan panjang kering, celah cahaya sebagai penunjuk jalan.
    Jalan pintas yang sering dilewati menjadi jalan.
-7. **Hujan.** Tanah gelap dan mengilap, genangan naik, jalur rendah jadi sulit.
-8. **Hutan yang bereaksi.** Embusan angin berjalan, daun jatuh, suara hutan sunyi saat jeep mendekat, burung terbang karena klakson, capung, riak ikan.
-9. **Kotak bahan dan guru** (nomor 6 di [ide besar](#ide-besar-yang-menunggu-keputusan-pemilik)). Bisa dimajukan kalau pemilik ingin tampilan dulu.
+8. **Hujan.** Tanah gelap dan mengilap, genangan naik, jalur rendah jadi sulit.
+9. **Hutan yang bereaksi.** Embusan angin berjalan, daun jatuh, suara hutan sunyi saat jeep mendekat, burung terbang karena klakson, capung, riak ikan.
 
 Cadangan kalau fps kurang: hutan jauh jadi foto, lalu memakai ulang gambar sebelumnya. Menurunkan resolusi tetap pilihan terakhir.
 
