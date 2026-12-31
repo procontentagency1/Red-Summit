@@ -17,12 +17,12 @@ Laporan lama yang rinci: `git show 9e1b36a:IDEAS.md`. Isi terpentingnya diringka
 |---|---|---|
 | Bentuk tanah | Satu tingkat air (0 m). Semua tepi landai, air paling dalam sekitar 0,6 m | `H`, `MUD`, `GRASS`, `way_` |
 | Cahaya | Saat memuat, tiap pohon melempar bayangan fotonya: 8 arah matahari dan 24 arah langit | `sunRT`, `skyRT`, `cast` |
-| Lukisan tanah | Lima foto dicampur jadi petak, sedikit di depan jeep. Tiga lembar: 25,6 m, 102,4 m, seluruh peta. Paling banyak 5 + 2 petak per gambar | `paint`, `paintAt`, `LV`, `ALL` |
+| Lukisan tanah | Lima foto dicampur jadi petak, sedikit di depan jeep. Tiga lembar: 25,6 m, 102,4 m, seluruh peta. Hanya petak yang terlihat, 3-4 per gambar dalam satu kali gambar, lalu muncul perlahan | `paint`, `paintGround`, `tiles_`, `LV`, `ALL` |
 | Bentuk yang digambar | Empat jaring bertingkat yang bergeser dalam langkah utuh, supaya tanah tidak "bernapas" | `nets` |
 | Air | Digambar oleh shader tanah yang sama, jadi tidak ada permukaan terpisah yang bisa berkedip. Pantulan 560 x 252 | `GF`, `mirRT` |
 | Ombak | Persamaan gelombang di jaring 10 cm sekitar jeep, didorong roda, berhenti di tepi | `waves`, `srcs` |
 | Jejak ban | Dicap ke peta 41 m, dan disimpan sebagai daftar. Jejak muncul lagi saat kembali (sampai halaman ditutup) | `press_`, `segs`, `trackWindow` |
-| Pohon | Dekat (27 m): batang 3D dan foto dahannya. Jauh: satu foto utuh, diurutkan dari yang terdekat | `nearT`, `farMesh`, `sortFar` |
+| Pohon | Dekat (40 m): batang 3D dan foto dahannya. Jauh: satu foto utuh, diurutkan dari yang terdekat | `nearT`, `farMesh`, `sortFar` |
 | Rumput dan pakis | Terikat pada tempatnya, rebah di bawah jeep dan tetap rebah | `grassM`, `lawns` |
 | Percikan | Lembar air dan butiran. Roda depan membelah ke samping, roda belakang melempar ke belakang | `touch`, `fly` |
 | Lumpur di bodi | Menebal di lumpur, luntur di air | `mudU`, `wetU` |
@@ -81,19 +81,27 @@ Mengubah rasa menyetir perlu izin pemilik. Jeep harus tetap bisa keluar sendiri.
 1. Bentuk pohon berulang: empat jenis saja.
 2. Batang pinus terlalu lurus dan polos.
 3. Kabut dan sinar matahari belum berupa berkas cahaya.
-4. Sambungan pohon jauh ke dekat pada 27 m masih bisa terlihat saat melaju.
+4. Sambungan pohon jauh ke dekat pada 40 m masih bisa terlihat saat melaju.
 5. Dermaga adalah satu-satunya penanda. Peta perlu tempat yang ingin didatangi.
 
-## Acuan cahaya baru (belum disetujui)
+## Acuan cahaya baru
+
+Pemilik setuju ide 1 (matahari rendah, bayangan kebiruan, langit biru berawan) dan ide 2 (cahaya menembus daun, tanah basah berkilau).
+Ide 3 (efek lensa) tidak. Acuan kedua dari game lain: hamparan rumput hijau-emas, langit biru, bayangan jelas. Versi 4 mengerjakan bagian luar hutan:
+semua perubahan warna dikali `open_` (0 di hutan, 1 di tempat terbuka), jadi hutan tetap seperti Look: NEW. Belum ada: awan tebal yang jelas, bukit jauh.
 
 Pemilik mengirim sembilan gambar pada 31 Desember: jalan tebing, hutan berkabut dengan motor, pesawat di atas
-teluk. Gambarnya tidak disalin ke repo. Ia minta **diskusi dulu**. Ciri yang terlihat:
+teluk. Gambarnya tidak disalin ke repo. Ciri yang terlihat:
 - Matahari rendah di depan atau samping kamera. Tepi daun dan rumput menyala, sisi dekat gelap.
 - Bayangan panjang kebiruan, bagian terang hangat, langit dekat matahari hampir putih.
 - Kabut menebal menurut jarak dan ke arah matahari, bukan rata.
 - Permukaan basah dan aspal berkilau ke arah matahari.
 - Warna hijau kusam. Hanya kendaraan yang jenuh.
 - Lensa: cahaya melebar di area terang, pinggir gambar buram saat melaju.
+
+## Synth-6K (dicek 31 Desember)
+Pemadat tekstur berlisensi MIT, github.com/IanCadle/synth-6k. Untuk memori dan ukuran unduhan, bukan pencahayaan. Butuh WebGPU, sedangkan game memakai WebGL2.
+Belum dipakai. Cara serupa yang cocok dengan WebGL2: tekstur KTX2.
 
 ## Peta jalan
 1. Rawa terbuka lulus di HP, lalu masuk ke game dengan misi dan simpanan lama tetap jalan.
