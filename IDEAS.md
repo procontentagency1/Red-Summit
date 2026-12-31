@@ -226,3 +226,15 @@ Untuk setiap teknik Red Summit yang lolos uji, catat rumus, data yang
 dibutuhkan, biaya, batas, contoh pemakaian di sirkuit dan hal yang perlu
 diuji ulang. Pisahkan hasil terukur dari usulan. Keuntungan FPS di sungai
 tidak otomatis berlaku di sirkuit.
+
+## Ide besar yang menunggu keputusan pemilik
+Dicatat 31 Desember 2026. **Belum disetujui, jangan dikerjakan dulu.** Pemilik minta diingatkan lagi tentang daftar ini.
+
+Rute contoh sekitar 150 m: potongan dari rawa terbuka, dikerjakan di salinan halaman terpisah. Bukan pengganti rawa.
+Yang berhasil dan ringan dipindahkan ke seluruh rawa. Isi: hutan gelap, lumpur dalam, tepi danau.
+
+1. Cahaya pantulan dihitung di Blender sebelum main, lalu disimpan.
+2. Memakai ulang gambar sebelumnya supaya tiap gambar cukup dihitung sebagian. Risiko: bayangan hantu.
+3. Hutan jauh menjadi foto yang diperbarui bergiliran. Harapan: lebih ringan dan pop-up pohon berkurang.
+4. Dunia difoto dengan kualitas film lalu ditempel ke bentuk 3D. Uji 20 m dulu. Risiko: melar saat kamera diputar, unduhan besar.
+5. Lumpur tergali, ban amblas, rumput rebah di jalur roda. Mengubah rasa menyetir, jadi perlu izin.
