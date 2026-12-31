@@ -16,16 +16,15 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 
 ## 3. Kondisi sekarang
 
-**20261231.1 • Tahap 3, percobaan Slope split di River test saja.**
-Acuan `250d7be`. Pemilik meminta lanjut tanpa menunggu angka Android .5.
-Fokus sementara pada kelompok FORD karena luasnya di gambar. Permainan
-biasa tetap memakai material asli. Belum ada bukti peningkatan FPS.
+**20261231.1 • Tahap 3 selesai di HP. Hentikan Slope split.**
+[Hasil Android](IDEAS.md#river-test-hp-202612311) untuk `8cf1ee0`.
+Saat menyeberang, median −0,5% (2/6 menang), 1% low turun dari 8,9
+ke 7,7 FPS. Belum ada manfaat terukur. Tidak perlu mengulang kandidat ini.
+Permainan biasa tetap memakai material asli. Flat ford hanya kontrol polos.
 
-- Jalankan River test di HP. Rusty, Sharp, POM 0, Ford HD aktif, tanpa
-  muatan, 1100 × 494 jika tersedia. Salin empat baris perbandingan dan
-  versi. Prioritaskan Crossing Slope split vs Normal. Flat ford adalah
-  kontrol polos. Flat regular ada di versi .5. Lihat
-  [rencana pengukuran](IDEAS.md#pemisahan-lereng-202612311).
+- Berikutnya ukur biaya pencampuran warna dan normal tanah luar FORD
+  secara terpisah, dengan geometri dan urutan gambar asli. Uji di River
+  test saja. Jangan langsung membuat cache atau menurunkan resolusi.
 - Tes Chromium dengan muatan menghasilkan 13,26 m dan 60 cetakan pada
   masing-masing dari 18 penyeberangan. Pembatalan, pemulihan, salin hasil,
   Speed test, Terrain test, pemuatan aset dan tes ujung alur lulus. Rute

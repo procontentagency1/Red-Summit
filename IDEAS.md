@@ -11,7 +11,8 @@ Mulai dari posisi sekarang dan urutan optimasi selanjutnya. Bagian bertanggal me
 ## Posisi sekarang
 
 **Acuan kode 20261231.1.** [Tahap 3](#pemisahan-lereng-202612311)
-menguji pemisahan lereng di River test saja. Hasil HP .5 belum tersedia.
+selesai. [Hasil HP](#river-test-hp-202612311) tidak mendukung Slope split.
+Kandidat hanya tersedia di River test. Hasil HP .5 belum tersedia.
 Penyeberangan dipilih sementara berdasarkan luas yang tampak di gambar.
  [Tahap 2](#kelompok-tanah-luar-202612305)
 memisahkan kelompok material luar lewat River test. [Pengukuran tanah luar](#uji-tanah-luar-202612304)
@@ -41,13 +42,13 @@ untuk mengklaim kenaikan FPS pada versi terbaru.
 
 ## Urutan optimasi selanjutnya
 
-1. **Ukur satu perangkat lebih dulu.** Ukur River test 20261231.1. Pakai Speed test
+1. **Ukur satu perangkat lebih dulu.** River test 20261231.1 sudah diukur. Pakai Speed test
    biasa untuk memeriksa dampak di luar sungai saat membandingkan kandidat. Simpan hasil asli beserta nomor versi, resolusi, kendaraan,
    POM, muatan, Ford HD, kondisi baterai dan pemanasan. Usahakan satu sesi awal
    dan satu sesudah 10 menit bermain. Jika tidak ada angka perangkat, lanjutkan
    eksperimen terisolasi yang dapat dibalik tanpa mengaktifkannya di gameplay.
-2. **Pisahkan dua pertanyaan.** Bandingkan Normal dengan Slope split dan Flat
-   ford secara terpisah di Crossing dan River dalam satu sesi. Perhatikan
+2. **Pisahkan dua pertanyaan.** Bandingkan Normal dengan dua percobaan isolasi warna dan normal
+   tanah FORD secara terpisah di Crossing dan River dalam satu sesi. Perhatikan
    apakah penghematan berubah saat bergerak. Gunakan median selisih berpasangan, jumlah kemenangan, 1% low dan
    sendatan per detik. GPU n/a bisa terjadi di Android. Pakai waktu frame
    aktual jika itu terjadi. Jangan mengurangkan waktu CPU dari total untuk
@@ -1299,3 +1300,35 @@ menyebabkannya. Jika hasil HP menjanjikan, coba susunan indeks terpisah
 dengan shader lengkap di kedua kelompok sebagai kontrol. Ulangi pemeriksaan
 ketat sebelum mengaktifkan di gameplay. Empat panggilan gambar tambahan
 bisa mengurangi manfaat. Jangan klaim kenaikan FPS dari hasil ini.
+
+
+## River test HP 20261231.1
+
+Satu sesi Android, Rusty, Sharp, 1100 × 494 tetap, POM 0, Ford HD aktif,
+tanpa muatan. Simulasi 23 Hz, FPS layar nyata. Suhu dan baterai tidak
+dilaporkan. Timer GPU tidak tersedia. Penghematan adalah median selisih
+waktu layar berpasangan. Setiap penyeberangan 13,21 m dan 60 cetakan.
+
+| Lokasi dan mode | FPS | 1% low | >50 / >100 ms | Maks ms | Median FPS relatif | Menang | Hemat ms/frame |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Crossing Normal | 19,9 | 8,9 | 115 / 4 | 117 | — | — | — |
+| Crossing Flat ford | 23,0 | 11,4 | 73 / 0 | 100 | +15,4% | 6/6 | 6,72 |
+| Crossing Slope split | 19,7 | 7,7 | 124 / 5 | 150 | −0,5% | 2/6 | −0,27 |
+| River Normal | 22,2 | 10,9 | 29 / 0 | 100 | — | — | — |
+| River Flat ford | 27,0 | 13,3 | 18 / 0 | 83 | +21,4% | 2/2 | 7,93 |
+| River Slope split | 22,1 | 10,0 | 26 / 1 | 100 | −0,6% | 0/2 | −0,27 |
+
+Crossing memakai 372 frame per mode, River 124. Hentikan Slope split.
+Selisih kecil bisa berasal dari variasi pengukuran. Target +10% dan 5/6
+menang tidak tercapai. Empat panggilan gambar tambahan di Chromium
+belum terbukti sebagai penyebab. Jangan bandingkan FPS absolut antarversi
+untuk menyimpulkan regresi. Permainan normal tidak memakai Slope split.
+
+Berikutnya uji dua varian diagnostik pada mesh FORD asli. Satu melewati
+campuran warna tanah dasar, satu melewati detail normal permukaan. Pertahankan
+geometri, panggilan gambar, petak dekat, air dan jejak. Catat ketergantungan
+warna dan normal pada kelembapan dan tinggi. Jangan jumlahkan selisihnya.
+Jika satu jalur mahal, coba hitung bagian tetapnya di muka untuk area
+44 × 44 m. Pertahankan pencahayaan, kilap dan respons jejak saat berjalan.
+Bahkan Flat ford hanya mencapai 23 FPS saat menyeberang. Untuk mengejar
+30 FPS, perlu juga mengukur sisa beban di luar material FORD.
