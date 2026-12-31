@@ -11,6 +11,7 @@ Laporan lama yang rinci: `git show 9e1b36a:IDEAS.md`. Isi terpentingnya diringka
 
 ## Rencana utama: tanah yang mengingat
 Disusun atas permintaan pemilik, setelah ia menyetujui ide-idenya. **Urutan kerja terbaru; kalau bagian lain berbeda, ikuti yang ini.**
+**Urutan dikunci pemilik.** Ide baru dicatat, tetapi urutan hanya berubah kalau hasil tes menunjukkan ada yang salah.
 Belum dikerjakan: tunggu pemilik bilang mulai. Utama: deformasi, efek dan ingatan tanah. Tanpa NPC dulu.
 
 Inti: satu peta jejak mencatat kedalaman, kebasahan dan seberapa sering dilewati. Lumpur, air, rumput, roda dan suara membaca peta yang sama.
@@ -20,6 +21,7 @@ Aturan: dikerjakan di salinan halaman rawa, potongan sekitar 150 m; yang lolos d
 dan pemilik mencoba di HP sebelum lanjut. Rawa yang live dan photo lab tidak disentuh.
 
 0. **Persiapan.** Hasil Speed test versi terbaru dari HP. Buat salinan. Bentuk potongan 150 m: hutan gelap, lumpur dalam, tepi danau.
+   Rutenya contoh gaya baru: jelas dibaca, ada tikungan, pilihan jalur dan celah cahaya. Buat juga gambar peta rute seluruh rawa untuk dikritik pemilik, belum dibangun.
    Di dalamnya sudah ada area lumpur contoh: basah licin, tebal lengket, tanah gembur, genangan keruh.
 1. **Ingatan tanah dan bahan tanah baru.** Kedalaman, kebasahan dan jumlah lintasan tersimpan. Alur makin dalam tiap lewat, lumpur terdorong ke pinggir.
    Bahan lumpur, tanah gembur dan serasah dibuat dari Blender, warnanya disetel ke foto acuan (guru). Ukur ketat: tanah termasuk bagian terberat.
@@ -29,7 +31,7 @@ dan pemilik mencoba di HP sebelum lanjut. Rawa yang live dan photo lab tidak dis
 5. **Roda merasakan tanah.** Masuk alur, menggali saat selip, bisa amblas, keluar dengan maju-mundur. Mengubah rasa menyetir: hanya di salinan,
    bisa dimatikan, dan selalu ada jalan keluar. Idenya disetujui; masuk ke rawa hanya setelah pemilik mencobanya.
 6. **Suara mengikuti tanah.** Kering, becek, lumpur menyedot, ranting patah.
-7. **Rute dan area lumpur di seluruh rawa.** Area lumpur diperluas, cabang pendek berlumpur lawan panjang kering, celah cahaya sebagai penunjuk jalan.
+7. **Rute dan area lumpur di seluruh rawa.** Dibangun dari gambar langkah 0, setelah rasa lumpur dan roda pas. Area lumpur diperluas, cabang pendek berlumpur lawan panjang kering, celah cahaya sebagai penunjuk jalan.
    Jalan pintas yang sering dilewati menjadi jalan.
 8. **Hujan.** Tanah gelap dan mengilap, genangan naik, jalur rendah jadi sulit.
 9. **Hutan yang bereaksi.** Embusan angin berjalan, daun jatuh, suara hutan sunyi saat jeep mendekat, burung terbang karena klakson, capung, riak ikan.
