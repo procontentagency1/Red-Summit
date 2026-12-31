@@ -1523,3 +1523,31 @@ Bandingkan gambar dan gerak dari kamera yang sama. Ukur perubahan terpisah
 dan gabungan pada HP, termasuk lumpur, 1% low dan sendatan. Pertahankan
 fisika, ketajaman dan alur. Crossing butuh penghematan rata-rata sekitar
 9,4 ms untuk mencapai 30 FPS dari 23,4 FPS. Belum ada jaminan mencapainya.
+
+## Acuan visual tahap 6
+
+Pemilik menyetujui peningkatan visual dan optimasi bersama. Kerjakan bertahap.
+Mulai dari Misty Swamp, area terpisah lewat Go to swamp. Ini berbeda dari
+penyeberangan FOREST 660 yang dipakai River test. Jangan gunakan FPS River
+test sebagai bukti performa rawa. Gambar referensi ada di chat, tidak disalin
+ke repo publik. Bila pindah chat, deskripsi ini cukup untuk mulai. Minta ulang
+gambar hanya bila perlu mencocokkan visual secara langsung.
+
+- Rawa dengan kendaraan berat dan burung. Hamparan rumput zaitun berlapis,
+  semak gelap di daratan, vegetasi pendek terendam, kantong air terbuka,
+  riak kecil, langit biru lembut berawan dan pepohonan jauh yang rapat.
+- Rawa dengan helikopter. Matahari hangat dari samping, ujung rumput dan
+  bulir keemasan, akar gelap, rumpun tumbuh tidak seragam, kabut rendah
+  tipis, pantulan langit biru keabu-abuan dan tanah basah mengilap.
+  Gunakan lingkungan sebagai acuan. Tidak perlu menambah kendaraan atau tokoh.
+- Mobil merah di padang rumput. Cahaya siang alami, hijau kusam bercampur
+  jerami dan tanah terbuka di jalur roda. Hindari hijau neon dan kabut rata.
+- Pickup merah di lumpur. Pertahankan alur ban dalam. Berikutnya teliti
+  air keruh dekat ban, percikan asimetris per kontak roda, busa dan riak
+  yang tidak muncul serentak. Jangan mengubah fisika demi gambar.
+
+Jaga rasio layar dan resolusi. Gunakan tekstur yang sudah ada, perhitungan
+tetap sekali saat membangun rawa, dan rumpun selektif. Jangan menggeser
+urutan angka acak yang menentukan letak batang, rintangan atau jangkar.
+Bandingkan kamera tetap, jumlah panggilan gambar, segitiga, fisika dan
+sendatan di HP. Sasaran 30 FPS masih perlu dibuktikan.

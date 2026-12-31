@@ -15,6 +15,7 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 - `IDEAS.md`: rencana bertahap yang sudah disetujui.
 
 ## 3. Kondisi sekarang
+**Tahap 6 disetujui, mulai dari Misty Swamp.** Baca [acuan visual dan batasan](IDEAS.md#acuan-visual-tahap-6). Acuan game sebelum perubahan adalah `b4dea25`, versi 20261231.3. Percobaan visual masih berlangsung. Tes rawa harus terpisah dari River test.
 
 **20261231.3 • Tahap 5 selesai di HP.** [Hasil Android](IDEAS.md#river-test-hp-202612313)
 untuk `eced454`. Crossing Normal 23,4 FPS, 1% low 10,4. Flat regular
