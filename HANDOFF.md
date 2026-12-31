@@ -1,6 +1,6 @@
 # Handoff Red Summit
 
-Terakhir diperbarui: 30 Desember 2026.
+Terakhir diperbarui: 31 Desember 2026.
 
 ## 1. Apa ini
 Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai puncak. Dimainkan di HP Android (layar mendatar) dan komputer.
@@ -15,6 +15,8 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 - `IDEAS.md`: rencana bertahap yang sudah disetujui.
 
 ## 3. Kondisi sekarang
+**31 Desember • Investigasi saja, game tetap 20261230.5.** [Pita di bawah tangga](IDEAS.md#pemeriksaan-pita-tepi-sungai) muncul saat tanah dasar menutupi sebagian petak detail. Tidak ada lubang di area uji. Perubahan warna paling jelas saat pusat detail bergeser di sumbu Z. Dampak FPS belum diukur. Lanjutkan dengan percobaan sambungan terpisah dan hasil River test .5 dari HP.
+
 [Rencana game sirkuit Android](IDEAS.md#rencana-game-sirkuit-android) disimpan untuk proyek terpisah. Fokus aktif tetap Red Summit.
 
 **20261230.5 • Tahap 2 pengukuran tanah luar.** Acuan .4 di `de3837f`.

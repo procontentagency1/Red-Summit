@@ -11,6 +11,21 @@ cara game disusun sampai 27 Desember 2026. Jangan dipakai untuk membuat game: pe
 
 ## Pemeriksaan tanah
 
+Untuk memeriksa pita di bawah tangga sungai, siapkan `_t2.html` menurut
+[HANDOFF bagian 6](../HANDOFF.md#6-cara-menguji). Dari `tools/test` jalankan
+
+    node river_seam.js ../web/seam
+    python3 -I river_seam.py ../web/seam
+
+Kamera di FOREST 660 setelah 20 frame simulasi. Hanya 194 baris bawah
+yang dirender. `both` hijau untuk detail, merah untuk dasar. `near` dan
+`base` mengisolasi masing-masing lapisan. `noRelief` menonaktifkan perubahan
+tinggi detail dalam salinan shader. `normal` memakai warna asli tanah tanpa
+objek lain. Skrip membaca 340 × 174 piksel kiri bawah. Piksel campuran di
+tepi tidak dihitung sebagai milik satu lapisan. `repeat` menguji kestabilan,
+`step` menggeser pusat 31,25 cm, `before/after` mengapit batas pembulatan
+dengan jarak 1 mm. Akhiran Z untuk sumbu kedua. Ini tes gambar saja.
+
 Dari `tools/test`, jalankan `node ground_tips.js` untuk menguji perhitungan
 ujung alur dari kode asli dengan masukan buatan. Tes ini tidak memerlukan
 browser. Untuk menguji gambar, ikuti [HANDOFF bagian 6](../HANDOFF.md#6-cara-menguji) sampai ada dua salinan

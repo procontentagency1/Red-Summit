@@ -1215,3 +1215,35 @@ memakai angka acak, sehingga pengambilan antarversi tidak menjamin
 partikel identik. Dalam satu frame kedua kelompok dibedakan berdasarkan
 material asli tiap mesh. Kelompok FORD terlihat lebih luas di layar.
 Ukur dampak waktunya di HP sebelum memutuskan teknik optimasi.
+
+## Pemeriksaan pita tepi sungai
+
+31 Desember 2026, versi 20261230.5. Chromium, 1100 × 494, FOREST 660,
+frame 20, nol cetakan. Lihat [alat tes](tools/README.md#pemeriksaan-tanah).
+Flat ford sengaja mewarnai tanah luar dengan cokelat. Di bawah tangga,
+pada y=400, petak detail sendiri menutup x=116 sampai 339 dalam area tes.
+Dengan tanah dasar aktif, detail terlihat pada x=116–145 dan 260–339.
+Sampel x=100, 125, 160, 275 cocok dengan urutan dasar/detail/dasar/detail
+di tangkapan Flat ford dan kebalikannya di Flat patch.
+
+- Pada 59.160 piksel kiri bawah tidak ada celah kosong. Dari 39.927 piksel
+  yang tertutup penuh oleh kedua lapisan saat dirender terpisah, dasar tampil
+  di depan pada 19.902 piksel. Saat perubahan tinggi detail dinolkan khusus
+  untuk diagnosis, detail kembali terlihat pada 19.901 dari 19.902 piksel itu.
+  Di tepi, dasar baru diturunkan bertahap dari jarak 1,25 m ke dalam.
+  Relief batu dan gumpalan dapat turun lebih rendah meski belum ada jejak.
+- Kamera, jeep, waktu tetap. Render ulang identik. Geser pusat 31,25 cm di X
+  atau Z mengubah masing-masing 305 atau 18.060 piksel lebih dari 8 tingkat
+  pada setidaknya satu kanal RGB tanah. Hanya 2 atau 3.575 di antaranya juga
+  berganti lapisan secara penuh. Jangan kaitkan semua perubahan dengan pita.
+- Geser 1 mm melintasi batas pembulatan X atau Z mengubah warna di 2 atau
+  241 piksel. Di Z, 2.813 piksel berganti lapisan penuh, semuanya di batas
+  cakupan petak. Ini risiko perubahan mendadak saat berkendara. Belum diuji
+  dalam gerak di Android. Tumpang tindih di layar tidak mengukur biaya GPU.
+
+Eksperimen berikutnya di salinan tes saja. Coba sambungan yang menyamakan
+tinggi kedua permukaan di tepi dan mempertahankan relief di bagian dalam.
+Uji batas X/Z, lereng, jejak dalam, kamera rendah serta adegan lengkap.
+Periksa lubang, kedipan dan ketajaman sebelum uji A/B HP. Jangan membuang
+tanah dasar secara membabi buta. Tetap tunggu River test .5 untuk memilih
+kelompok shader tanah luar pada tahap 3.
