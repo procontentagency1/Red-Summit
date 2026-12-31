@@ -26,6 +26,10 @@ Laporan lama yang rinci: `git show 9e1b36a:IDEAS.md`. Isi terpentingnya diringka
 | Rumput dan pakis | Terikat pada tempatnya, rebah di bawah jeep dan tetap rebah | `grassM`, `lawns` |
 | Percikan | Lembar air dan butiran. Roda depan membelah ke samping, roda belakang melempar ke belakang | `touch`, `fly` |
 | Lumpur di bodi | Menebal di lumpur, luntur di air | `mudU`, `wetU` |
+| Latar | Foto hutan photo lab, hanya ke arah yang ada hutannya. Di air terbuka tinggal di balik pohon, atasnya langit | `seeWoods`, `inW`, `woodsP` |
+| Yang tidak terlihat | Pohon, rumput dan tanah di belakang kamera tidak digambar | `see`, `seen_` |
+| Pantulan | Gambar kedua hanya di air luas. Genangan di hutan memantulkan foto hutan | `mirK`, `mirWant` |
+| Resolusi | Turun sampai 80% kalau lambat, naik lagi kalau lancar | `pace`, `size_` |
 | Batas peta | Hutan rapat dengan batang padat. Tidak ada dinding tak terlihat | `EDGE`, `belt` |
 
 Angka di komputer server tanpa chip grafis. **Bukan angka HP.**
@@ -36,6 +40,11 @@ Angka di komputer server tanpa chip grafis. **Bukan angka HP.**
 - Tes keluar sendiri: lihat [tools/README.md](tools/README.md#photo-lab-dan-rawa-terbuka). Hasil 24 titik acak: 24 dari 24 lulus.
 
 Jebakan yang sudah kena:
+- Rapier menyusun ulang daftar semua benda padat (4.494) tiap langkah. Daftarnya sekarang dibuat sekali: 3,53 jadi 1,00 ms
+  per langkah, setir identik di 1.200 langkah. Kalau nanti ada benda padat yang bergerak, daftar itu harus dibuat ulang.
+- Matahari, warna dan latar rawa harus sama dengan photo lab. Mengubahnya sendiri-sendiri membuat gambar datar dan pucat.
+- Foto pohon jauh berganti menurut arah pandang. Harus melebur, bukan melompat.
+- Setiap mengubah `swamp.js`, naikkan `?v=` di `swamp.html` supaya HP tidak memakai salinan lama.
 - Tepi daun berhalo putih karena alpha bocor ke halaman. Alpha kanvas diisi penuh di akhir tiap gambar.
 - Lumpur basah memantulkan langit lebih terang dari air: tampak seperti aluminium. Kilapnya sekarang dari `skyE`.
 - Batas tembus pandang memakai *alpha to coverage*, bukan pola titik.
@@ -47,7 +56,7 @@ Belum dikerjakan. Urutan dari yang paling terasa.
 
 **Performa**
 1. Tidak ada angka HP. Semua pilihan di bawah menunggu Speed test.
-2. Resolusi belum menyesuaikan diri seperti di game. Kalau berat, FPS langsung jatuh.
+2. Beban gambar per titik belum banyak turun. Yang terberat: tanah, pohon dekat, jeep.
 3. Memori tekstur diperkirakan lebih dari 300 MB karena belum dikompresi. HP lama bisa gagal memuat.
    Kompresi (KTX2) memotongnya beberapa kali lipat.
 4. Fisika, jejak dan percikan berbagi satu inti prosesor dengan gambar. Fisika bisa pindah ke inti lain.

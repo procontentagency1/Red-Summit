@@ -123,8 +123,12 @@ Tes rawa terbuka, masing-masing satu sampai dua menit:
     node swamp.js folder "0,8,-0.3,1.5,0,0,1,p"   # foto: x, z, arah, detik menyetir, putar kamera, tinggi, zoom, p = ikut jalan
     TIME=1 node swamp.js folder                    # berat tiap bagian
     ESC=8,3 node swamp.js folder                   # 8 titik acak (benih 3): jeep harus bisa pergi 14 m sendiri
+    node phys.js a.txt                             # waktu fisika, dan catatan setir untuk dibandingkan dengan cmp
+    AT=0 node cost.js                              # berat tiap bagian (0 hutan, 1 air). QUICK=1 hanya totalnya
+    node cull.js                                   # tidak boleh ada yang hilang dari layar
+    node pop.js                                    # seberapa banyak gambar jauh melompat
     node ui_swamp.js foto.png                      # tombol dan sentuhan di layar seukuran HP
     TEST=1 node ui_swamp.js foto.png               # Speed test sampai selesai
 
-Paling banyak dua sekaligus, karena tiap tes memakai beberapa inti prosesor. Photo lab: `shoot.js` dan `ui.js`.
+`JS=/path/swamp.js` di empat tes itu menguji versi lain. Paling banyak dua sekaligus, karena tiap tes memakai beberapa inti prosesor. Photo lab: `shoot.js` dan `ui.js`.
 Nilai warnanya dengan `python3 -I tools/test/tone.py foto.png`.
