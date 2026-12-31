@@ -24,7 +24,7 @@ Ada tiga halaman. Menu untuk memilih: https://procontentagency1.github.io/Red-Su
 |---|---|---|
 | `/` (`index.html`) | Game lengkap, versi **20261231.13** | Dimainkan pemilik di HP. Tidak disentuh oleh pekerjaan lab |
 | `/lab/` (`lab/index.html`) | Photo lab: contoh 20 meter | **Jangan diubah.** Pemilik memakainya sebagai pembanding |
-| `/lab/swamp.html` (`lab/swamp.js`) | Rawa terbuka 512 x 512 m, bebas jelajah | **Sedang dikerjakan.** Versi pertama di HP di bawah 30 fps. Versi 2 (lebih ringan) belum diuji di HP |
+| `/lab/swamp.html` (`lab/swamp.js`) | Rawa terbuka 512 x 512 m, bebas jelajah | **Sedang dikerjakan.** Versi 2 di HP: 22,5 fps (29 tanpa melukis tanah). Versi 3 belum diuji di HP |
 
 **Rawa terbuka.** Teknik photo lab dipakai di dunia luas. Setir, gearbox, kamera dan suara disalin
 kata demi kata dari game. Belum ada misi, derek, bengkel atau simpanan. Cara kerja, angka dan
@@ -38,11 +38,17 @@ kekurangannya: [rawa terbuka](IDEAS.md#rawa-terbuka).
 - Bintik pada pohon yang dibuat tembus pandang dan bercak putih di tepi air ditolak. Keduanya sudah diperbaiki.
 - Yang ia mau: **Look: NEW dari photo lab, tetapi luas dan bisa dijelajahi**. Rawa terbuka versi 2 memakai matahari, warna,
   pantulan dan foto hutan photo lab. Benda jauh yang berkedip dan muncul mendadak dikeluhkan, sudah dikurangi.
-- Ia mengirim [acuan cahaya baru](IDEAS.md#acuan-cahaya-baru-belum-disetujui). **Diskusikan dulu, jangan dikerjakan.**
+- Dari [acuan cahaya baru](IDEAS.md#acuan-cahaya-baru-belum-disetujui) ia setuju ide 1 dan 2, bukan ide 3.
+- Loading sampai sekitar 1 menit boleh.
+
+**Versi 3 (31 Desember):** petak tanah dilukis sampai 8 sekaligus dalam satu kali gambar dan hanya yang terlihat (`paintGround`);
+peta kasar 3072²; pencahayaan menyesuaikan tempat (`expo`, `open_`, dari `openAt`); pohon 3D sampai 40 m dengan pergantian
+lambat; benda padat yang jauh dimatikan di fisika (`wakeSolids`); Speed test 8 kasus dengan waktu prosesor.
+Terukur di server: pop-up per meter turun 3-10 kali, setir identik, tanah yang terlihat selalu tajam saat melaju. Pengaruh ke fps HP belum diketahui.
 
 **Berikutnya:**
-1. Minta hasil **Speed test** rawa terbuka versi 2 dari HP (sekitar satu menit).
-2. Sepakati arah cahaya dan warna.
+1. Minta hasil **Speed test** rawa terbuka versi 3 dari HP (sekitar satu menit).
+2. Rumput dan cahaya di luar hutan: acuan game baru dari pemilik (rumput hijau-emas rapat, langit biru, bayangan jelas).
 3. Kerjakan [daftar kritik](IDEAS.md#daftar-kritik-dan-urutan-kerja) dari atas.
 4. Memindahkan teknik ini ke `index.html` hanya setelah pemilik setuju.
 
