@@ -11,7 +11,8 @@ Mulai dari posisi sekarang dan urutan optimasi selanjutnya. Bagian bertanggal me
 ## Posisi sekarang
 
 **Acuan kode 20261231.3.** [Tahap 5](#lapisan-sungai-202612313)
-memisahkan peta lokal FORD, kilap tanah dan beban kelompok tanah biasa.
+selesai. [Hasil HP dan usulan berikutnya](#river-test-hp-202612313) mengarahkan
+percobaan ke material tanah biasa sambil mempertahankan pantulan.
  [Tahap 4](#warna-dan-normal-202612312)
 selesai. [Hasil Android](#river-test-hp-202612312) menunjukkan manfaat
 kecil dari melewati campuran warna dasar dan peta normal di kelompok FORD.
@@ -45,13 +46,13 @@ untuk mengklaim kenaikan FPS pada versi terbaru.
 
 ## Urutan optimasi selanjutnya
 
-1. **Ukur satu perangkat lebih dulu.** Ukur River test 20261231.3. Pakai Speed test
+1. **Ukur satu perangkat lebih dulu.** River test 20261231.3 sudah diukur. Pakai Speed test
    biasa untuk memeriksa dampak di luar sungai saat membandingkan kandidat. Simpan hasil asli beserta nomor versi, resolusi, kendaraan,
    POM, muatan, Ford HD, kondisi baterai dan pemanasan. Usahakan satu sesi awal
    dan satu sesudah 10 menit bermain. Jika tidak ada angka perangkat, lanjutkan
    eksperimen terisolasi yang dapat dibalik tanpa mengaktifkannya di gameplay.
-2. **Pisahkan tiga pertanyaan.** Bandingkan Normal dengan peta lokal FORD dimatikan,
-   kilap permukaan basah dimatikan dan tanah luar biasa dipoloskan secara terpisah di Crossing dan River dalam satu sesi. Perhatikan
+2. **Uji setiap perubahan terpisah.** Bandingkan Normal, optimasi saja, visual saja
+   lalu gabungan keduanya di Crossing dan River dalam satu sesi. Perhatikan
    apakah penghematan berubah saat bergerak. Gunakan median selisih berpasangan, jumlah kemenangan, 1% low dan
    sendatan per detik. GPU n/a bisa terjadi di Android. Pakai waktu frame
    aktual jika itu terjadi. Jangan mengurangkan waktu CPU dari total untuk
@@ -1483,3 +1484,42 @@ Normal POM 0 dibanding tangkapan .2 dari sesi terpisah menghasilkan
 0, 6.403 dan 5.507 piksel di atas ambang. Percikan bisa berbeda
 antarsesi. Jumlah piksel tidak menunjukkan waktu GPU. Gunakan
 [tes gambar](tools/README.md#gambar-river-test) untuk mengulang.
+
+
+## River test HP 20261231.3
+
+Satu sesi Android, Rusty, Sharp, 1100 × 494 tetap, POM 0, Ford HD aktif,
+tanpa muatan. Simulasi 23 Hz, FPS layar nyata, timer GPU tidak tersedia.
+Kondisi suhu, pengisian dan panggilan belum diketahui. Crossing 372 frame
+per mode, seluruh 24 putaran bergerak 13,21 m dan 60 cetakan per putaran.
+River 124 frame per mode. Persentase dan waktu adalah median berpasangan.
+
+| Lokasi dan mode | FPS | 1% low | >50 / >100 ms | Maks ms | Median relatif | Menang | Hemat ms/frame |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Crossing Normal | 23,4 | 10,4 | 75 / 1 | 133 | — | — | — |
+| Crossing Skip maps | 24,3 | 12,0 | 65 / 0 | 84 | +2,9% | 6/6 | 1,21 |
+| Crossing Skip reflections | 23,6 | 12,0 | 78 / 0 | 84 | +1,0% | 5/6 | 0,41 |
+| Crossing Flat regular | 25,2 | 12,0 | 67 / 0 | 84 | +6,7% | 6/6 | 2,69 |
+| River Normal | 25,3 | 15,0 | 16 / 0 | 67 | — | — | — |
+| River Skip maps | 26,2 | 10,9 | 11 / 1 | 117 | +3,6% | 2/2 | 1,34 |
+| River Skip reflections | 25,7 | 13,3 | 12 / 0 | 83 | +1,4% | 2/2 | 0,53 |
+| River Flat regular | 27,8 | 17,1 | 5 / 0 | 67 | +9,7% | 2/2 | 3,49 |
+
+Flat regular menghemat waktu terbanyak di antara tiga percobaan. Kontrol
+ini mengganti seluruh material tanah luar selain FORD. Dua mode lain hanya
+melewati sebagian efek. Belum terbukti bahwa tanah jauh saja penyebabnya.
+Skip reflections masih mempertahankan air sungai. Jumlah sendatan Crossing
+di atas 50 ms naik dari 75 ke 78. Pertahankan kilap. Jangan jumlahkan
+selisih atau menafsirkannya sebagai prediksi manfaat cache.
+
+Usulan untuk dibahas dengan pemilik. Hentikan sementara tes pengurangan
+efek. Gunakan penyeberangan awal sebagai contoh mutu akhir. Uji material
+tanah biasa dengan pemilihan detail berdasar jarak atau ukuran di layar.
+Periksa biaya geometri, perpindahan tingkat detail, tekstur saat berputar
+dan perbatasan tanah. Hindari asumsi bahwa semua petak non-FORD jauh.
+Secara terpisah, buat riak dan percikan mengikuti waktu kontak, kedalaman
+dan laju setiap roda agar bentuk dan waktu kemunculannya bervariasi.
+Bandingkan gambar dan gerak dari kamera yang sama. Ukur perubahan terpisah
+dan gabungan pada HP, termasuk lumpur, 1% low dan sendatan. Pertahankan
+fisika, ketajaman dan alur. Crossing butuh penghematan rata-rata sekitar
+9,4 ms untuk mencapai 30 FPS dari 23,4 FPS. Belum ada jaminan mencapainya.
