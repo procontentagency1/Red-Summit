@@ -15,11 +15,11 @@ Game off-road 4x4 3D di browser: angkut muatan lewat hutan, rawa, ngarai, sampai
 - `IDEAS.md`: rencana bertahap yang sudah disetujui.
 
 ## 3. Kondisi sekarang
-**20261231.12 • Air dan lumpur bervolume, gelombang sungguhan, kedua map.** Belum
-diuji di HP. Baca [cairan 3D](IDEAS.md#cairan-3d-2026123112). Pembanding `7d523b2` (.11).
+**20261231.13 • Tepi air alami dan percikan ban yang menyibak.** Belum diuji di HP.
+Baca [tepi air](IDEAS.md#tepi-air-2026123113). Pembanding `326be5d` (.12).
 
-- Pemilik di HP (.11): air lebih alami tetapi terasa 2D, lumpur kurang mantap dari
-  dulu, air masih sedikit berkedip. Ketiganya dikerjakan di .12. Tanyakan hasilnya.
+- Pemilik di HP (.12): air dan lumpur lebih seru dan sedikit lebih natural. Tepi air
+  terlalu lurus dan percikan ban depan aneh. Keduanya dikerjakan di .13. Tanyakan hasilnya.
 - Nilai percikan dari rangkaian gambar: `node splash_seq.js` di `tools/test`.
 
 - **Arah besar berikutnya dari pemilik:** rawa dirombak menjadi open world yang luas,

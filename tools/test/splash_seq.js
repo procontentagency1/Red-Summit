@@ -1,4 +1,4 @@
-// node splash_seq.js <page> <output folder> <scene>: six pictures 0.1 s apart. Scenes: ford mud spin pool slow drop. Judge splashes moving, never from one still.
+// node splash_seq.js <page> <output folder> <scene>: six pictures 0.1 s apart. Scenes: ford side bank road swbank mud spin pool slow drop. Judge splashes moving, never from one still.
 const fs=require('fs'),web='../web/',n=process.argv[2],O=process.argv[3],which=process.argv[4],pg='_sq'+n+which;
 fs.writeFileSync(web+pg+'.html',fs.readFileSync(web+n+'.html','utf8').replace('window.sim={game:',()=>`window.SQ={
  first(){ frame(performance.now()); },
@@ -10,6 +10,6 @@ fs.writeFileSync(web+pg+'.html',fs.readFileSync(web+n+'.html','utf8').replace('w
  pic(ang,dist,hgt){ const p=car.position,a=yawOf(body.rotation())+ang; px.value=R.domElement.height/(2*Math.tan(cam.fov*Math.PI/360)); placeWheels(); placeShadow(p.x,p.y,p.z,yawOf(car.quaternion),0); cam.position.set(p.x-Math.cos(a)*dist,p.y+hgt,p.z+Math.sin(a)*dist); cam.lookAt(p.x,p.y+.3,p.z); cam.updateMatrixWorld(); cull(p.x,p.z,yawOf(body.rotation()),cam.position); const ms=[],gl=R.getContext(),b=new Uint8Array(4); for(let k=0;k<2;k++){const t=performance.now(); drawWorld(); gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,b); ms.push(performance.now()-t);} return {ms:Math.round(Math.min(...ms)),v:+veh.currentVehicleSpeed().toFixed(1),n:typeof lumps==='undefined'?0:lumps.mesh.geometry.instanceCount,url:R.domElement.toDataURL('image/jpeg',.9)}; }};
 window.sim={game:`));
 process.env.PAGE=pg;
-const SC={ford:[0,657,10,0,20,.6,7,2.3],mud:[0,790,9,0,24,.45,6.5,2.0],spin:[0,795,0,1,16,.6,6,1.7],pool:[1,[-37,-7,-31,-24],9,1,14,.75,6.8,2.1],slow:[0,655,3,0,40,.6,7,2.3],drop:[0,428,12,0,20,.6,7,2]};
-require('./play.js')(async p=>{await p.evaluate(async s=>{sim.play();sim.lock=true;if(s)await sim.game.travel('swamp');SQ.first();},which==='pool');
+const SC={ford:[0,657,10,0,20,.6,7,2.3],side:[0,657,9,0,22,1.35,7.5,1.9],road:[0,646,3,0,20,3.6,8,3],bank:[0,656,3,0,30,.75,8.5,3.2],swbank:[1,[-37,-7,-31,-24],3,0,50,2.4,9,3.4],mud:[0,790,9,0,24,.45,6.5,2.0],spin:[0,795,0,1,16,.6,6,1.7],pool:[1,[-37,-7,-31,-24],9,1,14,.75,6.8,2.1],slow:[0,655,3,0,40,.6,7,2.3],drop:[0,428,12,0,20,.6,7,2]};
+require('./play.js')(async p=>{await p.evaluate(async s=>{sim.play();sim.lock=true;if(s)await sim.game.travel('swamp');SQ.first();},/pool|swbank/.test(which));
 for(const k of which.split('+')){const [L,u,top,gas,pre,...c]=SC[k];await p.evaluate(a=>SQ.start(...a),[L,u,top,gas]);const out=[];for(let i=0;i<6;i++){const r=await p.evaluate(([n,c])=>{SQ.go(n);return SQ.pic(...c);},[i?6:pre,c]);fs.writeFileSync(O+'/sq'+n+k+i+'.jpg',Buffer.from(r.url.split(',')[1],'base64'));out.push([r.ms,r.v,r.n].join('/'));}console.log(n,k,out.join(' '));}},{w:900,h:404}).finally(()=>fs.unlinkSync(web+pg+'.html'));

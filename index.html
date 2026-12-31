@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Red Summit</title>
-<meta name="rs-version" content="20261231.12">
+<meta name="rs-version" content="20261231.13">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1c0f09">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1137,12 +1137,14 @@ const fordMap=(img,srgb)=>{ const t=new THREE.Texture(img); t.flipY=false; t.ani
 const carU={uShadeRadius:{value:3},uCar:{value:new THREE.Vector4(0,0,1,0)},uCarK:{value:0},uW1:{value:new THREE.Vector4(1e4,1e4,1e4,1e4)},uW2:{value:new THREE.Vector4(1e4,1e4,1e4,1e4)}};
 // Local water height and bank distance for the two terrain vertex shaders.
 // This sampler is vertex-only. The ford already uses 16 fragment textures.
+// The road down to a ford lies lower than the river, so the water must run out by itself: how deep it may still be this far from midstream.
+const wander=(x,z,d)=>d+((noise(x*.33+7,z*.33+3)-.5)*3.4+(noise(x*1.1,z*1.1)-.5)*1.1)*smooth(6.9,8.6,d), runOut=(x,z)=>(10.3-wander(x,z,riverAt(x,z).d))*.24;
 const riverSurface=(()=>{
   const size=96, pixels=new Uint8Array(size*size*4);
   for(let j=0,k=0;j<size;j++) for(let i=0;i<size;i++){
     const q=riverAt(FORD.x+(i+.5-size/2)*.5,FORD.z+(j+.5-size/2)*.5);
     pixels[k++]=Math.round(255*THREE.MathUtils.clamp(.5+(q.level-FORD.level)/8,0,1));
-    pixels[k++]=Math.round(255*Math.min(1,q.d/16));
+    pixels[k++]=Math.round(255*THREE.MathUtils.clamp(wander(FORD.x+(i+.5-size/2)*.5,FORD.z+(j+.5-size/2)*.5,q.d)/16,0,1));
     pixels[k++]=0; pixels[k++]=255;
   }
   const t=new THREE.DataTexture(pixels,size,size);
@@ -1224,6 +1226,9 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
     const float fk=0.;
 #endif
     float fwet=0., fpud=0., bake=1., under=uLevel-vW.y;
+    #ifdef FORD
+    under=min(under,(10.3-vBed.y)*.24);
+    #endif
     vec2 fslope=vec2(0.);
     float fo=smoothstep(-214.,-258.,vW.x); // out west the earth is dark and green
     fo=max(fo,.9*smoothstep(34.,11.,vW.y+(vBroad.x-.12)*120.)); // and so is the foot of the mountain
@@ -1298,9 +1303,9 @@ const groundMat=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.
           vec3 fa=texture2D(fordAB,fu*third,-.85).xyz;
           vec3 fb=texture2D(fordAB,vec2(fu.x,.6666667+fu.y*.3333333),-.85).xyz;
           vec4 fc=texture2D(fordC,fu,-.85);
-          fwet=fb.x*fk; fpud=fb.y*fk;
+          fwet=fb.x*fk; fpud=fb.y*fk; float lie_=under>-.7&&under<.7?texture2D(hT,p*.13).g-.5:0.; { float up_=-under+lie_*.42; fwet=max(fwet,smoothstep(.36,.03,up_)*fk); alb*=1.-.26*smoothstep(.17,-.02,up_)*smoothstep(-.6,-.2,up_)*fk; } // the bank drinks: dark and shining at the edge, dry a stride further up
           alb=mix(alb,mix(vec3(dot(fc.rgb,vec3(.3,.55,.15))),fc.rgb,.8)*vec3(.96,.95,.9),fc.a*fk);
-          alb*=mix(vec3(1.),vec3(.5,.45,.42),fwet*(1.-step(0.,under)*.45));
+          alb*=mix(vec3(1.),vec3(.5,.45,.42),fwet*(1.-smoothstep(-.03,.34,under+lie_*.3)*.45));
           #endif
           if(under>0.) alb*=mix(vec3(1.),vec3(.7,.62,.5),fk*smoothstep(0.,.2,under));
           #ifndef SKIP_FORD_MAPS
@@ -1854,10 +1859,11 @@ const waves=(()=>{
     } };
 })();
 const WAVES=`uniform sampler2D simT; uniform vec3 simC;
-  float shore(vec2 p,float d){ if(d>.4) return 0.; float a=texture2D(nT,p*.115).z, b=texture2D(nT,p*.47).z; return (.012+.13*smoothstep(.3,.75,a*.62+b*.38)+.012*sin(uTime*.9+a*14.))*smoothstep(.4,.05,d); } // the edge follows the lie of the ground, not a ruler
-  vec3 stirred(vec2 p){ vec2 q=(p-simC.xy)/${SIMW}.+.5; if(simC.z<.5||max(abs(q.x-.5),abs(q.y-.5))>.495) return vec3(0.); // slope and foam
+  float shore(vec2 p,float d){ if(d>.6) return 0.; float w=texture2D(nT,p*.052).z, a=texture2D(nT,p*.19).z; // bays, then nibbles, then grain: the edge follows the lie of the ground, not a ruler
+    return (.01+.20*smoothstep(.32,.72,w)+.12*smoothstep(.35,.7,a)+.020*sin(uTime*.8+w*22.)+.012*sin(uTime*1.7+a*17.))*smoothstep(.6,.12,d); }
+  vec4 stirred(vec2 p){ vec2 q=(p-simC.xy)/${SIMW}.+.5; if(simC.z<.5||max(abs(q.x-.5),abs(q.y-.5))>.495) return vec4(0.); // slope, foam and height
     const float e=1./${SIM}.; float hx=texture2D(simT,q+vec2(e,0.)).x-texture2D(simT,q-vec2(e,0.)).x, hz=texture2D(simT,q+vec2(0.,e)).x-texture2D(simT,q-vec2(0.,e)).x;
-    vec2 s=vec2(hx,hz)*${(1/(2*24/192)).toFixed(1)}; return vec3(s/(1.+length(s)*1.2),texture2D(simT,q).z); }`;
+    vec2 s=vec2(hx,hz)*${(1/(2*24/192)).toFixed(1)}; vec4 c=texture2D(simT,q); return vec4(s/(1.+length(s)*1.2),c.z,c.x); }`;
 const waterU={simT:waves.read,simC:waves.at,rings:{value:ripples},uTime:clock,nT:{value:rippleTex},trackT:{value:trackRT.texture},carP:{value:new THREE.Vector3()},carH:{value:new THREE.Vector2(1,0)},carV:{value:new THREE.Vector3(1,0,0)},stir:{value:0},paint:{value:new THREE.Color(0.05,0.17,0.19)},
   uFord:fordU,fordE:{value:null},currentT:{value:fordCurrent}};
 const waterVS=`#include <common>
@@ -1874,7 +1880,7 @@ const waterFS=`#include <common>
   float slab(vec3 o, vec3 d, vec3 a, vec3 b){ vec3 i=1./(d+vec3(1e-4)); vec3 t0=(a-o)*i, t1=(b-o)*i, mn=min(t0,t1), mx=max(t0,t1);
     return smoothstep(-.12,.3,min(min(mx.x,mx.y),mx.z)-max(max(max(mn.x,mn.y),mn.z),0.)); }
   void main(){
-    vec2 p=vW.xz; float vD_=vD-shore(p,vD); if(vD_<=0.) discard;
+    vec2 p=vW.xz; vec4 st=stirred(p); float vD_=vD-shore(p,vD)+st.w*1.3; if(vD_<=0.||vD<=0.) discard; // a wave from the tyres runs up the bank
     vec3 V=normalize(vW-cameraPosition);
     vec3 a=texture2D(nT,p*.072+flow*uTime*.031+vec2(.006,.011)*uTime).xyz, b=texture2D(nT,p*.235+flow*uTime*.088-vec2(.015,.008)*uTime).xyz;
     vec2 slope=(a.xy-.5)*.095+(b.xy-.5)*.05;
@@ -1895,7 +1901,7 @@ const waterFS=`#include <common>
       slope=mix(slope,(a.xy-.5)*.055+(fl.xy-.5)*(.093+.14*rockFoam),fk);
     }
     vec2 off=p-carP.xz; float r=length(off)+.001, churn=0.;
-    { vec3 st=stirred(p); churn=clamp(st.z*(.75+.5*b.z),0.,1.); slope+=st.xy*1.25+(b.xy-.5)*churn*.34; }
+    { churn=clamp(st.z*(.75+.5*b.z),0.,1.); slope+=st.xy*1.25+(b.xy-.5)*churn*.34; }
     vec3 n=normalize(vec3(-slope.x,1.,-slope.y)), R=reflect(V,n); R.y=max(R.y,.02); R=normalize(R);
     // where the mirrored ray meets a dome round the spot the picture was taken from
     vec3 refl=vec3(0.);
@@ -1913,11 +1919,11 @@ const waterFS=`#include <common>
       float hullB=slab(lo,ld,vec3(-2.45,.8,-1.0),vec3(2.45,1.9,1.0)), cab=slab(lo,ld,vec3(-2.1,1.9,-.82),vec3(.5,2.7,.82));
       refl=mix(refl,paint*.5,cab*.55); refl=mix(refl,paint*.62,hullB*.92); refl=mix(refl,vec3(.012,.008,.006),tyres*.93);
     }
-    float cosv=clamp(dot(-V,n),0.,1.), F=(.06+.9*pow(1.-cosv,4.))*smoothstep(0.,.06,vD);
+    float cosv=clamp(dot(-V,n),0.,1.), F=(.06+.9*pow(1.-cosv,4.))*(.22*smoothstep(0.,.025,vD_)+.78*smoothstep(.01,.20,vD_)); // the last few centimetres are as clear as glass
     float deep=1.-exp(-vD_*2.4), silt=texture2D(trackT,(p-vec2(${X0}.,-220.))/vec2(${WIDE}.,440.)).r;
     vec3 body=mix(vec3(.17,.092,.042),vec3(.022,.042,.03),smoothstep(.12,.85,deep)); // tea at the edges, dark green in the deep
     body=mix(body,vec3(.21,.098,.048),max(silt*.75,churn*.6));                       // mud stirred up where tyres have been
-    float cover=smoothstep(0.,.11,vD_)*max(.2+.72*deep, max(silt,churn)*.7);
+    float cover=smoothstep(.0,.26,vD_)*max(.2+.72*deep, max(silt,churn)*.7);
     cover*=1.-.12*fk*(1.-max(silt,churn)); body=mix(body,body*vec3(.78,.86,.62),fk*.75); F*=1.-.2*fk; // clearer here: one sees the stones
     body+=vec3(.09,.075,.045)*pow(1.-min(1.,abs(a.z-b.z)*2.4),6.)*(1.-deep)*(1.-churn); // faint light dancing on a shallow bed
     body=mix(body,vec3(.127,.107,.086)*(.78+.32*deep),fk*(.40+.42*deep)*(1.-churn*.45));
@@ -1929,7 +1935,7 @@ const waterFS=`#include <common>
     col+=vec3(1.55,1.32,1.08)*glint; alpha=max(alpha,min(1.,glint*2.));
     float froth=0.;
     if(churn>.0001||rockFoam>0.) froth=texture2D(nT,p*.53-uTime*vec2(.04,.075)).z*.55+texture2D(nT,mat2(.8,.6,-.6,.8)*p*.217+uTime*vec2(.05,-.03)).z*.45;
-    float foam=max(smoothstep(.055,.012,vD_)*smoothstep(.56,.74,b.z)*.45, churn*smoothstep(.55,.72,froth*.92+b.z*.08+churn*.1)*.75);
+    float foam=max(smoothstep(.045,.018,vD_)*smoothstep(.0,.010,vD_)*smoothstep(.50,.70,b.z)*.34, churn*smoothstep(.55,.72,froth*.92+b.z*.08+churn*.1)*.75);
     col=mix(col,vec3(.62,.5,.4),foam); alpha=max(alpha,foam);
     if(fk>0.){ float white=rockFoam*smoothstep(.52,.82,ripple*.35+froth*.55+b.z*.2)*fk*smoothstep(0.,.05,vD_)*.75;
       col=mix(col,vec3(.86,.85,.8),white); alpha=max(alpha,white*.95);
@@ -1940,9 +1946,9 @@ const waterFS=`#include <common>
     #include <fog_fragment>
   }`;
 const waters=[];
-function sheet(cols,rows,at,level,x,z,reach,round,flow,dome){ // a flat grid; each corner knows how deep it is
+function sheet(cols,rows,at,level,x,z,reach,round,flow,dome,bank){ // a flat grid; each corner knows how deep it is
   const pos=[], dep=[], rim=[], idx=[];
-  for(let j=0;j<=rows;j++) for(let i=0;i<=cols;i++){ const u=i/cols, w=j/rows, [px,pz]=at(u,w), y=typeof level==='function'?level(u,w):level; pos.push(px,y,pz); dep.push(Math.hypot(px-x,pz-z)>(round||1e9)?-1:y-height(px,pz));
+  for(let j=0;j<=rows;j++) for(let i=0;i<=cols;i++){ const u=i/cols, w=j/rows, [px,pz]=at(u,w), y0=typeof level==='function'?level(u,w):level, floor=height(px,pz), deep=bank?Math.min(y0-floor,bank(px,pz)):y0-floor, y=bank&&deep<y0-floor?floor+Math.max(deep,-.06):y0; pos.push(px,y,pz); dep.push(Math.hypot(px-x,pz-z)>(round||1e9)?-1:deep);
     rim.push(round?1:smooth(0,.16,u)*smooth(1,.84,u)*smooth(0,.2,w)*smooth(1,.8,w)); } // streams fade out at their ends instead of stopping short
   // vD is interpolated from the three depths. The shader discards vD <= 0.
   // Keep a 1 cm margin and all shoreline triangles, even those with just one wet corner.
@@ -2361,9 +2367,9 @@ const flowerCells=[];
 /* the river, in three reaches, each with its own mirrored picture */
 { const n=RIVER.length-1, cuts=[0,Math.round(n*0.4),Math.round(n*0.72),n];
   for(let s=0;s<3;s++){ const i0=cuts[s], i1=cuts[s+1], cols=i1-i0, mid=RIVER[(i0+i1)>>1];
-    const at=(u,v)=>{ const i=Math.round(i0+u*cols), p=RIVER[i], a=RIVER[Math.max(0,i-2)], b=RIVER[Math.min(n,i+2)], dx=b.x-a.x, dz=b.z-a.z, l=Math.hypot(dx,dz)||1, off=(v-0.5)*21; return [p.x-dz/l*off,p.z+dx/l*off]; };
+    const at=(u,v)=>{ const i=Math.round(i0+u*cols), p=RIVER[i], a=RIVER[Math.max(0,i-2)], b=RIVER[Math.min(n,i+2)], dx=b.x-a.x, dz=b.z-a.z, l=Math.hypot(dx,dz)||1, off=(v-0.5)*27; return [p.x-dz/l*off,p.z+dx/l*off]; };
     const a=RIVER[i0], b=RIVER[i1], l=Math.hypot(b.x-a.x,b.z-a.z)||1;
-    sheet(cols,10,at,u=>RIVER[Math.round(i0+u*cols)].level,mid.x,mid.z,60,1e9,[(b.x-a.x)/l*0.5,(b.z-a.z)/l*0.5],40); } }
+    sheet(cols,28,at,u=>RIVER[Math.round(i0+u*cols)].level,mid.x,mid.z,60,1e9,[(b.x-a.x)/l*0.5,(b.z-a.z)/l*0.5],40,runOut); } }
 { // white water where the river tumbles
   const [mc,m_]=canvas(64), g_=m_.createRadialGradient(32,32,0,32,32,31); g_.addColorStop(0,'rgba(255,255,255,.85)'); g_.addColorStop(1,'rgba(255,255,255,0)'); m_.fillStyle=g_; m_.fillRect(0,0,64,64);
   const map=new THREE.CanvasTexture(mc); let i=0;
@@ -2750,8 +2756,8 @@ const rf=(a,b)=>a+Math.random()*(b-a), gauss=()=>(Math.random()+Math.random()+Ma
 /* Sheets: water is thrown off a tyre as one torn skin, not as dots. Each tyre lays down rows of points that fly on their own arcs;
    the skin between them hangs in the world, so it turns, hides and is hidden like the thing itself. The arcs are worked out on the graphics chip. */
 const veil=(()=>{
-  const ROWS=36, COLS=7, N=4*ROWS*COLS, p0=new Float32Array(N*4), v0=new Float32Array(N*4), inf=new Float32Array(N*4), idx=[];
-  for(let w=0;w<4;w++) for(let r=0;r<ROWS;r++) for(let c=0;c<COLS-1;c++){ const a=(w*ROWS+r)*COLS+c, b=(w*ROWS+(r+1)%ROWS)*COLS+c; idx.push(a,b,a+1,b,b+1,a+1); }
+  const ROWS=36, COLS=7, N=8*ROWS*COLS, p0=new Float32Array(N*4), v0=new Float32Array(N*4), inf=new Float32Array(N*4), idx=[];
+  for(let w=0;w<8;w++) for(let r=0;r<ROWS;r++) for(let c=0;c<COLS-1;c++){ const a=(w*ROWS+r)*COLS+c, b=(w*ROWS+(r+1)%ROWS)*COLS+c; idx.push(a,b,a+1,b,b+1,a+1); }
   const g=new THREE.BufferGeometry(); g.setIndex(idx); g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*3),3));
   for(const [k,a] of [['p0',p0],['v0',v0],['inf',inf]]) g.setAttribute(k,new THREE.BufferAttribute(a,4).setUsage(THREE.DynamicDrawUsage));
   const now={value:10}, mesh=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{now,nT:{value:rippleTex},...fly_},
@@ -2774,17 +2780,17 @@ const veil=(()=>{
         #include <colorspace_fragment>
       }`}));
   mesh.frustumCulled=false; mesh.renderOrder=4; mesh.visible=false; scene.add(mesh);
-  const head=new Int16Array(4), last=new Float32Array(4).fill(-9), run=new Float32Array(4); let dirty_=false, until=0;
+  const head=new Int16Array(8), last=new Float32Array(8).fill(-9), run=new Float32Array(8).map(()=>Math.random()*40); let dirty_=false, until=0;
   const put=(w,r,fill)=>{ for(let c=0;c<COLS;c++) fill((w*ROWS+r%ROWS)*COLS+c,c/(COLS-1)); };
   return { mesh,
     // x,y,z: where it leaves; out: sideways, along: forward, high: upward speed of its crest
-    row(w,x,y,z,sx,sz,ax,az,out,high,power,mud){ const t=now.value; if(t-last[w]<.022) return; const fresh=t-last[w]>.12; last[w]=t; run[w]+=.075;
+    row(w,x,y,z,sx,sz,ax,az,out,high,power,mud,lead=.34,fan=.14){ const t=now.value; if(t-last[w]<.022) return; const fresh=t-last[w]>.12; last[w]=t; run[w]+=.075;
       const one=(strength)=>{ const r=head[w]; head[w]=(r+1)%ROWS; const n1=noise(run[w]*1.7+w*9,3.1), n2=noise(run[w]*4.3+w*5,7.7);
-        put(w,r,(k,s)=>{ const lift=high*1.36*Math.pow(s,.7)*(.45+.6*n1+.45*n2*s), o=out*(.30+1.12*s-.52*s*s)*(.8+.4*noise(run[w]*2.1,s*2.4+w*7)), al=.34+.14*s;
-          p0.set([x+sx*s*.10,y,z+sz*s*.10,t],k*4); v0.set([sx*o+ax*al,lift,sz*o+az*al,Math.max(.30,lift*.222+.10)],k*4); inf.set([run[w],s,strength,(mud?2:0)+.13+w*.21],k*4); });
+        put(w,r,(k,s)=>{ const lift=high*1.36*Math.pow(s,.7)*(.45+.6*n1+.45*n2*s), o=out*(.30+1.12*s-.52*s*s)*(.8+.4*noise(run[w]*2.1,s*2.4+w*7)), al=lead+fan*s;
+          p0.set([x+sx*s*.10,y,z+sz*s*.10,t],k*4); v0.set([sx*o+ax*al,lift,sz*o+az*al,Math.max(.30,lift*.222+.10)],k*4); inf.set([run[w],s,strength,(mud?2:0)+.05+w*.11],k*4); });
         put(w,r+1,(k)=>{ const f=k-COLS<w*ROWS*COLS?k-COLS+ROWS*COLS:k-COLS; p0.copyWithin(k*4,f*4,f*4+4); v0.copyWithin(k*4,f*4,f*4+4); inf.copyWithin(k*4,f*4,f*4+4); inf[k*4+2]=0; }); // the open end
         put(w,r+2,(k)=>{ inf[k*4+2]=0; p0[k*4+3]=-99; }); };
-      if(!mud) for(let j=0;j<3;j++){ const s=1.05-.55*Math.random()**2, l=high*1.36*Math.pow(s,.7)*(.45+.6*noise(run[w]*1.7+w*9,3.1)+.45*noise(run[w]*4.3+w*5,7.7)*s)*rf(.85,1.15), o=out*(.30+1.12*s-.52*s*s)*rf(.75,1.2), al=.34+.14*s; // the fringe: beads that leave the crest and fly beside it
+      if(!mud) for(let j=0;j<3;j++){ const s=1.05-.55*Math.random()**2, l=high*1.36*Math.pow(s,.7)*(.45+.6*noise(run[w]*1.7+w*9,3.1)+.45*noise(run[w]*4.3+w*5,7.7)*s)*rf(.85,1.15), o=out*(.30+1.12*s-.52*s*s)*rf(.75,1.2), al=lead+fan*s; // the fringe: beads that leave the crest and fly beside it
         spray.add(x+sx*s*.1+gauss()*.1,y+.02,z+sz*s*.1+gauss()*.1, sx*o+ax*al+gauss()*.25,l,sz*o+az*al+gauss()*.25, .018+.05*Math.random()**2,.014, Math.max(.35,l*.23), .95, y-.03); }
       if(fresh){ one(0); } one(power); dirty_=true; until=t+1.6; },
     tick(dt){ now.value+=dt; mesh.visible=now.value<until; if(dirty_){ dirty_=false; for(const k of ['p0','v0','inf']) g.attributes[k].needsUpdate=true; } } };
@@ -2877,6 +2883,10 @@ function plunge(i,c,y,hit,fx,fz,speed,mud){
   if(!mud&&hit>.4) for(let j=0;j<3;j++) dust.add(c.x+fz*side*.6,y+.4,c.z-fx*side*.6, fx*speed*.35+gauss(), rf(.6,1.6)*hit, fz*speed*.35+gauss(), .5,1.8*hit+.9, rf(.6,1.1), .16*hit, FOAM);
   if(thudWait<=0&&hit>.3){ thudWait=.28; SFX.splash(mud?hit*.45:hit); if(hit>.45) splash(!mud); try{ navigator.vibrate?.(Math.round(8+hit*26)); }catch{} } // heard, seen on the glass, and felt in the hand
 }
+// Water does not come off a tyre like a tap: it swells, tears, nearly stops, then heaves again. Every wheel keeps its own time.
+const beat_=[0,1,2,3].map(()=>({now:.6,to:.8,left:0}));
+function pulse(i,dt,fast){ const b=beat_[i]; if((b.left-=dt)<0){ const r=Math.random(); b.to=r<.17?rf(0,.14):r<.55?rf(.35,.7):r<.90?rf(.75,1.1):rf(1.3,1.7); b.left=rf(.07,.30)*(b.to>1.2?.6:1)*(1.35-.05*Math.min(12,fast)); }
+  return b.now+=(b.to-b.now)*Math.min(1,dt*(b.to>b.now?17:9)); }
 function throwUp(dt,speed,fx,fz){
   dustWait-=dt; mudWait-=dt;
   const fast=Math.abs(speed), makeDust=dustWait<0, makeMud=mudWait<0;
@@ -2892,7 +2902,7 @@ function throwUp(dt,speed,fx,fz){
     const previous=wetPower.getComponent(sideIndex);
     wetPower.setComponent(sideIndex,previous*Math.max(0,1-dt*5));
     if(!veh.wheelIsInContact(i)) continue;
-    const c=veh.wheelContactPoint(i), m=mudMask(c.x,c.z), slush=mire(c.x,c.y,c.z), dir=Math.sign(speed)||1, deep=waterAt(c.x,c.y,c.z); inMud+=(zone==='swamp'?slush:m)/4;
+    const c=veh.wheelContactPoint(i), m=mudMask(c.x,c.z), slush=mire(c.x,c.y,c.z), dir=Math.sign(speed)||1, deep=c.x<-290&&zone!=='swamp'?Math.max(0,Math.min(waterAt(c.x,c.y,c.z),runOut(c.x,c.z)-.08)):waterAt(c.x,c.y,c.z); inMud+=(zone==='swamp'?slush:m)/4;
     const spun=key.g&&fast<4.5&&slush>.2?(4.5-fast)*1.5:0, rim=fast+spun, gust=.35+1.3*noise(clock.value*3.1+i*9.7,c.x*.6+c.z*.6)**1.5; // spinning wheels dig; nothing in nature comes evenly
     carried[i]+=(slush>carried[i]?(slush-carried[i])*Math.min(1,dt*(1+rim)*1.6):(slush-carried[i])*Math.min(1,dt*(.12+rim*.30)));
     { const inWater=deep>.05&&!(zone==='swamp'&&SW.bog(c.x,c.z)>.35), inSlop=!inWater&&slush>.45, blow=Math.min(1,Math.max(fast*.075,(lastY[i]-1.2)*.24+fast*.03));
@@ -2906,15 +2916,24 @@ function throwUp(dt,speed,fx,fz){
       const target=Math.min(1,energy*1.45)*uneven;
       wetPower.setComponent(sideIndex,previous+(target-previous)*Math.min(1,dt*9));
       if(wave.z>=1&&energy>.03) wave.set(c.x,c.z,-.11*i-.12*(1.-uneven),energy*uneven);
-      if(fast>1.7){ const side=-Math.sign(HUB[i][1]), k=Math.min(1,fast/12), rear=i>1?.72:1; // the skin of water a tyre peels off to its side
-        veil.row(i,c.x+fz*side*.12+fx*dir*.22,c.y+deep,c.z-fx*side*.12+fz*dir*.22, fz*side,-fx*side, fx*speed,fz*speed, (.55+fast*.30*(.7+.5*gust))*rear, (.45+fast*.40*(.62+.5*gust))*(.5+.5*depth)*rear, Math.min(1,.35+k), false); }
+      const beat=pulse(i,dt,fast), shallow=1-smooth(.08,.30,deep), front=i<2, side_=-Math.sign(HUB[i][1]), brake=key.b&&speed>2.5?1:0;
+      const c_=front?Math.cos(steer):1, s_=front?Math.sin(steer):0, wx=fx*c_+fz*s_, wz=fz*c_-fx*s_; // the way this wheel points, not the body
+      if(fast>1.5&&beat>.12){ const k=Math.min(1,fast/12), swing=front?THREE.MathUtils.clamp(-steer*side_*2.4*k,-.6,.7):0; // in a bend the outer tyre shoves, the inner one only trails
+        const thin=1+.30*shallow, out=(front?.8+fast*.40:.7+fast*.35)*thin*(.62+.45*beat)*(1+swing), high=(front?.28+fast*.225:.34+fast*.26)*(.55+.45*depth)*(.45+.72*beat)*(1+swing*.6)*(1-.3*shallow), power=Math.min(1,(.30+k)*(.45+.6*beat));
+        const bx=c.x+wx*dir*.30, bz=c.z+wz*dir*.30, y=c.y+deep;
+        veil.row(i,bx+wz*side_*.13,y,bz-wx*side_*.13, wz*side_,-wx*side_, wx*speed,wz*speed, out,high,power, false, (front?.52:.40)+brake*.45, front?.26:.24);
+        if(front||beat>.9) veil.row(i+4,bx-wz*side_*.12,y,bz+wx*side_*.12, -wz*side_,wx*side_, wx*speed,wz*speed, out*.55,high*.6,power*.8, false, (front?.60:.36)+brake*.4,.10); // and a smaller one inward, under the jeep
+        if(front) for(let j=0,n=(1.2+k*4.5)*beat*(.5+.5*depth)+Math.random()|0;j<n;j++){ const w=gauss(); // the boil heaped up before the tyre, which ties the sheet to it
+          spray.add(bx+wx*dir*rf(0,.16)+wz*w*.22,y+rf(-.01,.05),bz+wz*dir*rf(0,.16)-wx*w*.22, wx*speed*rf(.8,1.12+brake*.35)+wz*w*1.3+gauss()*.25, rf(.25,.7+fast*.12)*beat, wz*speed*rf(.8,1.12+brake*.35)-wx*w*1.3+gauss()*.25, .02+.05*Math.random()**2,.015, rf(.16,.42), .9, y-.03); }
+      }
+      if(key.g&&fast<3.2){ const v=3.2+(3.2-fast)*1.2; for(let j=0;j<2;j++) if(Math.random()<.55){ const th=rf(.3,1.1); spray.add(c.x-wx*dir*.35+gauss()*.12,c.y+deep+.03,c.z-wz*dir*.35+gauss()*.12, -wx*v*Math.cos(th)*.8+gauss()*.4, v*Math.sin(th)*rf(.5,.9), -wz*v*Math.cos(th)*.8+gauss()*.4, .018+.05*Math.random()**2,.015, rf(.35,.8), .92, c.y+deep-.03); } } // wheels that slip fling it out behind
       if(fast>1.2) sprayDelay[i]-=dt;
       if(fast>1.2&&sprayDelay[i]<=0){
         // Slow wheels only push rings. From a walking pace the tyre peels a sheet off to each side; the faster, the higher and the more torn.
-        const side=-Math.sign(HUB[i][1]), k=Math.min(1,fast/13), y=c.y+deep, punch=Math.pow(k,1.35)*(.35+.65*depth)*gust*(i<2?1:.7);
+        const side=-Math.sign(HUB[i][1]), k=Math.min(1,fast/13), y=c.y+deep, punch=Math.pow(k,1.35)*(.35+.65*depth)*(.25+.85*beat)*(i<2?.62:.75);
         sprayDelay[i]=rf(.03,.075)*(1.25-.5*k);
         const throw_=(out,along,up)=>[fz*side*out+fx*speed*along+gauss()*.5, up, -fx*side*out+fz*speed*along+gauss()*.5];
-        const sheet=1.1+fast*.36*gust, high=(.7+fast*.35*gust)*(.55+.45*depth);
+        const sheet=1.1+fast*.36*(.4+.6*beat), high=(front?.45+fast*.23:.7+fast*.35)*(.45+.65*beat)*(.55+.45*depth);
         for(let j=0,n=punch*13+Math.random()|0;j<n;j++){ const u=Math.random(); spray.add(c.x+gauss()*.4+fz*side*.22,y+.03,c.z+gauss()*.4-fx*side*.22, ...throw_(sheet*(.35+.9*u),rf(.2,.8),high*(1.25-.75*u)*rf(.7,1.2)), .022+.10*Math.random()**3,.02, rf(.45,1.1), .95, y-.04); }
         if(fast>2.5&&Math.random()<.10+k*.35){ const u=Math.random(); lumps.add(c.x+fz*side*.3,y+.05,c.z-fx*side*.3, ...throw_(sheet*(.4+.7*u),rf(.25,.75),high*(1.25-.6*u)), .016+.034*Math.random()**2, y-.03, 1); }
         if(fast>4&&Math.random()<punch*.45) surge.add(c.x+fz*side*.35+gauss()*.2,y+.04,c.z-fx*side*.35+gauss()*.2, ...throw_(sheet*rf(.55,.95),rf(.3,.75),high*rf(.6,1)), .25+.25*punch,.5+.9*punch, rf(.34,.62), .30+.25*Math.min(1,punch), y-.35);
@@ -4335,7 +4354,8 @@ function buildSwamp(skyImage){
       vec3 alb=mix(m*vec3(.62,.58,.46), g*mossC+vec3(.006,.014,.002), moss);
       alb*=.72+.34*clamp(patchy,.4,1.7);
       alb=mix(alb,m*vec3(.30,.24,.17),vL.z);                                  // bog: black and rich
-      float wet=max(smoothstep(.22,-.03,vW.y),vL.z);
+      float soak_=(far.g-.12)*.9+(m.g-.12)*.5, wet=max(smoothstep(.30,.02,vW.y+soak_),vL.z), lip=smoothstep(.13,-.02,vW.y+soak_*.7);
+      alb*=1.-.40*lip*(1.-vL.z); // earth that the water has just left: darkest at the edge, drying upward
       vec2 tk=texture2D(trackT,(p-vec2(${SWX}.,0.)+220.)/440.).rg;
       alb*=1.-tk.r*.45; alb+=tk.g*.02; alb*=.42+.58*clamp(dot(texture2D(mudT,p*.83).rgb,vec3(.3,.6,.1))/.12,.25,2.2); // grit underfoot
       vec3 bump=texture2D(nMud,p*.19).xyz*2.-1.;
@@ -4462,12 +4482,12 @@ function buildSwamp(skyImage){
       #include <fog_pars_fragment>
       uniform sampler2D nT,trackT; uniform sampler2D mirrorT; ${SHADE} uniform mat4 mirrorM; uniform float uTime,stir; ${WAVES} uniform vec3 carP,carV; uniform vec2 carH; varying float vD,vB; varying vec3 vW;
       void main(){
-        vec2 p=vW.xz; float vD_=vD-shore(p,vD); if(vD_<=0.) discard;
+        vec2 p=vW.xz; vec4 st=stirred(p); float vD_=vD-shore(p,vD)*.42+st.w*1.3; if(vD_<=0.||vD<=0.) discard;
         vec3 V=normalize(vW-cameraPosition);
         vec2 slope=(texture2D(nT,p*.09+uTime*vec2(.006,.004)).xy-.5)*.055+(texture2D(nT,p*.31-uTime*vec2(.008,.005)).xy-.5)*.035;
         float gone=length(vW-cameraPosition); slope*=1./(1.+gone*.045);
         vec2 off=p-carP.xz; float r=length(off)+.001, churn=0.;
-        { vec3 st=stirred(p); vec3 rip=texture2D(nT,p*.235-uTime*vec2(.015,.008)).xyz; churn=clamp(st.z*(.7+.6*rip.z),0.,1.); slope+=st.xy*1.15*(1.-vB*.55)+(rip.xy-.5)*churn*.22; }
+        { vec3 rip=texture2D(nT,p*.235-uTime*vec2(.015,.008)).xyz; churn=clamp(st.z*(.7+.6*rip.z),0.,1.); slope+=st.xy*1.15*(1.-vB*.55)+(rip.xy-.5)*churn*.22; }
         vec3 n=normalize(vec3(-slope.x,1.,-slope.y)), R=reflect(V,n); R.y=max(R.y,.02); R=normalize(R);
         vec4 mp=mirrorM*vec4(vW,1.); vec2 mu=clamp(mp.xy/mp.w+vec2(slope.x*.55+slope.y*.2,-abs(slope.y)*1.5-abs(slope.x)*.5)*(1.+churn*2.),vec2(.002),vec2(.998));
         float smearY=.006+.010*min(gone*.03,1.); vec3 refl=min(texture2D(mirrorT,mu).rgb*.4+texture2D(mirrorT,mu+vec2(.0012,smearY)).rgb*.3+texture2D(mirrorT,mu-vec2(.0012,smearY)).rgb*.3,vec3(12.))*vec3(.94,.95,.92);
@@ -4481,12 +4501,12 @@ function buildSwamp(skyImage){
         float silt=texture2D(trackT,(p-vec2(${SWX}.,0.)+220.)/440.).r;
         vec3 body=mix(vec3(.120,.098,.046),vec3(.066,.068,.030),smoothstep(.08,.7,vD_));
         body=mix(body,vec3(.115,.074,.036),max(max(silt*.8,churn*.7),vB)); body*=mix(vec3(.34,.38,.40),vec3(1.5,1.36,1.10),lit);
-        float cover=max(smoothstep(0.,.3,vD_)*.78,max(vB*.96,max(silt,churn)*.7)*smoothstep(0.,.03,vD_));
+        float cover=max(smoothstep(.0,.42,vD_)*.78,max(vB*.96,max(silt,churn)*.7)*smoothstep(0.,.03,vD_));
         float alpha=cover+(1.-cover)*F;
         vec3 col=(body*cover*(1.-F)+refl*F)/max(alpha,.001);
         float grain=texture2D(nT,p*.93).z, weed=smoothstep(.585,.675,texture2D(nT,p*.043).z*.62+texture2D(nT,p*.21).z*.26+grain*.12)*smoothstep(.015,.09,vD_)*(1.-churn)*(1.-vB)*(1.-silt);
         col=mix(col,vec3(.105,.125,.030)*(.45+1.1*grain)*(.35+1.1*lit),weed); alpha=max(alpha,weed*.94);
-        { float lace=texture2D(nT,p*.53-uTime*vec2(.03,.05)).z*.55+texture2D(nT,mat2(.8,.6,-.6,.8)*p*1.31).z*.45, fo=churn*smoothstep(.60,.76,lace+churn*.16)*(1.-vB*.6)*.72; col=mix(col,vec3(.50,.46,.36)*(.4+.75*lit),fo); alpha=max(alpha,fo); }
+        { float lace=texture2D(nT,p*.53-uTime*vec2(.03,.05)).z*.55+texture2D(nT,mat2(.8,.6,-.6,.8)*p*1.31).z*.45, fo=churn*smoothstep(.60,.76,lace+churn*.16)*(1.-vB*.6)*.72; fo=max(fo,smoothstep(.040,.016,vD_)*smoothstep(0.,.008,vD_)*smoothstep(.52,.70,lace)*.26*(1.-vB)); col=mix(col,vec3(.50,.46,.36)*(.4+.75*lit),fo); alpha=max(alpha,fo); }
         gl_FragColor=vec4(col,alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

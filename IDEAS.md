@@ -10,7 +10,7 @@ Mulai dari posisi sekarang dan urutan optimasi selanjutnya. Bagian bertanggal me
 
 ## Posisi sekarang
 
-**Versi terbaru 20261231.12**, lihat [cairan 3D](#cairan-3d-2026123112).
+**Versi terbaru 20261231.13**, lihat [tepi air](#tepi-air-2026123113).
 **Acuan sungai 20261231.3.** [Tahap 5](#lapisan-sungai-202612313)
 selesai. [Hasil HP dan usulan berikutnya](#river-test-hp-202612313) mengarahkan
 percobaan ke material tanah biasa sambil mempertahankan pantulan.
@@ -1754,6 +1754,22 @@ lumpur belum menebal saat menyetir, dan suspensi belum ikut roda.
   open 0,83 → 0,64%. Saat kamera berputar tidak membaik (24,2 → 22,9% dan 25,6 → 27,5%).
 - Waktu gambar SwiftShader .11 → .12, median enam gambar: sungai 755 → 726,
   lumpur 517 → 495, kubangan 507 → 518 ms. Bukan FPS HP. Fisika identik.
+
+## Tepi air 20261231.13
+
+- Sebab garis lurus di sungai: lembaran air selebar 21 m berakhir di atas jalan yang
+  30–49 cm lebih rendah dari permukaan air. `runOut` melandaikan air sampai menyentuh
+  tanah dengan garis berkelok. `under` di shader tanah FORD memakai batas yang sama.
+  Fisika (`waterAt`) tidak berubah. Percikan memakai batas yang terlihat.
+- Tanah basah: gelap dan mengilap di garis air, mengering ke atas, di kedua map.
+  Gelombang roda ikut menggeser garis air. Air sungai yang dangkal lebih bening.
+- Percikan: `pulse` memberi tiap roda denyut sendiri. Arah lembaran ikut setir, sisi luar
+  tikungan lebih besar, rem mendorong air ke depan, roda selip menyembur ke belakang.
+  Ban depan lebih rendah dan lebar, dengan air yang menggunung di depannya.
+- Pantulan rawa jangan dipudarkan di air dangkal: kedip naik (1,67 → 2,28%). Dengan cara
+  lama 1,61%, dan 0,74% di lokasi open (.12: 0,64%).
+- Waktu gambar SwiftShader .12 → .13, median 18 gambar: sungai +1,1%, tepi sungai +2,9%,
+  tepi rawa +1,3%. Bukan FPS HP. Fisika identik 5.652 langkah.
 
 ## Rawa terbuka (rencana)
 
