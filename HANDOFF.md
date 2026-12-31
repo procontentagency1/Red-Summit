@@ -24,7 +24,7 @@ Ada tiga halaman. Menu untuk memilih: https://procontentagency1.github.io/Red-Su
 |---|---|---|
 | `/` (`index.html`) | Game lengkap, versi **20261231.13** | Dimainkan pemilik di HP. Tidak disentuh oleh pekerjaan lab |
 | `/lab/` (`lab/index.html`) | Photo lab: contoh 20 meter | **Jangan diubah.** Pemilik memakainya sebagai pembanding |
-| `/lab/swamp.html` (`lab/swamp.js`) | Rawa terbuka 512 x 512 m, bebas jelajah | **Sedang dikerjakan.** Versi 2 di HP: 22,5 fps (29 tanpa melukis tanah). Versi 4 di HP: 24,5 fps. Versi 5 belum diuji di HP |
+| `/lab/swamp.html` (`lab/swamp.js`) | Rawa terbuka 512 x 512 m, bebas jelajah | **Sedang dikerjakan.** Versi 2 di HP: 22,5 fps (29 tanpa melukis tanah). Versi 4 di HP: 24,5 fps. Versi 5 dan 6 belum diuji di HP |
 
 **Rawa terbuka.** Teknik photo lab dipakai di dunia luas. Setir, gearbox, kamera dan suara disalin
 kata demi kata dari game. Belum ada misi, derek, bengkel atau simpanan. Cara kerja, angka dan
@@ -49,6 +49,14 @@ Terukur di server: pop-up per meter turun 3-10 kali, setir identik, tanah yang t
 **Versi 5 (foto disetujui pemilik):** satu langit untuk seluruh peta.
 Foto hutan tidak lagi dipasang di langit. Keterbukaan tempat disimpan di `skyT.a` dan dibaca per titik (`op_`), jadi warna mengikuti tempat, bukan kamera.
 Diperiksa dengan `tools/lab/tone_walk.js`.
+
+**Versi 6 (lebih ringan, tampilan dijaga sama):** bayangan jeep digambar dari salinan sederhana (`shades`); batang pohon di atas 29 m memakai
+bentuk ringan (`thinTo`); daun dipotong mengikuti garis luarnya (`leafHull`) dan sisi depan tajuk digambar dulu (`crownMat`);
+hanya rumput di depan kamera yang dikirim (`cullLawns`); relief daun hanya di dekat kamera. Angka fps diberi kotak gelap.
+Speed test punya kasus baru: No edge smoothing. Terukur di server: hutan 782 ke 714 ms, danau 672 ke 638 ms, segitiga hutan 403 ribu ke 331 ribu.
+Perubahan mendadak per 3 m (`fade.js`, per bagian): rumput 0,89/1,10% ke 0,75/0,45%, seluruh gambar 0,46/0,94% ke 0,43/0,80%. Pohon belum membaik.
+Dicoba dan dibuang karena tidak membantu: tanah yang melebur antar jaring, tepi lukisan tanah yang lebih lebar, pergantian pohon yang lebih lambat.
+Belum dikerjakan: penajaman gambar saat resolusi otomatis turun.
 
 **Speed test versi 4 di HP:** 24,5 fps (40,8 ms), resolusi 70% 30,9 fps, tanpa melukis tanah 26,8, prosesor 7 ms. Tidak ada satu penyebab utama lagi.
 Menurunkan resolusi adalah pilihan terakhir menurut pemilik.

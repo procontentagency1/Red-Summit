@@ -127,7 +127,7 @@ Tes rawa terbuka, masing-masing satu sampai dua menit:
     AT=0 node cost.js                              # berat tiap bagian (0 hutan, 1 air). QUICK=1 hanya totalnya
     node cull.js                                   # tidak boleh ada yang hilang dari layar
     node pop.js                                    # seberapa banyak gambar jauh melompat
-    node fade.js                                   # pop-up saja, tanpa gerak kamera
+    node fade.js                                   # yang berubah saat jeep maju 3 m, kamera diam
     node sharp.js                                  # tanah yang terlihat sudah tajam saat melaju dan memutar kamera?
     node tone_walk.js foto                         # hutan ke danau: apakah langit dan warna masih berubah sendiri?
     node cpu.js                                    # kerja prosesor per fungsi
