@@ -38,7 +38,7 @@ Ada empat halaman. Menu untuk memilih: https://procontentagency1.github.io/Red-S
   Terukur di server (versi 1 lawan 2): hutan 560/565 ms, danau 546/547 ms. Rute tiga kali tanpa nyangkut, `marks.js`, `lost.js` dan tombol lolos. `ESC=6,5`: satu titik macet di batu dekat (55, 11), sama seperti versi 1; tombol Put back tersedia.
 - Speed test punya dua kasus baru: Half-size numbers (`halves`) dan Packed photographs (`packed`, membaca foto seperempatnya saja, peniru ASTC).
 - Terukur di server: setir identik dengan versi 6 kalau data hutan tidak dibulatkan; dunia dinaikkan 3,25 m gambarnya tetap; beban 570/533 ms lawan 587/531 (hutan/danau).
-- Peta rawa versi 2: `tools/lab/route_map.jpg`, digambar dari `tools/lab/world.json`. Usulan, menunggu kritik pemilik. Cara mengubahnya: [rancangan dunia](IDEAS.md#rancangan-dunia-yang-bisa-diubah).
+- Peta rawa versi 3: `tools/lab/route_map.jpg`, digambar dari `tools/lab/world.json`. Usulan, menunggu kritik pemilik. Cara mengubahnya: [rancangan dunia](IDEAS.md#rancangan-dunia-yang-bisa-diubah).
 
 **Rawa terbuka.** Teknik photo lab dipakai di dunia luas. Setir, gearbox, kamera dan suara disalin
 kata demi kata dari game. Belum ada misi, derek, bengkel atau simpanan. Cara kerja, angka dan
@@ -78,7 +78,7 @@ Menurunkan resolusi adalah pilihan terakhir menurut pemilik.
 **Uji foto Blender:** satu foto acuan selesai (`tools/lab/photo/target.jpg`), belum ada yang masuk ke game. Kesimpulan dan usulan penggantinya: nomor 4 dan 6 di `IDEAS.md`, bagian Ide besar.
 
 **Berikutnya:**
-1. Minta hasil **Speed test** jalur lumpur dari HP (sekitar 1,5 menit), tipe HP, dan kritik peta rute. Sesudah itu langkah 1.
+1. Minta hasil **Speed test** jalur lumpur dari HP (sekitar 1,5 menit), tipe HP, dan kritik peta versi 3. Sesudah itu langkah 1.
 2. Minta pendapat pemilik tentang rumput dan cahaya luar hutan (versi 4: rumput rapat hijau-emas, langit biru, daun menyala melawan matahari).
 3. [Rencana utama, tanah yang mengingat](IDEAS.md#rencana-utama-tanah-yang-mengingat), langkah demi langkah. Langkah 0 menunggu hasil HP. Rencananya final dan dikunci pemilik. Sisa [daftar kritik](IDEAS.md#daftar-kritik-dan-urutan-kerja) menyusul.
 4. Memindahkan teknik ini ke `index.html` hanya setelah pemilik setuju.

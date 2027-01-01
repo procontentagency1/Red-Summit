@@ -107,6 +107,11 @@ Yang bertanda `built` ditulis ke `lab/s_world.json` dan dibaca jalur lumpur: sat
 - `id` tidak pernah diganti nama atau dipakai ulang; simpanan pemain menunjuk ke `id`. Yang dibuang diberi `"off": true`.
 - Aturan yang diperiksa: semua jalan tersambung, tanjakan di bawah 34%, paling jauh 100 m tanpa hal baru, tempat dekat jalan, rahasia 25-90 m dari jalan,
   dan tiap misi punya jalan pendek berlumpur serta jalan panjang yang lebih kering.
+- **Versi 3, yang dicari mata:** tiap percabangan harus memperlihatkan satu tujuan dalam 170 m, paling sedikit 60% jalan melihat satu tujuan, dari mana pun paling jauh 75 m
+  ke tempat atau temuan, dan tiap temuan serta rahasia harus memberi sesuatu (`gift`: barang, pemandangan, jalan pintas). Temuan ada di `finds`, pandangan pilihan di `vistas`.
+  Pohon yang menghalangi dipilih sendiri oleh `route_map.py`, sesedikit mungkin. Tinggi dan lebar pohon dihitung dari model, lebar tajuk perkiraan; semak dan kabut belum dihitung.
+  Yang tinggi (`tall`, meter) dilihat dari jauh: menara 20, Pohon Raksasa 24, asap gubuk dan truk 24, tangki air 16. Ke mana dua jalan pintas mengarah belum dirancang.
+  Membuka pandangan bisa menambah beban gambar: ukur saat dibangun.
 - Saat dibangun (langkah 7): acak tiap benda dari `id`-nya sendiri, bukan dari satu deret. Jejak disimpan per petak bersama versi petaknya; kalau bentuk tanah satu petak berubah,
   hanya jejak petak itu yang dihapus. Kalau jeep tersimpan di tempat yang berubah, pindahkan ke jalan terdekat.
 - Ukuran HP belum diuji: pemandangan dari bukit menggambar lebih banyak pohon. Uji satu bukit dulu (`h-test`, di rute contoh).

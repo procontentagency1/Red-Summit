@@ -7,7 +7,7 @@ d=json.load(open(sys.argv[1])); W_=json.load(open(sys.argv[2])); n=d['n']; h,m,o
 on=lambda k:[q for q in W_[k] if not q.get('off')]; bad=[]
 def need(ok,t):
     if not ok: bad.append(t)
-ids=[q['id'] for k in ('hills','routes','bridges','signs','places','secrets','jobs') for q in W_[k]]; need(len(ids)==len(set(ids)),'an id is used twice')
+ids=[q['id'] for k in ('hills','routes','bridges','signs','places','finds','vistas','secrets','jobs') for q in W_[k]]; need(len(ids)==len(set(ids)),'an id is used twice')
 gz,gx=np.mgrid[0:n,0:n]-n/2; wz,wx=np.nonzero(h0[::2,::2]<-.3); wet=np.c_[wx*2-n/2,wz*2-n/2]
 for q in [q for q in on('hills') if not q.get('built')]: # a hill never lifts water: it fades out 4 to 20 m from the shore
     r=np.hypot(gx-q['at'][0],gz-q['at'][1]); I=np.nonzero(r<q['r']); P=np.c_[gx[I],gz[I]]; near=wet[np.hypot(*(wet-q['at']).T)<q['r']+24]
@@ -66,6 +66,27 @@ for r in R:
     need(r['dull']<100,f"{r['id']}: {r['dull']} m without anything new")
 for q in on('places'): g=min(far(q['at'],r['L']).min() for r in R); need(g<22,f"{q['id']} is {g:.0f} m from a road")
 for q in on('secrets'): g=min(far(q['at'],r['L']).min() for r in R); q['off_road']=g; need(25<g<90,f"{q['id']} is {g:.0f} m from a road")
+# what the eye finds. Trees as tall and wide as in the game (kinds 0-3: old, young, pine, dead). Every junction must show a goal; the fewest trees that stand in the way are taken out
+T_=np.array([t[:4] for t in d['trees']]); th=np.array([at(h,*t[:2]) for t in T_])+np.array([4.6,4.6,10.6,3.7])[T_[:,2].astype(int)]*T_[:,3]; tr=np.array([2.2,1.6,1.3,.8])[T_[:,2].astype(int)]*T_[:,3]; cut=np.zeros(len(T_),bool); FAR=170
+def sight(p,q): # the trees between a driver at p and the upper part of q; None when the land itself is in the way
+    a,b=np.array(p,float),np.array(q['at'],float); v=b-a; l=np.hypot(*v); u=v/l; e0=at(h,*a)+2.5; e1=at(h,*b)+max(2,q.get('tall',3)-3); s=np.arange(3,l-4,2.)
+    if any(at(h,*(a+u*k))>e0+(e1-e0)*k/l for k in s): return l,None
+    r=T_[:,:2]-a; k=r@u; return l,np.nonzero(~cut&(k>2)&(k<l-4)&(np.abs(r[:,0]*u[1]-r[:,1]*u[0])<tr)&(th>e0+(e1-e0)*k/l))[0]
+goals=[q for q in on('places')+on('finds') if q.get('kind')!='home']; sees=lambda p,Q:any(18<l<FAR and i is not None and not len(i) for l,i in (sight(p,q) for q in Q)); roads=np.array([p for r in R for p in r['L'][::4]])
+tower=[q for q in goals if q['id']=='p-tower']; before=[sum(sees(p,goals) for p in sign),np.mean([sees(p,goals) for p in roads]),np.mean([sees(p,tower) for p in roads])]; view=[]
+def open_(p,q,name):
+    l,i=sight(p,q); need(i is not None and len(i)<=16,f"{name}: {q['id']} stays hidden behind {'the land' if i is None else str(len(i))+' trees'}")
+    if i is not None and len(i)<=16: cut[i]=True; view.append((np.array(p,float),q,len(i)))
+by={q['id']:q for q in goals}
+for v in on('vistas'): need(min(far(v['at'],r['L']).min() for r in R)<8,f"{v['id']} is not on a road"); open_(v['at'],by[v['to']],v['id'])
+for p in sign: # a tall goal is worth a few more trees than a low one
+    c=[(len(i)+l/40-(4 if q.get('tall') else 0),k) for k,q in enumerate(goals) for l,i in [sight(p,q)] if 18<l<FAR and i is not None]
+    if c: open_(p,goals[min(c)[1]],'junction %d,%d'%tuple(p))
+    else: need(False,'junction %d,%d sees no goal'%tuple(p))
+after=[sum(sees(p,goals) for p in sign),np.mean([sees(p,goals) for p in roads]),np.mean([sees(p,tower) for p in roads])]
+need(after[0]==len(sign),f"only {after[0]} of {len(sign)} junctions show a goal"); need(after[1]>.6,f"only {after[1]*100:.0f}% of the road shows a goal")
+for q in on('finds'): g=min(far(q['at'],r['L']).min() for r in R); need(g<20,f"{q['id']} is {g:.0f} m from a road")
+for q in on('finds')+on('secrets'): need(q.get('gift') in ('view','goods','way'),f"{q['id']} gives nothing")
 # the shortest and the driest way of every job
 N=[(i,t) for i,r in enumerate(R) for t in range(len(r['L']))]; X=np.array([R[i]['L'][t] for i,t in N]); idx={q:k for k,q in enumerate(N)}; E=[[] for _ in N]; cost=np.array([(at(m,*p)>.45 or at(h,*p)<0) and not over(R[i],p) for (i,t),p in zip(N,X)])
 for k,(i,t) in enumerate(N):
@@ -86,9 +107,20 @@ def way(a,b,w):
     while p[-1]!=s: p.append(B[p[-1]])
     return sum(np.hypot(*(X[a]-X[b])) for a,b in zip(p,p[1:])),2*cost[p].sum()
 pl={q['id']:q for q in on('places')}
+W1=np.full(len(N),1e9); Q=[] # from anywhere on a road, something to see or find at most 75 m of driving away
+for q in on('places')+on('finds'): k=int(far(q['at'],X).argmin()); W1[k]=0; Q.append((0,k))
+heapq.heapify(Q)
+while Q:
+    c,k=heapq.heappop(Q)
+    if c>W1[k]: continue
+    for q in E[k]:
+        v=c+np.hypot(*(X[k]-X[q]))
+        if v<W1[q]: W1[q]=v; heapq.heappush(Q,(v,q))
+k=int(W1.argmax()); empty=[W1[k],X[k]]; need(W1[k]<=75,f"{W1[k]:.0f} m of driving from {X[k].round()} ({R[N[k][0]]['id']}) to anything")
 for j in on('jobs'): a,b=pl[j['from']]['at'],pl[j['to']]['at']; j['s'],j['d']=way(a,b,0),way(a,b,12); need(j['d'][1]<j['s'][1]*.6,f"{j['id']} has no real choice of road")
 for r in R: print(r['no'],r['id'],f"{r['len']:.0f} m, climb {r['climb']:.0f} m, steepest {r['steep']*100:.0f}%, mud {r['mud']*100:.0f}%, water {r['wet']*100:.0f}%, light {r['lit']*100:.0f}%, longest dull stretch {r['dull']} m")
 for j in on('jobs'): print(j['id'],'short %.0f m (%.0f m mud/water), dry %.0f m (%.0f m)'%(*j['s'],*j['d']))
+print('junctions with a goal in sight %d -> %d of %d, road with a goal in sight %.0f -> %.0f%%, with the tower %.0f -> %.0f%%, trees taken out %d of %d, farthest from anything %.0f m at %s'%(before[0],after[0],len(sign),before[1]*100,after[1]*100,before[2]*100,after[2]*100,cut.sum(),len(T_),empty[0],empty[1].round())); [print('  view',p.round(),q['id'],c) for p,q,c in view]
 print('height',h.min().round(1),h.max().round(1),'signs',len(sign),'stakes',len(stake),'cloths',len(cloth),'light gaps',len(gap),'total',round(sum(r['len'] for r in R))); print('\n'.join('FAIL '+b for b in bad) or 'all rules hold')
 if len(sys.argv)>4 and not bad: json.dump({'hills':[{k:q[k] for k in ('id','at','r','up')} for q in on('hills') if q.get('built')],'signs':[{k:q[k] for k in ('id','near','from','arms')} for q in on('signs') if q.get('built')],**{k:[[round(float(a),2) for a in p] for p in v] for k,v in built.items()}},open(sys.argv[4],'w'),separators=(',',':'))
 # ---------- the picture
@@ -115,29 +147,35 @@ for r in R: road(r,12,(0,0,0))
 for r in R: road(r,7,tuple(r['color']))
 for b in on('bridges'):
     r=next(r for r in R if r['id']==b['route']); L=[P(p) for p in r['L'] if over(r,p)]; D.line(L,fill=(0,0,0),width=24); D.line(L,fill=(190,140,84),width=18); D.line(L,fill=tuple(r['color']),width=5)
+for p,q,_ in view: # where the driver looks
+    a,z=np.array(P(p)),np.array(P(q['at'])); l=np.hypot(*(z-a)); u=(z-a)/l
+    for s in range(26,int(l)-24,16): D.line((*(a+u*s),*(a+u*(s+7))),fill=(255,250,205),width=3)
 def dot(p,r,f,w=3): a,z=P(p); D.ellipse((a-r,z-r,a+r,z+r),fill=f,outline=(0,0,0),width=w)
 def txt(x,y,s,f,c=(255,255,255),a='mm'): D.text((x,y),s,font=f,fill=c,anchor=a,stroke_width=3,stroke_fill=(0,0,0))
 I={'stake':lambda p:dot(p,4,(255,255,255),1),'cloth':lambda p:D.polygon([(P(p)[0]-8,P(p)[1]-10),(P(p)[0]+12,P(p)[1]-2),(P(p)[0]-8,P(p)[1]+7)],fill=(235,40,40),outline=(0,0,0)),
    'sign':lambda p:D.rectangle((P(p)[0]-14,P(p)[1]-9,P(p)[0]+14,P(p)[1]+9),fill=(214,160,84),outline=(0,0,0),width=3)}
+GIFT={'goods':((255,150,70),'Barang'),'view':((120,225,255),'Pemandangan'),'way':((170,240,120),'Jalan pintas')}
+def gem(p,f,r=12): a,z=P(p); D.polygon([(a,z-r),(a+r,z),(a,z+r),(a-r,z)],fill=f,outline=(0,0,0),width=3)
 def star(p,f,R_=19): a,z=P(p); D.polygon([(a+np.sin(i*np.pi/5)*(R_ if i%2==0 else R_*.45),z-np.cos(i*np.pi/5)*(R_ if i%2==0 else R_*.45)) for i in range(10)],fill=f,outline=(0,0,0))
 for q in stake: I['stake'](q)
 for q in cloth: I['cloth'](q)
 for q in sign: I['sign'](q)
 for r in R:
-    L=r['L']; best=max(range(len(L)//5,len(L)*4//5),key=lambda t:min(np.hypot(*(L[t]-p)) for p in sign+cloth+[q['at'] for q in on('places')])); dot(L[best],19,tuple(r['color'])); D.text(P(L[best]),r['no'],font=F(25,'-Bold'),fill=(0,0,0),anchor='mm')
+    L=r['L']; best=max(range(len(L)//5,len(L)*4//5),key=lambda t:min(np.hypot(*(L[t]-p)) for p in sign+cloth+[q['at'] for q in on('places')+on('finds')])); dot(L[best],19,tuple(r['color'])); D.text(P(L[best]),r['no'],font=F(25,'-Bold'),fill=(0,0,0),anchor='mm')
 for q in on('bridges'): a,z=P(q['at']); txt(a+100,z,q['name'],F(20))
 for q in on('hills'): a,z=P(q['at']); txt(a,z-q['r']*K*.62,f"+{q['up']} m",F(21,'-Bold'),(255,226,160))
 for q in on('places'): star(q['at'],(255,214,60)); a,z=P(q['at']); txt(min(a,W-120),z+(-34 if q.get('up') else 32),q['name'],F(22,'-Bold'))
+for q in on('finds'): gem(q['at'],GIFT.get(q.get('gift'),((255,0,0),))[0]); a,z=P(q['at']); txt(a,z+24,q['name'],F(17),(255,236,214))
 for q in on('secrets'): dot(q['at'],17,(170,110,235)); a,z=P(q['at']); txt(a,z,'?',F(24,'-Bold')); txt(a,z+32,q['name'],F(20),(226,205,255))
 x=W+36; y=26; T=lambda s,f,c=(255,255,255),dx=0,dy=0:D.text((x+dx,y+dy),s,font=f,fill=c); gold=(255,210,122); soft=(205,202,188)
-T('Peta rawa, versi 2',F(44,'-Bold'),gold); y+=58; T('Garis penuh sudah dibangun. Garis putus baru usulan.',F(22),soft); y+=44
+T(f"Peta rawa, versi {W_['version']}",F(44,'-Bold'),gold); y+=58; T('Garis penuh sudah dibangun. Garis putus baru usulan.',F(22),soft); y+=44
 for r in R:
-    D.rectangle((x,y+4,x+28,y+32),fill=tuple(r['color'])); T(f"{r['no']}  {r['name']}",F(25,'-Bold'),dx=42); T(f"{round(r['len']/10)*10} m",F(23),soft,dx=780); y+=30; T(r['what'],F(20),soft,dx=42); y+=34
-y+=4; T(f"Total {sum(r['len'] for r in R)/1000:.1f} km. Tanah baru: dari {h.min():.0f} sampai +{h.max():.0f} meter",F(23,'-Bold'),gold); y+=46
+    D.rectangle((x,y+4,x+28,y+32),fill=tuple(r['color'])); T(f"{r['no']}  {r['name']}",F(25,'-Bold'),dx=42); T(f"{round(r['len']/10)*10} m",F(23),soft,dx=780); y+=30; T(r['what'],F(19),soft,dx=42); y+=27
+y+=2; T(f"Total {sum(r['len'] for r in R)/1000:.1f} km. Tanah baru: dari {h.min():.0f} sampai +{h.max():.0f} meter",F(23,'-Bold'),gold); y+=40
 T('Penanda',F(27,'-Bold'),gold); y+=42; U=lambda:((x+14)/K-n/2,(y+14)/K-n/2)
-for f,t in ((lambda:star(U(),(255,214,60),16),'Tempat tujuan'),(lambda:dot(U(),13,(170,110,235)),'Rahasia, sengaja di luar jalan'),(lambda:I['sign'](U()),f'Papan kayu di percabangan ({len(sign)})'),(lambda:I['cloth'](U()),f'Kain merah di tikungan gelap ({len(cloth)})'),(lambda:I['stake'](U()),f'Patok di jalan yang menembus air ({len(stake)})'),(lambda:dot(U(),14,(255,226,130),1),f'Celah cahaya sebagai penuntun ({len(gap)})'),(lambda:D.line((x,y+14,x+28,y+14),fill=(232,206,150),width=4),'Garis tinggi bukit, tiap 1 meter')): f(); T(t,F(22),(232,230,220),dx=42); y+=34
-y+=14; T('Contoh misi: pendek lawan kering',F(27,'-Bold'),gold); y+=42; r10=lambda v:round(v/10)*10
+for f,t in ((lambda:star(U(),(255,214,60),16),'Tempat tujuan'),(lambda:dot(U(),13,(170,110,235)),'Rahasia, sengaja di luar jalan'),*((lambda g=g:gem(U(),g[0]),'Temuan kecil: '+g[1].lower()+f" ({sum(q.get('gift')==k for q in on('finds'))})") for k,g in GIFT.items()),(lambda:[D.line((x+k,y+14,x+k+7,y+14),fill=(255,250,205),width=3) for k in (0,12,24)],f'Yang terlihat dari sini ({cut.sum()} pohon dibuka)'),(lambda:I['sign'](U()),f'Papan kayu di percabangan ({len(sign)})'),(lambda:I['cloth'](U()),f'Kain merah di tikungan gelap ({len(cloth)})'),(lambda:I['stake'](U()),f'Patok di jalan yang menembus air ({len(stake)})'),(lambda:dot(U(),14,(255,226,130),1),f'Celah cahaya sebagai penuntun ({len(gap)})'),(lambda:D.line((x,y+14,x+28,y+14),fill=(232,206,150),width=4),'Garis tinggi bukit, tiap 1 meter')): f(); T(t,F(22),(232,230,220),dx=42); y+=32
+y+=8; T('Contoh misi: pendek lawan kering',F(27,'-Bold'),gold); y+=42; r10=lambda v:round(v/10)*10
 for j in on('jobs'):
-    T(f"{j['cargo']}: {pl[j['from']]['name'].replace(' (mulai)','')} ke {pl[j['to']]['name'].replace(' (mulai)','')}",F(23,'-Bold')); y+=31; T(j['trait'][0].upper()+j['trait'][1:],F(20),soft); y+=27
-    T(f"Pendek {r10(j['s'][0])} m, lumpur/air {r10(j['s'][1])} m.   Kering {r10(j['d'][0])} m, lumpur/air {r10(j['d'][1])} m",F(20),soft); y+=38
+    T(f"{j['cargo']}: {pl[j['from']]['name'].replace(' (mulai)','')} ke {pl[j['to']]['name'].replace(' (mulai)','')}",F(22,'-Bold')); T(j['trait'],F(19),soft,dx=490,dy=3); y+=29
+    T(f"Pendek {r10(j['s'][0])} m, lumpur/air {r10(j['s'][1])} m.   Kering {r10(j['d'][0])} m, lumpur/air {r10(j['d'][1])} m",F(19),soft); y+=34
 im.save(sys.argv[3],quality=86); print(im.size,'legend ends at',y,'of',W); sys.exit(bool(bad))

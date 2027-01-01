@@ -1,5 +1,5 @@
 {
- "version": 2,
+ "version": 3,
  "about": "The plan of the swamp: the one source for the map now and for the game later (step 7). Metres, x east, z south, start at 0,8. An id is never renamed or reused; to drop something set \"off\": true. Signs, stakes, cloths and light gaps are worked out from the roads in route_map.py, so they follow when a road moves. built: true means it is already in lab/trail.js and its points come from there.",
  "hills": [
   {"id":"h-test","name":"Tanjakan uji","at":[106,30],"r":18,"up":2,"built":true},
@@ -34,17 +34,47 @@
  "places": [
   {"id":"p-camp","name":"Kemah (mulai)","at":[-7,1],"sign":"CAMP","kind":"home"},
   {"id":"p-pier","name":"Dermaga","at":[96,-24],"sign":"OLD PIER","kind":"place","built":true},
-  {"id":"p-tower","name":"Menara Pandang","at":[192,54],"sign":"LOOKOUT","kind":"tall","up":true},
-  {"id":"p-cabin","name":"Gubuk Kayu","at":[-190,-166],"sign":"LOG CABIN","kind":"place"},
-  {"id":"p-truck","name":"Truk Terjebak","at":[30,-196],"sign":"STUCK TRUCK","kind":"place"},
+  {"id":"p-tower","name":"Menara Pandang","at":[192,54],"sign":"LOOKOUT","kind":"tall","tall":20,"up":true},
+  {"id":"p-cabin","name":"Gubuk Kayu","at":[-190,-166],"sign":"LOG CABIN","kind":"place","tall":24,"seen":"asap cerobong"},
+  {"id":"p-truck","name":"Truk Terjebak","at":[30,-196],"sign":"STUCK TRUCK","kind":"place","tall":24,"seen":"asap api unggun sopir"},
   {"id":"p-bridge","name":"Jembatan Rusak","at":[-28,42],"sign":"BROKEN BRIDGE","kind":"place"},
-  {"id":"p-tree","name":"Pohon Raksasa","at":[84,108],"sign":"THE OLD TREE","kind":"tall"}
+  {"id":"p-tree","name":"Pohon Raksasa","at":[84,108],"sign":"THE OLD TREE","kind":"tall","tall":24}
+ ],
+ "finds": [
+  {"id":"f-crate","name":"Peti perbekalan","at":[78,31],"gift":"goods"},
+  {"id":"f-wreck","name":"Perahu karam","at":[12,-44],"gift":"goods"},
+  {"id":"f-ridge","name":"Batu pandang utara","at":[76,-102],"gift":"view"},
+  {"id":"f-cart","name":"Gerobak karatan","at":[20,-116],"gift":"goods"},
+  {"id":"f-tracks","name":"Jejak ban","at":[-50,-134],"gift":"way"},
+  {"id":"f-tank","name":"Tangki air","at":[-136,-28],"gift":"view","tall":16},
+  {"id":"f-lake","name":"Batu pandang danau","at":[-168,86],"gift":"view"},
+  {"id":"f-traps","name":"Perangkap ikan","at":[-62,168],"gift":"goods"},
+  {"id":"f-flag","name":"Tiang bendera","at":[18,132],"gift":"view","tall":14},
+  {"id":"f-logs","name":"Tumpukan kayu","at":[150,98],"gift":"goods"},
+  {"id":"f-trunk","name":"Batang berongga","at":[44,80],"gift":"way"},
+  {"id":"f-stilt","name":"Rumah panggung","at":[82,196],"gift":"goods"},
+  {"id":"f-raft","name":"Rakit kayu","at":[-42,112],"gift":"goods"},
+  {"id":"f-net","name":"Gubuk nelayan","at":[-102,24],"gift":"goods"},
+  {"id":"f-canoe","name":"Kano terbalik","at":[-144,-104],"gift":"goods"},
+  {"id":"f-well","name":"Sumur tua","at":[46,126],"gift":"goods"}
+ ],
+ "vistas": [
+  {"id":"v-tower-1","at":[136,24],"to":"p-tower"},
+  {"id":"v-tower-2","at":[136,62],"to":"p-tower"},
+  {"id":"v-tree-1","at":[40,112],"to":"p-tree"},
+  {"id":"v-start","at":[0,8],"to":"p-tree"},
+  {"id":"v-tower-3","at":[32,17],"to":"p-tower"},
+  {"id":"v-tower-4","at":[96,72],"to":"p-tower"},
+  {"id":"v-tower-5","at":[66,-8],"to":"p-tower"},
+  {"id":"v-tower-6","at":[88,-60],"to":"p-tower"},
+  {"id":"v-tower-7","at":[108,112],"to":"p-tower"},
+  {"id":"v-tower-8","at":[88,160],"to":"p-tower"}
  ],
  "secrets": [
-  {"id":"x-boat","name":"Perahu tua","at":[146,-88]},
-  {"id":"x-spring","name":"Mata air","at":[182,176]},
-  {"id":"x-camp","name":"Kemah pemburu","at":[-176,182]},
-  {"id":"x-plane","name":"Bangkai pesawat","at":[-196,10]}
+  {"id":"x-boat","name":"Perahu tua","at":[146,-88],"gift":"goods"},
+  {"id":"x-spring","name":"Mata air","at":[182,176],"gift":"view"},
+  {"id":"x-camp","name":"Kemah pemburu","at":[-176,182],"gift":"goods"},
+  {"id":"x-plane","name":"Bangkai pesawat","at":[-196,10],"gift":"goods"}
  ],
  "jobs": [
   {"id":"j-wood","cargo":"Kayu","trait":"berat, mudah amblas","from":"p-cabin","to":"p-camp"},
