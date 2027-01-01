@@ -38,6 +38,7 @@ Inti: satu ingatan tanah (kedalaman, kebasahan, geseran, jumlah lintasan) dibaca
 **2. Air dan efek lumpur**
 - Air merembes dan mengalir di bekas ban menurut kemiringan. Cipratan dan gumpalan mengikuti jenis tanah. Daun dan ranting tersapu roda.
 - Lumpur di jeep menempel, mengering pucat, luntur di air, menetes.
+- Lumpur cair menutup alur pelan, lumpur tebal tidak. Serpihan menempel di roda ([ide MudRunner](#ide-dari-mudrunner-dan-roadcraft)).
 - Lulus: empat jenis tanah terlihat berbeda saat dilindas, air tidak berkedip.
 
 **3. Rumput dan semak**
@@ -50,12 +51,14 @@ Inti: satu ingatan tanah (kedalaman, kebasahan, geseran, jumlah lintasan) dibaca
 
 **5. Roda merasakan tanah** (mengubah rasa menyetir, disetujui untuk salinan saja)
 - Masuk alur, menggali saat selip, amblas, keluar dengan maju-mundur. Muatan berat masuk lebih dalam. Ada tombol mati.
+- Derek dan pasak darurat dipasang lebih dulu, ganjal kayu menyusul. Aturan tiap roda: [ide MudRunner](#ide-dari-mudrunner-dan-roadcraft).
 - Lulus: selalu ada jalan keluar (`ESC`), dan pemilik suka. Baru setelah itu masuk ke rawa.
 
 **6. Suara mengikuti tanah.** Kering, becek, lumpur menyedot, ranting patah. Lulus: jenis tanah bisa ditebak dengan mata tertutup.
 
 **7. Rute dan area lumpur di seluruh rawa**
 - Dibangun dari gambar langkah 0. Cabang pendek berlumpur lawan panjang kering. Jalan pintas yang sering dilewati menjadi jalan.
+- Disusun dari potongan rute yang sudah terbukti seru, dipakai berulang dengan variasi.
 - Lulus: pemilik bisa menemukan jalan di dalam hutan tanpa melihat peta.
 
 **8. Hujan.** Tanah gelap dan mengilap, genangan naik, jalur rendah jadi sulit. Lulus: rute terbaik berubah saat hujan.
@@ -83,10 +86,14 @@ Nanti, setelah semua di atas:
 - Sumber: gamedeveloper.com (Mud and Water of Spintires: MudRunner), Arm "Optimization advice for graphics content on mobile devices",
   SIGGRAPH 2013 (Lighting Technology of The Last of Us, hanya ringkasan), 80.lv dan videogameschronicle.com (paten).
 
-### Ide dari MudRunner dan RoadCraft (1 Januari 2027, usulan)
-Urutan langkah tidak berubah. Belum diuji.
+### Ide dari MudRunner dan RoadCraft
+Dicatat 1 Januari 2027 dan masuk ke langkah 2, 5 dan 7. Urutan tidak berubah. Belum diuji.
 - **Langkah 5, amblas tanpa menggali fisika.** Tanah fisika dibiarkan utuh; tiap roda diturunkan sedalam alurnya lewat panjang suspensi per roda.
   Kalau alur terlalu dalam, perut jeep menyentuh tanah asli dan kandas dengan sendirinya. Risiko: roda menembus tanah, jeep bergetar. Uji ini dulu.
+- **Langkah 5, aturan tiap roda** (versi sendiri; rumus MudRunner tidak dipublikasikan, kode dan asetnya tidak disalin):
+  1. Makin lunak tanahnya dan makin berat bebannya, makin dalam. 2. Makin dalam, makin berat didorong. 3. Roda selip menggali.
+  4. Alur menuntun roda ke samping. 5. Terlalu dalam, perut jeep kandas.
+  Hanya aktif di tanah lunak: di tanah kering rasa setir harus identik (`phys.js`). Target: keluar dari lumpur dalam hitungan detik sampai satu menit.
 - **Langkah 5, derek harus ikut.** Ulasan SnowRunner: derek membuat terjebak jadi seru; terjebak tanpa tempat mengait itu menyebalkan. Derek sudah ada di game utama,
   belum di rawa. Selalu sediakan jangkar, atau pasak darurat.
 - **Langkah 5, ganjal jalan.** Batang atau papan ditaruh di lumpur: kedalaman di petak itu dikurangi dan gambarnya ditambah. Dari RoadCraft: pemain memperbaiki jalan.
