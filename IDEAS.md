@@ -34,6 +34,7 @@ Inti: satu ingatan tanah (kedalaman, kebasahan, geseran, jumlah lintasan) dibaca
 - Lulus: peta disetujui, tampilan sama, fps HP sebelum dan sesudah hemat GPU diketahui.
 
 **1. Ingatan tanah dan bahan tanah baru** (empat bagian, masing-masing diuji sendiri)
+- Kode jalur lumpur dipecah sambil jalan: bagian yang disentuh dipindah ke berkas sendiri, satu per commit, setir dan foto harus tetap sama.
 - 1-awal. Tempat menyimpan ingatan ([jebakan](#jebakan-masa-depan-yang-ditemukan-di-kode-1-januari-2027) 2): per petak di IndexedDB, ada nomor versi, tanpa batas 60.000 potong. `rs-save` tetap terbaca.
 - 1a. Peta lumpur kedua yang menjumlah. Alur makin dalam tiap lewat, lumpur terdorong ke pinggir, tersimpan saat ditinggal.
   Pinggir yang terlalu curam longsor sampai kemiringan wajar, berbeda tiap jenis lumpur.
@@ -59,6 +60,7 @@ Inti: satu ingatan tanah (kedalaman, kebasahan, geseran, jumlah lintasan) dibaca
 
 **5. Roda merasakan tanah** (mengubah rasa menyetir, disetujui untuk salinan saja)
 - Masuk alur, menggali saat selip, amblas, keluar dengan maju-mundur. Muatan berat masuk lebih dalam. Ada tombol mati.
+- [Sistem objek](#sistem-objek-dan-teka-teki-jalan) kecil dibuat di sini, dengan derek sebagai pemakai pertama.
 - Derek dan pasak darurat dipasang lebih dulu, ganjal kayu menyusul. Aturan tiap roda: [ide MudRunner](#ide-dari-mudrunner-dan-roadcraft).
 - Lulus: selalu ada jalan keluar (`ESC`), dan pemilik suka. Baru setelah itu masuk ke rawa.
 
@@ -68,6 +70,7 @@ Inti: satu ingatan tanah (kedalaman, kebasahan, geseran, jumlah lintasan) dibaca
 - Dibangun dari `tools/lab/world.json` ([rancangan dunia](#rancangan-dunia-yang-bisa-diubah)), satu rute setiap kali.
 - Cabang pendek berlumpur lawan panjang kering. Jalan pintas yang sering dilewati menjadi jalan.
 - Disusun dari potongan rute yang sudah terbukti seru, dipakai berulang dengan variasi.
+- [Teka-teki jalan](#sistem-objek-dan-teka-teki-jalan), dimulai dari Jembatan Rusak.
 - Lulus: pemilik bisa menemukan jalan di dalam hutan tanpa melihat peta.
 
 **8. Hujan.** Tanah gelap dan mengilap, genangan naik, jalur rendah jadi sulit. Lulus: rute terbaik berubah saat hujan.
@@ -105,6 +108,21 @@ Nanti, setelah semua di atas:
   hanya jejak petak itu yang dihapus. Kalau jeep tersimpan di tempat yang berubah, pindahkan ke jalan terdekat.
 - Ukuran HP belum diuji: pemandangan dari bukit menggambar lebih banyak pohon. Uji satu bukit dulu (`h-test`, di rute contoh).
 - Navigasi: dunia menunjukkan jalan dulu, lalu penanda kayu, lalu bantuan layar (peta bulat game utama, garis misi, panah saat tersesat) yang bisa dimatikan.
+
+### Sistem objek dan teka-teki jalan
+Disetujui pemilik 1 Januari 2027. Belum dikerjakan.
+- Tiap benda di data punya `id`, bentuk, letak dan daftar kemampuan. Kemampuan pertama: ditarik derek, diangkut, mengapung, menutup jalan, membuka jalan, diajak bicara.
+  Benda baru dengan kemampuan yang sudah ada cukup ditambah di data. Benda yang rusak datanya dilewati dengan peringatan, game tetap jalan.
+- Yang disimpan hanya perubahan per `id` (misalnya jembatan sudah diperbaiki), ada nomor versi. `rs-save` tetap terbaca.
+- Benda jauh tidur di fisika dan tidak digambar, seperti `wakeSolids`. Ukur beban sebelum dan sesudah.
+- NPC tetap belakangan. Yang berdiri dan memberi misi memakai sistem ini; yang berjalan dan bereaksi adalah pekerjaan terpisah.
+
+Teka-teki jalan. Aturan: **paling sedikit dua jawaban, dan selalu ada jalan keluar untuk jeep.**
+1. Jembatan Rusak: antar kayu untuk memperbaiki, jalan pendek terbuka seterusnya. Jawaban lain: lewat air atau memutar.
+2. Pohon tumbang: ditarik derek, atau memutar.
+3. Sungai tanpa patok: bagian dangkal dibaca dari warna dan riak. Jawaban lain: jembatan kayu. Patok otomatis dimatikan di titik ini.
+4. Lumpur terlalu dalam: batang kayu sebagai alas, atau memutar.
+5. Jalan tersembunyi: bekas ban samar menuju rahasia. Tidak wajib, jadi tidak perlu jawaban kedua.
 
 ### Riset kedua (1 Januari 2027)
 Game terbaru, Rockstar, GitHub dan penelitian. Empat hal masuk ke langkah 0, 1a, 1c dan 3. Belum ada yang diuji.
