@@ -138,7 +138,7 @@ Jalur lumpur (`lab/trail.js`): tes di atas dengan `JS=../../lab/trail.js`, ditam
 
     node drive_route.js                            # menyetir rute contoh tiga kali, tidak boleh nyangkut
     node lost.js folder                            # memori grafis diputus paksa: harus kembali ke tempat dan jejak yang sama
-    node land.js land.json && python3 -I route_map.py land.json route_map.jpg   # peta rute
+    node land.js land.json && python3 -I route_map.py land.json world.json route_map.jpg   # periksa dan gambar rancangan rawa
     node forest.js ../../lab/s_forest.json         # merekam ulang letak hutan dari swamp.js (hanya kalau memang perlu)
 
 `JS=/path/swamp.js` di empat tes itu menguji versi lain. Paling banyak dua sekaligus, karena tiap tes memakai beberapa inti prosesor. Photo lab: `shoot.js` dan `ui.js`.

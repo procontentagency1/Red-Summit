@@ -34,7 +34,7 @@ Ada empat halaman. Menu untuk memilih: https://procontentagency1.github.io/Red-S
 - Rute contoh `ROUTE` 169 m dengan empat jenis lumpur (`ZONES`, `KIND_`): basah licin, tebal lengket, genangan keruh, tanah gembur. Baru tampilannya; fisika lumpur belum berbeda (langkah 5).
 - Speed test punya dua kasus baru: Half-size numbers (`halves`) dan Packed photographs (`packed`, membaca foto seperempatnya saja, peniru ASTC).
 - Terukur di server: setir identik dengan versi 6 kalau data hutan tidak dibulatkan; dunia dinaikkan 3,25 m gambarnya tetap; beban 570/533 ms lawan 587/531 (hutan/danau).
-- Peta rute seluruh rawa: `tools/lab/route_map.jpg`, usulan, menunggu kritik pemilik.
+- Peta rawa versi 2: `tools/lab/route_map.jpg`, digambar dari `tools/lab/world.json`. Usulan, menunggu kritik pemilik. Cara mengubahnya: [rancangan dunia](IDEAS.md#rancangan-dunia-yang-bisa-diubah).
 
 **Rawa terbuka.** Teknik photo lab dipakai di dunia luas. Setir, gearbox, kamera dan suara disalin
 kata demi kata dari game. Belum ada misi, derek, bengkel atau simpanan. Cara kerja, angka dan

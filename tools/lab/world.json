@@ -1,0 +1,49 @@
+{
+ "version": 2,
+ "about": "The plan of the swamp: the one source for the map now and for the game later (step 7). Metres, x east, z south, start at 0,8. An id is never renamed or reused; to drop something set \"off\": true. Signs, stakes, cloths and light gaps are worked out from the roads in route_map.py, so they follow when a road moves. built: true means it is already in lab/trail.js and its points come from there.",
+ "hills": [
+  {"id":"h-test","name":"Tanjakan uji","at":[106,30],"r":18,"up":2,"note":"first to be built, on the sample route"},
+  {"id":"h-root","name":"Tanjakan Akar","at":[84,86],"r":30,"up":5},
+  {"id":"h-tower","name":"Bukit Menara","at":[186,54],"r":44,"up":8},
+  {"id":"h-north","name":"Punggung Utara","at":[82,-106],"r":36,"up":5},
+  {"id":"h-pine","name":"Punggung Pinus","at":[-184,-158],"r":48,"up":7},
+  {"id":"h-west","name":"Bukit Danau Barat","at":[-174,92],"r":40,"up":6},
+  {"id":"h-field","name":"Gundukan Padang","at":[20,134],"r":28,"up":3}
+ ],
+ "routes": [
+  {"id":"r-bowl","no":"1","name":"Cekungan Lumpur","what":"Sudah dibangun. Lumpur dalam, tepi danau","color":[255,84,54],"built":true},
+  {"id":"r-deep","no":"2","name":"Hutan Dalam","what":"Gelap, tanjakan akar, pohon raksasa","color":[120,235,120],"pts":[[90,35],[76,44],[80,60],[96,72],[94,92],[76,102],[56,90],[34,84],[22,62],[16,42],[2,28],[-8,18],[0,8]]},
+  {"id":"r-north","no":"3","name":"Seberang Utara","what":"Sungai, punggungan, lumpur paling luas","color":[255,214,90],"pts":[[106,5],[110,-10],[104,-36],[90,-60],[82,-88],[66,-112],[66,-138],[44,-152],[50,-184],[20,-206],[-4,-188],[-22,-164],[-26,-136],[-52,-126],[-88,-124]]},
+  {"id":"r-west","no":"4","name":"Hutan Barat","what":"Naik punggung pinus, gubuk, jembatan rusak","color":[255,150,220],"pts":[[-88,-124],[-112,-144],[-146,-160],[-186,-178],[-200,-150],[-172,-126],[-148,-92],[-158,-56],[-146,-22],[-118,-16],[-94,-26],[-86,8],[-98,34],[-70,56],[-40,54],[-14,44],[-12,22],[0,8]]},
+  {"id":"r-south","no":"5","name":"Danau Barat, Rawa Selatan","what":"Bukit di atas danau, lalu rawa paling basah","color":[110,215,255],"pts":[[-98,34],[-136,46],[-158,70],[-162,96],[-144,122],[-112,130],[-96,152],[-60,160],[-36,154],[-16,142],[8,140],[22,160],[52,160],[60,184],[40,212],[74,196],[88,160],[72,132],[40,112],[22,92],[22,62]]},
+  {"id":"r-east","no":"6","name":"Bukit Timur","what":"Cepat dan terang, naik ke menara pandang","color":[240,240,240],"pts":[[112,14],[136,24],[160,30],[178,42],[182,66],[164,84],[144,92],[132,108],[108,112],[88,122],[72,132]]},
+  {"id":"s-mid","no":"A","name":"Potong Sungai Tengah","what":"Pendek: langsung ke utara, sungai dalam","color":[255,140,60],"short":true,"pts":[[0,8],[4,-12],[6,-32],[2,-54],[-4,-76],[-4,-100],[-14,-122],[-26,-136]]},
+  {"id":"s-tower","no":"B","name":"Potong ke Menara","what":"Pendek: hutan gelap, lalu langsung nanjak","color":[255,140,60],"short":true,"pts":[[96,72],[114,68],[136,62],[158,68],[181,68]]},
+  {"id":"s-lake","no":"C","name":"Potong Danau Barat","what":"Pendek: menyeberangi sungai selatan","color":[255,140,60],"short":true,"pts":[[22,92],[-4,106],[-34,106],[-62,114],[-88,128],[-112,130]]},
+  {"id":"r-plain","no":"7","name":"Jalan Padang","what":"Kering dan terang, menuju jembatan kayu","color":[190,160,255],"pts":[[-14,-122],[14,-112],[34,-98],[58,-88],[88,-64]]},
+  {"id":"r-old","no":"8","name":"Jalan Lama","what":"Sudah ada. Memutari lumpur dalam","color":[150,220,200],"built":true,"trail":[0,41]}
+ ],
+ "bridges": [
+  {"id":"b-logs","name":"Jembatan kayu","route":"r-north","at":[103,-35],"r":32,"note":"dry way over the river, the long way round"}
+ ],
+ "places": [
+  {"id":"p-camp","name":"Kemah (mulai)","at":[-7,1],"sign":"CAMP","kind":"home"},
+  {"id":"p-pier","name":"Dermaga","at":[96,-24],"sign":"OLD PIER","kind":"place","built":true},
+  {"id":"p-tower","name":"Menara Pandang","at":[192,54],"sign":"LOOKOUT","kind":"tall","up":true},
+  {"id":"p-cabin","name":"Gubuk Kayu","at":[-190,-166],"sign":"LOG CABIN","kind":"place"},
+  {"id":"p-truck","name":"Truk Terjebak","at":[30,-196],"sign":"STUCK TRUCK","kind":"place"},
+  {"id":"p-bridge","name":"Jembatan Rusak","at":[-28,42],"sign":"BROKEN BRIDGE","kind":"place"},
+  {"id":"p-tree","name":"Pohon Raksasa","at":[84,108],"sign":"THE OLD TREE","kind":"tall"}
+ ],
+ "secrets": [
+  {"id":"x-boat","name":"Perahu tua","at":[146,-88]},
+  {"id":"x-spring","name":"Mata air","at":[182,176]},
+  {"id":"x-camp","name":"Kemah pemburu","at":[-176,182]},
+  {"id":"x-plane","name":"Bangkai pesawat","at":[-196,10]}
+ ],
+ "jobs": [
+  {"id":"j-wood","cargo":"Kayu","trait":"berat, mudah amblas","from":"p-cabin","to":"p-camp"},
+  {"id":"j-eggs","cargo":"Telur","trait":"rapuh, hindari jalan kasar","from":"p-camp","to":"p-tower"},
+  {"id":"j-fuel","cargo":"Drum bensin","trait":"mengapung kalau jatuh ke air","from":"p-camp","to":"p-truck"}
+ ]
+}

@@ -27,7 +27,7 @@ Inti: satu ingatan tanah (kedalaman, kebasahan, geseran, jumlah lintasan) dibaca
   kode baru memakai koordinat petak; pulih rapi saat memori grafis diambil HP.
 - Rute contoh 150 m: jelas dibaca, tikungan, pilihan jalur, celah cahaya. Hutan gelap, lumpur dalam, tepi danau. Empat jenis lumpur contoh:
   basah licin, tebal lengket, tanah gembur, genangan keruh.
-- Gambar peta rute seluruh rawa untuk dikritik pemilik. Belum dibangun.
+- Gambar peta rute seluruh rawa untuk dikritik pemilik. Belum dibangun. Versi 2 sudah ada: [rancangan dunia](#rancangan-dunia-yang-bisa-diubah).
 - Uji hemat GPU: hitungan `mediump` di tempat yang aman, tekstur ASTC.
   Kalau Packed photographs di HP terbukti menolong: padatkan foto saat loading di browser, bandingkan gputex dan Spark ([riset kedua](#riset-kedua-1-januari-2027)).
 - Lulus fondasi: semua pohon di tempat yang sama dan setir identik dengan versi 6, foto sama, game kembali normal setelah memori grafis diputus paksa.
@@ -65,7 +65,8 @@ Inti: satu ingatan tanah (kedalaman, kebasahan, geseran, jumlah lintasan) dibaca
 **6. Suara mengikuti tanah.** Kering, becek, lumpur menyedot, ranting patah. Lulus: jenis tanah bisa ditebak dengan mata tertutup.
 
 **7. Rute dan area lumpur di seluruh rawa**
-- Dibangun dari gambar langkah 0. Cabang pendek berlumpur lawan panjang kering. Jalan pintas yang sering dilewati menjadi jalan.
+- Dibangun dari `tools/lab/world.json` ([rancangan dunia](#rancangan-dunia-yang-bisa-diubah)), satu rute setiap kali.
+- Cabang pendek berlumpur lawan panjang kering. Jalan pintas yang sering dilewati menjadi jalan.
 - Disusun dari potongan rute yang sudah terbukti seru, dipakai berulang dengan variasi.
 - Lulus: pemilik bisa menemukan jalan di dalam hutan tanpa melihat peta.
 
@@ -93,6 +94,17 @@ Nanti, setelah semua di atas:
 - **Jalan yang terbentuk** ada di Death Stranding, dan Sony punya paten tentang pembentukan rute di sana. Baca patennya sebelum game dijual. Ini bukan nasihat hukum.
 - Sumber: gamedeveloper.com (Mud and Water of Spintires: MudRunner), Arm "Optimization advice for graphics content on mobile devices",
   SIGGRAPH 2013 (Lighting Technology of The Last of Us, hanya ringkasan), 80.lv dan videogameschronicle.com (paten).
+
+### Rancangan dunia yang bisa diubah
+`tools/lab/world.json` adalah satu-satunya sumber: bukit, jalan, jembatan, tempat, rahasia dan misi. `route_map.py` memeriksa lalu menggambarnya. Belum dibaca oleh game.
+- Papan, patok, kain dan celah cahaya **dihitung dari jalan**. Geser jalannya, penandanya ikut. Jangan menaruhnya dengan tangan.
+- `id` tidak pernah diganti nama atau dipakai ulang; simpanan pemain menunjuk ke `id`. Yang dibuang diberi `"off": true`.
+- Aturan yang diperiksa: semua jalan tersambung, tanjakan di bawah 34%, paling jauh 100 m tanpa hal baru, tempat dekat jalan, rahasia 25-90 m dari jalan,
+  dan tiap misi punya jalan pendek berlumpur serta jalan panjang yang lebih kering.
+- Saat dibangun (langkah 7): acak tiap benda dari `id`-nya sendiri, bukan dari satu deret. Jejak disimpan per petak bersama versi petaknya; kalau bentuk tanah satu petak berubah,
+  hanya jejak petak itu yang dihapus. Kalau jeep tersimpan di tempat yang berubah, pindahkan ke jalan terdekat.
+- Ukuran HP belum diuji: pemandangan dari bukit menggambar lebih banyak pohon. Uji satu bukit dulu (`h-test`, di rute contoh).
+- Navigasi: dunia menunjukkan jalan dulu, lalu penanda kayu, lalu bantuan layar (peta bulat game utama, garis misi, panah saat tersesat) yang bisa dimatikan.
 
 ### Riset kedua (1 Januari 2027)
 Game terbaru, Rockstar, GitHub dan penelitian. Empat hal masuk ke langkah 0, 1a, 1c dan 3. Belum ada yang diuji.
