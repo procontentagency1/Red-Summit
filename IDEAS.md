@@ -158,6 +158,14 @@ Di luar misi utama: pekerjaan bebas, panggilan radio, empat rahasia tanpa penand
 - **Kustomisasi:** cat, velg, lampu, stiker. Sebagian hanya dari rahasia atau misi, tidak dijual.
 - Urutan: satu pekerjaan, satu proyek dan satu upgrade dulu. Diperbanyak hanya kalau pemilik mengulanginya tanpa disuruh.
 
+### Mode tantangan satu jalur (1 Januari 2027, ide disimpan)
+Pemilik: disimpan sebagai ide, pengembangan open world diteruskan. Belum ada jadwal. Memakai jalan open world yang sama, bukan peta terpisah.
+- Dikejar air bah di rawa, longsor batu di gunung. Jeep pelan dan berat: serunya memilih jalur dan tidak berhenti, bukan kecepatan tinggi.
+- Bayangan rekor sendiri (jeep transparan), lebih murah daripada musuh. Alur dari percobaan sebelumnya tetap ada dan mengubah jalur terbaik.
+- Rintangan dengan peringatan dan selalu ada celah. Tiga medali, satu jalan pintas berisiko.
+- Rute contoh hanya sekitar 30-45 detik: cukup untuk menguji, terlalu pendek untuk jadi mode penuh.
+- Waktu yang masuk akal untuk menimbang lagi: setelah langkah 5 (roda merasakan tanah), atau lebih awal kalau pemilik menilai rute contoh "belum seru".
+
 ### Riset kedua (1 Januari 2027)
 Game terbaru, Rockstar, GitHub dan penelitian. Empat hal masuk ke langkah 0, 1a, 1c dan 3. Belum ada yang diuji.
 - **Foto dipadatkan di HP:** gputex (github.com/verekia/gputex, MIT, punya jalur WebGL2) mengubah webp/jpg menjadi ASTC atau ETC2 saat loading, jadi tidak perlu menyimpan
