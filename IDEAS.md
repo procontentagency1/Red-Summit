@@ -23,17 +23,22 @@ Inti: satu ingatan tanah (kedalaman, kebasahan, geseran, jumlah lintasan) dibaca
 
 **0. Persiapan dan hemat GPU**
 - Speed test versi terbaru dan tipe HP dari pemilik. Salinan halaman.
+- **Fondasi, sebelum rute diubah** ([jebakan](#jebakan-masa-depan-yang-ditemukan-di-kode-1-januari-2027) 1, 3, 4, 5): letak hutan disimpan sebagai data; tinggi air lewat satu fungsi `waterAt`;
+  kode baru memakai koordinat petak; pulih rapi saat memori grafis diambil HP.
 - Rute contoh 150 m: jelas dibaca, tikungan, pilihan jalur, celah cahaya. Hutan gelap, lumpur dalam, tepi danau. Empat jenis lumpur contoh:
   basah licin, tebal lengket, tanah gembur, genangan keruh.
 - Gambar peta rute seluruh rawa untuk dikritik pemilik. Belum dibangun.
 - Uji hemat GPU: hitungan `mediump` di tempat yang aman, tekstur ASTC.
+- Lulus fondasi: semua pohon di tempat yang sama dan setir identik dengan versi 6, foto sama, game kembali normal setelah memori grafis diputus paksa.
 - Lulus: peta disetujui, tampilan sama, fps HP sebelum dan sesudah hemat GPU diketahui.
 
-**1. Ingatan tanah dan bahan tanah baru** (tiga bagian, masing-masing diuji sendiri)
+**1. Ingatan tanah dan bahan tanah baru** (empat bagian, masing-masing diuji sendiri)
+- 1-awal. Tempat menyimpan ingatan ([jebakan](#jebakan-masa-depan-yang-ditemukan-di-kode-1-januari-2027) 2): per petak di IndexedDB, ada nomor versi, tanpa batas 60.000 potong. `rs-save` tetap terbaca.
 - 1a. Peta lumpur kedua yang menjumlah. Alur makin dalam tiap lewat, lumpur terdorong ke pinggir, tersimpan saat ditinggal.
 - 1b. Bahan lumpur, tanah gembur dan serasah dari Blender, warna disetel ke foto acuan. Warna tanah memberi tahu bagian yang lunak.
+  Warna asli, lekuk dan keterbukaan disimpan terpisah, tanpa cahaya matahari, supaya jam dan cuaca bisa berubah nanti.
 - 1c. Cahaya berarah: lumpur basah mengilap ke arah celah terang. Bayangan lembut roda dan bodi di tanah dan rumput.
-- Lulus: lewat kelima jelas lebih dalam dari lewat pertama, dan foto jelas lebih dekat ke `tools/lab/photo/target.jpg`.
+- Lulus: alur masih ada setelah halaman ditutup dan dibuka lagi, lewat kelima jelas lebih dalam dari lewat pertama, dan foto jelas lebih dekat ke `tools/lab/photo/target.jpg`.
 
 **2. Air dan efek lumpur**
 - Air merembes dan mengalir di bekas ban menurut kemiringan. Cipratan dan gumpalan mengikuti jenis tanah. Daun dan ranting tersapu roda.
@@ -112,7 +117,7 @@ Cahaya rawa dihitung di HP saat loading, bukan disimpan di file. Yang terikat ma
 - Perlu diubah: arah matahari `S` dan `SUN` sekarang angka tetap di dalam shader; foto langit per suasana; warna kabut.
 
 ### Jebakan masa depan yang ditemukan di kode (1 Januari 2027)
-Hasil membaca `lab/swamp.js`, belum diperbaiki. Nomor 1-5 diusulkan dibereskan di langkah 0 dan awal langkah 1, sebelum ingatan tanah dibuat.
+Hasil membaca `lab/swamp.js`, belum diperbaiki. Nomor 1-5 disetujui pemilik dan masuk ke langkah 0 dan awal langkah 1. Nomor 6-9 menyusul.
 1. **Satu deret acak untuk seluruh dunia** (`rnd`, `rf`). Menambah satu jalan atau pohon menggeser semua pohon sesudahnya, sehingga jejak tersimpan bisa berakhir
    di bawah pohon. Simpan letak hutan sekarang sebagai data (hutan tetap sama), dan benda baru memakai acak per petak.
 2. **Ingatan jejak terbatas dan hilang.** Paling banyak 60.000 potong (`segN<60000`) dan 700 per petak, setelah itu jejak baru tidak dicatat. Tidak disimpan saat ditutup.
