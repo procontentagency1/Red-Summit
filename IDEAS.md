@@ -71,6 +71,8 @@ Inti: satu ingatan tanah (kedalaman, kebasahan, geseran, jumlah lintasan) dibaca
 - Cabang pendek berlumpur lawan panjang kering. Jalan pintas yang sering dilewati menjadi jalan.
 - Disusun dari potongan rute yang sudah terbukti seru, dipakai berulang dengan variasi.
 - [Teka-teki jalan](#sistem-objek-dan-teka-teki-jalan), dimulai dari Jembatan Rusak.
+- Satu [misi](#misi-dan-gameplay-inti) contoh dulu: Truk Terjebak. Misi lain menyusul setelah yang ini dinilai seru.
+- Map dikunci setelah lumpur langkah 1 dan 5 dicoba di HP.
 - Lulus: pemilik bisa menemukan jalan di dalam hutan tanpa melihat peta.
 
 **8. Hujan.** Tanah gelap dan mengilap, genangan naik, jalur rendah jadi sulit. Lulus: rute terbaik berubah saat hujan.
@@ -123,6 +125,32 @@ Teka-teki jalan. Aturan: **paling sedikit dua jawaban, dan selalu ada jalan kelu
 3. Sungai tanpa patok: bagian dangkal dibaca dari warna dan riak. Jawaban lain: jembatan kayu. Patok otomatis dimatikan di titik ini.
 4. Lumpur terlalu dalam: batang kayu sebagai alas, atau memutar.
 5. Jalan tersembunyi: bekas ban samar menuju rahasia. Tidak wajib, jadi tidak perlu jawaban kedua.
+
+### Misi dan gameplay inti
+Kerangka disetujui pemilik 1 Januari 2027. Belum dikerjakan. Koin, tiga jeep, bengkel, antaran dan penyelamatan truk sudah ada di game utama: dipakai lagi, `rs-save` tetap terbaca.
+
+**Putaran:** ambil muatan, pilih jalan, berjuang, sampai, dunia berubah, tempat baru terbuka.
+
+| # | Misi utama rawa | Yang dipelajari | Dunia berubah |
+|---|---|---|---|
+| 1 | Antar perbekalan ke Menara Pandang | Menyetir, membaca jalan | Peta terbuka |
+| 2 | Selamatkan Truk Terjebak (**contoh pertama**) | Lumpur dalam, derek | Warga mulai memberi pekerjaan |
+| 3 | Ambil kayu dari Gubuk | Muatan berat, pilih rute | Bahan jembatan terkumpul |
+| 4 | Perbaiki Jembatan Rusak | Semua digabung | Jalan pendek terbuka |
+| 5 | Antar barang saat hujan | Rute lama jadi sulit | Wilayah berikutnya terbuka |
+
+Di luar misi utama: pekerjaan bebas, panggilan radio, empat rahasia tanpa penanda layar, tantangan opsional. Puncak adalah tujuan akhir dan terlihat sejak awal.
+
+**Batas:** tidak ada bensin atau kerusakan yang menghukum. Satu misi 3-8 menit. Gagal tidak mengulang dari awal, muatan yang jatuh bisa diambil lagi.
+
+**Pekerjaan berulang dan kemajuan** (ide pemilik, rinciannya usulan, belum disetujui)
+- Pekerjaan disusun dari data: asal, tujuan, muatan, keadaan (hujan, malam, jalan tertutup) dan satu kejutan. Tidak boleh sama dengan dua pekerjaan terakhir.
+  Variasi terpenting datang dari tanah: alur buatan pemain, jembatan yang sudah berdiri, air yang naik.
+- **Membangun:** proyek bertahap yang terlihat berubah (jembatan, gubuk, desa). Tiap tahap meminta muatan tertentu dan memberi kegunaan, bukan hanya hiasan.
+- **Memperbaiki:** bangkai kendaraan ditemukan di luar jalan, ditarik pulang, suku cadangnya dicari, lalu menjadi kendaraan yang bisa dipakai.
+- **Upgrade:** ban lumpur, derek panjang, snorkel, suspensi, rak. Tiap upgrade membuka cara baru dan punya imbangan. Tidak boleh membuat lumpur tidak berarti.
+- **Kustomisasi:** cat, velg, lampu, stiker. Sebagian hanya dari rahasia atau misi, tidak dijual.
+- Urutan: satu pekerjaan, satu proyek dan satu upgrade dulu. Diperbanyak hanya kalau pemilik mengulanginya tanpa disuruh.
 
 ### Riset kedua (1 Januari 2027)
 Game terbaru, Rockstar, GitHub dan penelitian. Empat hal masuk ke langkah 0, 1a, 1c dan 3. Belum ada yang diuji.
