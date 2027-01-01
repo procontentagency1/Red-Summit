@@ -111,6 +111,22 @@ Cahaya rawa dihitung di HP saat loading, bukan disimpan di file. Yang terikat ma
 - Malam: lampu jeep sebagai cahaya bergerak, bulan sebagai matahari redup.
 - Perlu diubah: arah matahari `S` dan `SUN` sekarang angka tetap di dalam shader; foto langit per suasana; warna kabut.
 
+### Jebakan masa depan yang ditemukan di kode (1 Januari 2027)
+Hasil membaca `lab/swamp.js`, belum diperbaiki. Nomor 1-5 diusulkan dibereskan di langkah 0 dan awal langkah 1, sebelum ingatan tanah dibuat.
+1. **Satu deret acak untuk seluruh dunia** (`rnd`, `rf`). Menambah satu jalan atau pohon menggeser semua pohon sesudahnya, sehingga jejak tersimpan bisa berakhir
+   di bawah pohon. Simpan letak hutan sekarang sebagai data (hutan tetap sama), dan benda baru memakai acak per petak.
+2. **Ingatan jejak terbatas dan hilang.** Paling banyak 60.000 potong (`segN<60000`) dan 700 per petak, setelah itu jejak baru tidak dicatat. Tidak disimpan saat ditutup.
+   Peta lumpur disimpan per petak di IndexedDB, dengan nomor versi format. `localStorage` terlalu kecil. `rs-save` tetap terbaca.
+3. **Satu tinggi air untuk seluruh dunia** (sekitar y=0), tersebar di banyak tempat (`height(...)<...`, cermin). Danau gunung, sungai miring dan air di alur tidak mungkin.
+   Lewatkan semuanya ke satu fungsi `waterAt(x,z)`; awalnya tetap menjawab tinggi yang sama.
+4. **Dunia adalah satu kotak 512 m** (`SIZE` ada di 14 tempat shader). Pegunungan dan desa butuh petak yang dimuat bergantian. Kode baru memakai koordinat petak, jangan `SIZE`.
+5. **Tidak ada penanganan saat HP mengambil kembali memori grafis** (`webglcontextlost`), di rawa maupun game utama. Peta yang dilukis bisa hilang setelah pindah aplikasi.
+   Simpan kemajuan, lalu muat ulang dengan rapi. Belum pernah diuji di HP.
+6. **Setir, gearbox, kamera dan suara ada dua salinan** (game utama dan rawa). Jangan membuat fitur dua kali. Setelah langkah 5, pemilik memilih halaman mana yang jadi dasar.
+7. **Tenggelam sekarang cuma gambar** (`sinkNow`, `rutAt`), fisikanya tidak tahu. Ganti saat langkah 5, jangan ditumpuk.
+8. **Lisensi.** Repo publik belum punya berkas LICENSE, dan lisensi tiap suara (LaSonothèque, OpenGameArt) belum tercatat per berkas. Bereskan sebelum dijual.
+9. **Baru satu HP yang menguji.** Coba minimal satu HP yang lebih lemah sebelum langkah 7.
+
 ## Rawa terbuka
 
 `lab/swamp.html` dan `lab/swamp.js`. Prinsipnya: **yang diam dihitung sekali, yang bergerak dihitung tiap gambar.**
