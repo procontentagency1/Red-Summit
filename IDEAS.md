@@ -45,6 +45,26 @@ Nanti, setelah semua di atas:
 - Desa dengan tanda kehidupan: asap, lampu, jemuran, radio. Suara di radio jeep. Warga yang mengingat pertolongan.
 - Manusia yang terlihat dekat: paling akhir, keputusan pemilik.
 
+### Hasil riset 1 Januari 2027: tambahan yang diusulkan
+Urutan langkah tidak berubah. Ini isi tambahannya, menunggu persetujuan pemilik.
+
+- **Langkah 0, hemat GPU dulu (diuji, bukan dijanjikan).** Semua shader rawa memakai ketelitian penuh. Panduan Arm: hitungan `mediump` bisa dua kali
+  lebih cepat dari `highp`. Gambar tetap rawa sekitar 210 MB di memori GPU tanpa kompresi (hitungan: lebar x tinggi x 4 x 1,33). ASTC 4x4 sekitar 52 MB,
+  6x6 sekitar 23 MB. Cek garis warna dan relief. Petak tanah yang dilukis tidak ikut. Arm juga menyarankan mengurangi `discard` dan alpha-to-coverage.
+- **Langkah 1, peta lumpur kedua.** `stampM` memakai `MaxEquation`: lewat berulang tidak memperdalam alur. Keempat saluran `trackRT` sudah terpakai.
+  Jadi perlu peta kasar terpisah yang menjumlah: tinggi lumpur, geseran, lintasan, basah. MudRunner memakai 128x128 per 16 m, yaitu 12,5 cm per titik.
+  Untuk jendela 41 m cukup 328x328. Pola tapak ban tetap dari `trackRT` yang halus. Simpan hanya petak yang pernah disentuh.
+- **Langkah 1, warna memberi tahu kelunakan.** Di MudRunner, warna tanah menandai bagian yang lebih lunak. Pemain bisa membaca medan tanpa tulisan.
+- **Langkah 1, cahaya berarah** (The Last of Us): simpan juga arah datang cahaya, supaya lumpur basah mengilap ke celah terang. Jatah 16 tekstur tanah penuh: gabungkan.
+- **Langkah 2, serpihan dan arus.** Daun dan ranting mengapung di lumpur dan tersapu roda. Air di alur mengalir menurut kemiringan peta lumpur, pola air memakai peta arah.
+- **Langkah 5, dua data terpisah.** Fisika memakai salinan kasar di prosesor, gambar memakai GPU, seperti MudRunner. Jangan membaca balik dari GPU.
+  Muatan berat membuat roda masuk lebih dalam.
+- **Langkah 7, jalan yang terbentuk** sudah terbukti sebagai permainan di Death Stranding. Sony punya paten tentang pembentukan rute di sana:
+  baca patennya sebelum game dijual. Ini bukan nasihat hukum.
+
+Sumber: gamedeveloper.com (Mud and Water of Spintires: MudRunner), Arm "Optimization advice for graphics content on mobile devices",
+SIGGRAPH 2013 (Lighting Technology of The Last of Us, hanya ringkasan), 80.lv dan videogameschronicle.com (paten Death Stranding).
+
 ## Rawa terbuka
 
 `lab/swamp.html` dan `lab/swamp.js`. Prinsipnya: **yang diam dihitung sekali, yang bergerak dihitung tiap gambar.**
