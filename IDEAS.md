@@ -29,15 +29,17 @@ Inti: satu ingatan tanah (kedalaman, kebasahan, geseran, jumlah lintasan) dibaca
   basah licin, tebal lengket, tanah gembur, genangan keruh.
 - Gambar peta rute seluruh rawa untuk dikritik pemilik. Belum dibangun.
 - Uji hemat GPU: hitungan `mediump` di tempat yang aman, tekstur ASTC.
+  Kalau Packed photographs di HP terbukti menolong: padatkan foto saat loading di browser, bandingkan gputex dan Spark ([riset kedua](#riset-kedua-1-januari-2027)).
 - Lulus fondasi: semua pohon di tempat yang sama dan setir identik dengan versi 6, foto sama, game kembali normal setelah memori grafis diputus paksa.
 - Lulus: peta disetujui, tampilan sama, fps HP sebelum dan sesudah hemat GPU diketahui.
 
 **1. Ingatan tanah dan bahan tanah baru** (empat bagian, masing-masing diuji sendiri)
 - 1-awal. Tempat menyimpan ingatan ([jebakan](#jebakan-masa-depan-yang-ditemukan-di-kode-1-januari-2027) 2): per petak di IndexedDB, ada nomor versi, tanpa batas 60.000 potong. `rs-save` tetap terbaca.
 - 1a. Peta lumpur kedua yang menjumlah. Alur makin dalam tiap lewat, lumpur terdorong ke pinggir, tersimpan saat ditinggal.
+  Pinggir yang terlalu curam longsor sampai kemiringan wajar, berbeda tiap jenis lumpur.
 - 1b. Bahan lumpur, tanah gembur dan serasah dari Blender, warna disetel ke foto acuan. Warna tanah memberi tahu bagian yang lunak.
   Warna asli, lekuk dan keterbukaan disimpan terpisah, tanpa cahaya matahari, supaya jam dan cuaca bisa berubah nanti.
-- 1c. Cahaya berarah: lumpur basah mengilap ke arah celah terang. Bayangan lembut roda dan bodi di tanah dan rumput.
+- 1c. Cahaya berarah: lumpur basah mengilap ke arah celah terang, kilaunya diredam di kejauhan supaya tidak berkelip. Bayangan lembut roda dan bodi di tanah dan rumput.
 - Lulus: alur masih ada setelah halaman ditutup dan dibuka lagi, lewat kelima jelas lebih dalam dari lewat pertama, dan foto jelas lebih dekat ke `tools/lab/photo/target.jpg`.
 
 **2. Air dan efek lumpur**
@@ -48,6 +50,7 @@ Inti: satu ingatan tanah (kedalaman, kebasahan, geseran, jumlah lintasan) dibaca
 
 **3. Rumput dan semak**
 - Rebah di dua jalur ban searah jalan, sebagian bangkit pelan, gundul kalau sering dilewati. Semak rebah, ranting patah.
+- Dahan basah menjatuhkan tetes air saat disenggol jeep, memakai percikan yang sudah ada.
 - Lulus: jalur yang dilewati terbaca jelas dari kamera, tidak ada tanaman yang muncul mendadak karenanya.
 
 **4. Bahan pohon, semak dan batu baru** (kotak bahan dan guru, nomor 6 di [ide besar](#ide-besar-yang-menunggu-keputusan-pemilik))
@@ -90,6 +93,21 @@ Nanti, setelah semua di atas:
 - **Jalan yang terbentuk** ada di Death Stranding, dan Sony punya paten tentang pembentukan rute di sana. Baca patennya sebelum game dijual. Ini bukan nasihat hukum.
 - Sumber: gamedeveloper.com (Mud and Water of Spintires: MudRunner), Arm "Optimization advice for graphics content on mobile devices",
   SIGGRAPH 2013 (Lighting Technology of The Last of Us, hanya ringkasan), 80.lv dan videogameschronicle.com (paten).
+
+### Riset kedua (1 Januari 2027)
+Game terbaru, Rockstar, GitHub dan penelitian. Empat hal masuk ke langkah 0, 1a, 1c dan 3. Belum ada yang diuji.
+- **Foto dipadatkan di HP:** gputex (github.com/verekia/gputex, MIT, punya jalur WebGL2) mengubah webp/jpg menjadi ASTC atau ETC2 saat loading, jadi tidak perlu menyimpan
+  berkas per format. Pembuatnya menyarankan Spark (ludicon.com/sparkjs) untuk pemakaian serius. Di ASTC, relief dibaca dari `.ra`, bukan `.rg`. Periksa tepi daun dan waktu loading.
+- **Kilau di kejauhan (Toksvig):** panjang relief rata-rata di mip menunjukkan kasarnya permukaan; makin pendek, kilau makin lebar dan redup. Tidak perlu tekstur baru.
+- **Longsor:** lumpur pindah ke titik tetangga kalau bedanya melewati kemiringan wajar. Cukup di petak yang baru dilindas, lalu berhenti.
+- RDR2 (analisis penggemar) dan Ghost of Yotei (PlayStation Blog) juga menyimpan jejak di peta kedalaman. Arah langkah 1 tetap.
+
+Ditunda, hanya kalau datanya mendukung:
+- Penghalus tepi 2x: kalau No edge smoothing di HP jauh lebih cepat. Tepi daun bisa lebih kasar.
+- Snapdragon GSR 1 (penajam, BSD-3): hanya kalau resolusi terpaksa turun.
+
+Tidak dipakai, jangan diriset ulang tanpa alasan baru: DLSS, Arm NSS dan Qualcomm ANF (butuh GPU baru, tidak ditemukan jalannya dari browser);
+frame generation (butuh data gerak tiap piksel, setir terasa telat); Gaussian splatting (cahaya terkunci); visibility buffer (kalah cepat di uji browser pada chip Apple saat rumput padat).
 
 ### Ide dari MudRunner dan RoadCraft
 Dicatat 1 Januari 2027 dan masuk ke langkah 2, 5 dan 7. Urutan tidak berubah. Belum diuji.
