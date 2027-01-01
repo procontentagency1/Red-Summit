@@ -102,6 +102,15 @@ Dicatat 1 Januari 2027 dan masuk ke langkah 2, 5 dan 7. Urutan tidak berubah. Be
 - Di Switch, lumpur, air dan fisika MudRunner tidak dikurangi; yang dikurangi grafisnya. Jadi simulasi lumpur sederhana bukan bagian terberat.
 - Hindari: perjalanan lambat tanpa kejadian, dan kehilangan kemajuan besar karena satu kali terjebak.
 
+### Waktu hari dan cuaca (1 Januari 2027, usulan, belum diuji)
+Cahaya rawa dihitung di HP saat loading, bukan disimpan di file. Yang terikat matahari hanya `sunT`; keterbukaan tempat (`skyT.a`) tidak berubah menurut jam.
+- **Syarat untuk langkah 1 dan 4:** jangan memanggang cahaya matahari ke warna bahan Blender. Simpan terpisah: warna asli, lekuk, keterbukaan. Kalau tidak, game terkunci di satu jam.
+- Mendung: kecilkan matahari, pakai langit mendung. Cocok dengan langkah 8.
+- Pilih jam sebelum main: hitung `sunT` untuk arah matahari lain.
+- Matahari berjalan pelan: hitung `sunT` berikutnya sedikit demi sedikit, lalu campur ke peta yang sama supaya tidak menambah jatah tekstur.
+- Malam: lampu jeep sebagai cahaya bergerak, bulan sebagai matahari redup.
+- Perlu diubah: arah matahari `S` dan `SUN` sekarang angka tetap di dalam shader; foto langit per suasana; warna kabut.
+
 ## Rawa terbuka
 
 `lab/swamp.html` dan `lab/swamp.js`. Prinsipnya: **yang diam dihitung sekali, yang bergerak dihitung tiap gambar.**
