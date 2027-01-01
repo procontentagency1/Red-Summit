@@ -11,7 +11,7 @@ Laporan lama yang rinci: `git show 9e1b36a:IDEAS.md`. Isi terpentingnya diringka
 
 ## Rencana utama: tanah yang mengingat
 **Final, disetujui pemilik 1 Januari 2027. Urutan dikunci.** Ide baru dicatat, urutan hanya berubah kalau hasil tes menunjukkan ada yang salah.
-Langkah 0 dikerjakan di `lab/trail.html`, tinggal hasil HP dan kritik peta. Kalau bagian lain berbeda, ikuti yang ini.
+Langkah 0 dikerjakan di `lab/trail.html`, tinggal hasil HP. Peta versi 3 disetujui dan dikunci pemilik. 1-awal dan 1a selesai di server, menunggu HP. Kalau bagian lain berbeda, ikuti yang ini.
 
 Inti: satu ingatan tanah (kedalaman, kebasahan, geseran, jumlah lintasan) dibaca oleh lumpur, air, rumput, roda dan suara. Tanpa NPC dulu.
 
@@ -27,7 +27,7 @@ Inti: satu ingatan tanah (kedalaman, kebasahan, geseran, jumlah lintasan) dibaca
   kode baru memakai koordinat petak; pulih rapi saat memori grafis diambil HP.
 - Rute contoh 150 m: jelas dibaca, tikungan, pilihan jalur, celah cahaya. Hutan gelap, lumpur dalam, tepi danau. Empat jenis lumpur contoh:
   basah licin, tebal lengket, tanah gembur, genangan keruh.
-- Gambar peta rute seluruh rawa untuk dikritik pemilik. Belum dibangun. Versi 2 sudah ada: [rancangan dunia](#rancangan-dunia-yang-bisa-diubah).
+- Gambar peta rute seluruh rawa untuk dikritik pemilik. Belum dibangun. Versi 3 dikunci: [rancangan dunia](#rancangan-dunia-yang-bisa-diubah).
 - Uji hemat GPU: hitungan `mediump` di tempat yang aman, tekstur ASTC.
   Kalau Packed photographs di HP terbukti menolong: padatkan foto saat loading di browser, bandingkan gputex dan Spark ([riset kedua](#riset-kedua-1-januari-2027)).
 - Lulus fondasi: semua pohon di tempat yang sama dan setir identik dengan versi 6, foto sama, game kembali normal setelah memori grafis diputus paksa.

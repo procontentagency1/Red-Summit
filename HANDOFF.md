@@ -24,7 +24,7 @@ Ada empat halaman. Menu untuk memilih: https://procontentagency1.github.io/Red-S
 |---|---|---|
 | `/` (`index.html`) | Game lengkap, versi **20261231.13** | Dimainkan pemilik di HP. Tidak disentuh oleh pekerjaan lab |
 | `/lab/` (`lab/index.html`) | Photo lab: contoh 20 meter | **Jangan diubah.** Pemilik memakainya sebagai pembanding |
-| `/lab/trail.html` (`lab/trail.js`) | Jalur lumpur: salinan rawa untuk rencana "tanah yang mengingat" | **Dikerjakan di sini.** Langkah 0 selesai di server, belum diuji di HP |
+| `/lab/trail.html` (`lab/trail.js`) | Jalur lumpur: salinan rawa untuk rencana "tanah yang mengingat" | **Dikerjakan di sini.** Versi 3: langkah 0, 1-awal dan 1a selesai di server, belum diuji di HP |
 | `/lab/swamp.html` (`lab/swamp.js`) | Rawa terbuka 512 x 512 m, bebas jelajah | Jangan disentuh sampai hasil jalur lumpur lolos. Versi 2 di HP: 22,5 fps (29 tanpa melukis tanah). Versi 4 di HP: 24,5 fps. Versi 5 dan 6 belum diuji di HP |
 
 **Langkah 0, jalur lumpur (1 Januari).** Semua di `lab/trail.js`:
@@ -38,7 +38,19 @@ Ada empat halaman. Menu untuk memilih: https://procontentagency1.github.io/Red-S
   Terukur di server (versi 1 lawan 2): hutan 560/565 ms, danau 546/547 ms. Rute tiga kali tanpa nyangkut, `marks.js`, `lost.js` dan tombol lolos. `ESC=6,5`: satu titik macet di batu dekat (55, 11), sama seperti versi 1; tombol Put back tersedia.
 - Speed test punya dua kasus baru: Half-size numbers (`halves`) dan Packed photographs (`packed`, membaca foto seperempatnya saja, peniru ASTC).
 - Terukur di server: setir identik dengan versi 6 kalau data hutan tidak dibulatkan; dunia dinaikkan 3,25 m gambarnya tetap; beban 570/533 ms lawan 587/531 (hutan/danau).
-- Peta rawa versi 3: `tools/lab/route_map.jpg`, digambar dari `tools/lab/world.json`. Usulan, menunggu kritik pemilik. Cara mengubahnya: [rancangan dunia](IDEAS.md#rancangan-dunia-yang-bisa-diubah).
+- Peta rawa versi 3: `tools/lab/route_map.jpg`, digambar dari `tools/lab/world.json`. **Disetujui dan dikunci pemilik 1 Januari.** Cara mengubahnya: [rancangan dunia](IDEAS.md#rancangan-dunia-yang-bisa-diubah).
+
+**Langkah 1-awal dan 1a, ingatan tanah (versi 3, 1 Januari).** Berkas sendiri: `lab/t_mud.js`, tanpa gambar, bisa dites dengan `node mud.js`.
+- Jaring 8 cm di sekitar jeep (82 m): tinggi terhadap tanah asli, kebasahan, jumlah lintasan. `roll` menggali dan mendorong lumpur ke pinggir, `slump` melongsorkan pinggir yang terlalu curam.
+  Sifat tiap jenis lumpur ada di `SOFT` dan `softAt` di `trail.js` (dalam terbesar, kecepatan menggali, bagian yang ke pinggir, kemiringan, kebasahan).
+- Disimpan per petak 2,56 m di IndexedDB `rs-ground`, setiap 4 detik dan saat halaman ditutup, bersama 200 tapak ban terakhir. Petak yang tanahnya berubah dibuang sendiri (`print`), sisanya tetap.
+  Paling banyak 6.000 petak. Kalau IndexedDB tidak ada, jejak hanya hidup selama halaman terbuka. Tombol **Clear tracks** menghapus semuanya.
+- Di shader: `mudT`, `mudK`. **Shader tanah sekarang memakai 16 dari 16 tekstur.** Tambahan berikutnya harus menggabungkan `okT` atau yang lain.
+- Fisika tidak berubah: hasil `drive_route.js` sama persis dengan versi 2. Jeep hanya digambar lebih rendah (`sinkNow`).
+- Silau matahari di genangan dangkal diredam (bercak putih, sudah ada sejak versi 2).
+- Terukur di server: alur lumpur tebal 4,9 cm setelah 1 kali lewat, 15,2 cm setelah 5 kali, tetap 15,2 cm setelah halaman dibuka lagi (`ruts.js`). Beban di depan alur 557 ke 564 ms.
+- Speed test punya kasus baru: Ground forgets (tanpa ingatan tanah). Speed test ikut menggali alur di jalurnya.
+- Belum: 1b (bahan tanah dari Blender), 1c (cahaya berarah).
 
 **Rawa terbuka.** Teknik photo lab dipakai di dunia luas. Setir, gearbox, kamera dan suara disalin
 kata demi kata dari game. Belum ada misi, derek, bengkel atau simpanan. Cara kerja, angka dan
@@ -78,9 +90,9 @@ Menurunkan resolusi adalah pilihan terakhir menurut pemilik.
 **Uji foto Blender:** satu foto acuan selesai (`tools/lab/photo/target.jpg`), belum ada yang masuk ke game. Kesimpulan dan usulan penggantinya: nomor 4 dan 6 di `IDEAS.md`, bagian Ide besar.
 
 **Berikutnya:**
-1. Minta hasil **Speed test** jalur lumpur dari HP (sekitar 1,5 menit), tipe HP, dan kritik peta versi 3. Sesudah itu langkah 1.
+1. Minta hasil **Speed test** jalur lumpur dari HP (sekitar 1,5 menit), tipe HP, dan jawaban "seru" atau "belum" untuk alur lumpur versi 3. Sesudah itu 1b.
 2. Minta pendapat pemilik tentang rumput dan cahaya luar hutan (versi 4: rumput rapat hijau-emas, langit biru, daun menyala melawan matahari).
-3. [Rencana utama, tanah yang mengingat](IDEAS.md#rencana-utama-tanah-yang-mengingat), langkah demi langkah. Langkah 0 menunggu hasil HP. Rencananya final dan dikunci pemilik. Sisa [daftar kritik](IDEAS.md#daftar-kritik-dan-urutan-kerja) menyusul.
+3. [Rencana utama, tanah yang mengingat](IDEAS.md#rencana-utama-tanah-yang-mengingat), langkah demi langkah. Langkah 0 dan 1a menunggu hasil HP. Rencananya final dan dikunci pemilik. Sisa [daftar kritik](IDEAS.md#daftar-kritik-dan-urutan-kerja) menyusul.
 4. Memindahkan teknik ini ke `index.html` hanya setelah pemilik setuju.
 
 Belum diketahui: angka FPS photo lab dan rawa terbuka di HP, hasil HP versi .13, dan tampilan muatan di rak

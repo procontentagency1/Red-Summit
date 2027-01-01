@@ -138,6 +138,8 @@ Jalur lumpur (`lab/trail.js`): tes di atas dengan `JS=../../lab/trail.js`, ditam
 
     node drive_route.js                            # menyetir rute contoh tiga kali, tidak boleh nyangkut
     node lost.js folder                            # memori grafis diputus paksa: harus kembali ke tempat dan jejak yang sama
+    node mud.js                                    # ingatan tanah tanpa gambar, beberapa detik: menggali, pinggir, longsor, pergi lalu kembali
+    node ruts.js folder                            # alur 1 lawan 5 kali lewat, tetap ada setelah halaman dibuka lagi, lalu dihapus
     node marks.js folder                           # menabrak papan dan patok: harus rebah, tegak lagi, dan tidak menahan jeep
     node land.js land.json && python3 -I route_map.py land.json world.json route_map.jpg ../../lab/s_world.json   # periksa dan gambar rancangan rawa, tulis yang dibaca game
     node forest.js ../../lab/s_forest.json         # merekam ulang letak hutan dari swamp.js (hanya kalau memang perlu)
