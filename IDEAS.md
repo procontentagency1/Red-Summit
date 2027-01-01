@@ -10,31 +10,57 @@ Laporan lama yang rinci: `git show 9e1b36a:IDEAS.md`. Isi terpentingnya diringka
 - Setiap teknik baru harus bisa dipakai di kedua map.
 
 ## Rencana utama: tanah yang mengingat
-Disusun atas permintaan pemilik, setelah ia menyetujui ide-idenya. **Urutan kerja terbaru; kalau bagian lain berbeda, ikuti yang ini.**
-**Urutan dikunci pemilik.** Ide baru dicatat, tetapi urutan hanya berubah kalau hasil tes menunjukkan ada yang salah.
-Belum dikerjakan: tunggu pemilik bilang mulai. Utama: deformasi, efek dan ingatan tanah. Tanpa NPC dulu.
+**Final, disetujui pemilik 1 Januari 2027. Urutan dikunci.** Ide baru dicatat, urutan hanya berubah kalau hasil tes menunjukkan ada yang salah.
+Belum dikerjakan: tunggu pemilik bilang mulai. Kalau bagian lain berbeda, ikuti yang ini.
 
-Inti: satu peta jejak mencatat kedalaman, kebasahan dan seberapa sering dilewati. Lumpur, air, rumput, roda dan suara membaca peta yang sama.
-Sekarang jejak sudah menekan tanah dan rumput (`trackRT`, 2048² untuk 41 m, daftar jejak permanen).
+Inti: satu ingatan tanah (kedalaman, kebasahan, geseran, jumlah lintasan) dibaca oleh lumpur, air, rumput, roda dan suara. Tanpa NPC dulu.
 
-Aturan: dikerjakan di salinan halaman rawa, potongan sekitar 150 m; yang lolos digabung ke rawa. Tiap langkah diukur sebelum dan sesudah,
-dan pemilik mencoba di HP sebelum lanjut. Rawa yang live dan photo lab tidak disentuh.
+**Aturan tiap langkah**
+- Dikerjakan di salinan halaman rawa, potongan sekitar 150 m. Rawa yang live dan photo lab tidak disentuh. Yang lolos digabung ke rawa.
+- Beban diukur sebelum dan sesudah. Patokan server versi 6: hutan 714 ms, danau 638 ms (`cost.js`). Naik hanya kalau HP terbukti masih punya ruang.
+- Foto sebelum dan sesudah dari tempat yang sama. Setir identik, kecuali langkah 5.
+- Pemilik mencoba di HP dan menjawab "seru" atau "belum". Kalau belum, diperbaiki dulu. Target akhir: 30 fps stabil.
 
-0. **Persiapan.** Hasil Speed test versi terbaru dari HP. Buat salinan. Bentuk potongan 150 m: hutan gelap, lumpur dalam, tepi danau.
-   Rutenya contoh gaya baru: jelas dibaca, ada tikungan, pilihan jalur dan celah cahaya. Buat juga gambar peta rute seluruh rawa untuk dikritik pemilik, belum dibangun.
-   Di dalamnya sudah ada area lumpur contoh: basah licin, tebal lengket, tanah gembur, genangan keruh.
-1. **Ingatan tanah dan bahan tanah baru.** Kedalaman, kebasahan dan jumlah lintasan tersimpan. Alur makin dalam tiap lewat, lumpur terdorong ke pinggir.
-   Bahan lumpur, tanah gembur dan serasah dibuat dari Blender, warnanya disetel ke foto acuan (guru). Ukur ketat: tanah termasuk bagian terberat.
-2. **Air dan efek lumpur.** Air merembes ke bekas ban. Cipratan dan gumpalan mengikuti jenis tanah. Lumpur di jeep menempel, mengering pucat, luntur, menetes.
-3. **Rumput dan semak.** Rebah di dua jalur ban searah jalan, sebagian bangkit, lalu gundul kalau sering dilewati. Semak rebah, ranting patah.
-4. **Bahan pohon, semak dan batu baru** (kotak bahan dan guru, nomor 6 di [ide besar](#ide-besar-yang-menunggu-keputusan-pemilik)). Sekalian mengurangi pop-up pohon.
-5. **Roda merasakan tanah.** Masuk alur, menggali saat selip, bisa amblas, keluar dengan maju-mundur. Mengubah rasa menyetir: hanya di salinan,
-   bisa dimatikan, dan selalu ada jalan keluar. Idenya disetujui; masuk ke rawa hanya setelah pemilik mencobanya.
-6. **Suara mengikuti tanah.** Kering, becek, lumpur menyedot, ranting patah.
-7. **Rute dan area lumpur di seluruh rawa.** Dibangun dari gambar langkah 0, setelah rasa lumpur dan roda pas. Area lumpur diperluas, cabang pendek berlumpur lawan panjang kering, celah cahaya sebagai penunjuk jalan.
-   Jalan pintas yang sering dilewati menjadi jalan.
-8. **Hujan.** Tanah gelap dan mengilap, genangan naik, jalur rendah jadi sulit.
-9. **Hutan yang bereaksi.** Embusan angin berjalan, daun jatuh, suara hutan sunyi saat jeep mendekat, burung terbang karena klakson, capung, riak ikan.
+**0. Persiapan dan hemat GPU**
+- Speed test versi terbaru dan tipe HP dari pemilik. Salinan halaman.
+- Rute contoh 150 m: jelas dibaca, tikungan, pilihan jalur, celah cahaya. Hutan gelap, lumpur dalam, tepi danau. Empat jenis lumpur contoh:
+  basah licin, tebal lengket, tanah gembur, genangan keruh.
+- Gambar peta rute seluruh rawa untuk dikritik pemilik. Belum dibangun.
+- Uji hemat GPU: hitungan `mediump` di tempat yang aman, tekstur ASTC.
+- Lulus: peta disetujui, tampilan sama, fps HP sebelum dan sesudah hemat GPU diketahui.
+
+**1. Ingatan tanah dan bahan tanah baru** (tiga bagian, masing-masing diuji sendiri)
+- 1a. Peta lumpur kedua yang menjumlah. Alur makin dalam tiap lewat, lumpur terdorong ke pinggir, tersimpan saat ditinggal.
+- 1b. Bahan lumpur, tanah gembur dan serasah dari Blender, warna disetel ke foto acuan. Warna tanah memberi tahu bagian yang lunak.
+- 1c. Cahaya berarah: lumpur basah mengilap ke arah celah terang. Bayangan lembut roda dan bodi di tanah dan rumput.
+- Lulus: lewat kelima jelas lebih dalam dari lewat pertama, dan foto jelas lebih dekat ke `tools/lab/photo/target.jpg`.
+
+**2. Air dan efek lumpur**
+- Air merembes dan mengalir di bekas ban menurut kemiringan. Cipratan dan gumpalan mengikuti jenis tanah. Daun dan ranting tersapu roda.
+- Lumpur di jeep menempel, mengering pucat, luntur di air, menetes.
+- Lulus: empat jenis tanah terlihat berbeda saat dilindas, air tidak berkedip.
+
+**3. Rumput dan semak**
+- Rebah di dua jalur ban searah jalan, sebagian bangkit pelan, gundul kalau sering dilewati. Semak rebah, ranting patah.
+- Lulus: jalur yang dilewati terbaca jelas dari kamera, tidak ada tanaman yang muncul mendadak karenanya.
+
+**4. Bahan pohon, semak dan batu baru** (kotak bahan dan guru, nomor 6 di [ide besar](#ide-besar-yang-menunggu-keputusan-pemilik))
+- Mulai dari satu pohon. Sekalian mengurangi pop-up.
+- Lulus: angka pohon di `fade.js` turun dari versi 6, beban tidak naik.
+
+**5. Roda merasakan tanah** (mengubah rasa menyetir, disetujui untuk salinan saja)
+- Masuk alur, menggali saat selip, amblas, keluar dengan maju-mundur. Muatan berat masuk lebih dalam. Ada tombol mati.
+- Lulus: selalu ada jalan keluar (`ESC`), dan pemilik suka. Baru setelah itu masuk ke rawa.
+
+**6. Suara mengikuti tanah.** Kering, becek, lumpur menyedot, ranting patah. Lulus: jenis tanah bisa ditebak dengan mata tertutup.
+
+**7. Rute dan area lumpur di seluruh rawa**
+- Dibangun dari gambar langkah 0. Cabang pendek berlumpur lawan panjang kering. Jalan pintas yang sering dilewati menjadi jalan.
+- Lulus: pemilik bisa menemukan jalan di dalam hutan tanpa melihat peta.
+
+**8. Hujan.** Tanah gelap dan mengilap, genangan naik, jalur rendah jadi sulit. Lulus: rute terbaik berubah saat hujan.
+
+**9. Hutan yang bereaksi.** Embusan angin berjalan, daun jatuh, suara hutan sunyi saat jeep mendekat, burung terbang karena klakson, capung, riak ikan.
 
 Cadangan kalau fps kurang: hutan jauh jadi foto, lalu memakai ulang gambar sebelumnya. Menurunkan resolusi tetap pilihan terakhir.
 
@@ -45,25 +71,17 @@ Nanti, setelah semua di atas:
 - Desa dengan tanda kehidupan: asap, lampu, jemuran, radio. Suara di radio jeep. Warga yang mengingat pertolongan.
 - Manusia yang terlihat dekat: paling akhir, keputusan pemilik.
 
-### Hasil riset 1 Januari 2027: tambahan yang diusulkan
-Urutan langkah tidak berubah. Ini isi tambahannya, menunggu persetujuan pemilik.
-
-- **Langkah 0, hemat GPU dulu (diuji, bukan dijanjikan).** Semua shader rawa memakai ketelitian penuh. Panduan Arm: hitungan `mediump` bisa dua kali
-  lebih cepat dari `highp`. Gambar tetap rawa sekitar 210 MB di memori GPU tanpa kompresi (hitungan: lebar x tinggi x 4 x 1,33). ASTC 4x4 sekitar 52 MB,
-  6x6 sekitar 23 MB. Cek garis warna dan relief. Petak tanah yang dilukis tidak ikut. Arm juga menyarankan mengurangi `discard` dan alpha-to-coverage.
-- **Langkah 1, peta lumpur kedua.** `stampM` memakai `MaxEquation`: lewat berulang tidak memperdalam alur. Keempat saluran `trackRT` sudah terpakai.
-  Jadi perlu peta kasar terpisah yang menjumlah: tinggi lumpur, geseran, lintasan, basah. MudRunner memakai 128x128 per 16 m, yaitu 12,5 cm per titik.
-  Untuk jendela 41 m cukup 328x328. Pola tapak ban tetap dari `trackRT` yang halus. Simpan hanya petak yang pernah disentuh.
-- **Langkah 1, warna memberi tahu kelunakan.** Di MudRunner, warna tanah menandai bagian yang lebih lunak. Pemain bisa membaca medan tanpa tulisan.
-- **Langkah 1, cahaya berarah** (The Last of Us): simpan juga arah datang cahaya, supaya lumpur basah mengilap ke celah terang. Jatah 16 tekstur tanah penuh: gabungkan.
-- **Langkah 2, serpihan dan arus.** Daun dan ranting mengapung di lumpur dan tersapu roda. Air di alur mengalir menurut kemiringan peta lumpur, pola air memakai peta arah.
-- **Langkah 5, dua data terpisah.** Fisika memakai salinan kasar di prosesor, gambar memakai GPU, seperti MudRunner. Jangan membaca balik dari GPU.
-  Muatan berat membuat roda masuk lebih dalam.
-- **Langkah 7, jalan yang terbentuk** sudah terbukti sebagai permainan di Death Stranding. Sony punya paten tentang pembentukan rute di sana:
-  baca patennya sebelum game dijual. Ini bukan nasihat hukum.
-
-Sumber: gamedeveloper.com (Mud and Water of Spintires: MudRunner), Arm "Optimization advice for graphics content on mobile devices",
-SIGGRAPH 2013 (Lighting Technology of The Last of Us, hanya ringkasan), 80.lv dan videogameschronicle.com (paten Death Stranding).
+### Catatan teknis dari riset (1 Januari 2027)
+- **Jejak sekarang tidak bertambah dalam:** `stampM` memakai `MaxEquation`, dan keempat saluran `trackRT` sudah terpakai. Karena itu perlu peta kedua.
+  MudRunner memakai 128x128 per 16 m, 12,5 cm per titik. Untuk jendela 41 m cukup 328x328. Pola tapak tetap dari `trackRT`. Simpan hanya petak yang disentuh.
+- **Fisika dan gambar memakai data terpisah,** seperti MudRunner: salinan kasar di prosesor, versi halus di GPU. Jangan membaca balik dari GPU.
+- **Jatah 16 tekstur shader tanah penuh.** Peta lumpur dan arah cahaya harus digabung dengan tekstur yang ada.
+- **Hemat GPU:** semua shader rawa memakai ketelitian penuh; panduan Arm menyebut `mediump` bisa dua kali lebih cepat. Gambar tetap rawa sekitar 210 MB di GPU
+  (hitungan: lebar x tinggi x 4 x 1,33); ASTC 4x4 sekitar 52 MB, 6x6 sekitar 23 MB. Periksa garis warna dan relief. Petak tanah yang dilukis tidak ikut.
+  Arm juga menyarankan mengurangi `discard` dan alpha-to-coverage.
+- **Jalan yang terbentuk** ada di Death Stranding, dan Sony punya paten tentang pembentukan rute di sana. Baca patennya sebelum game dijual. Ini bukan nasihat hukum.
+- Sumber: gamedeveloper.com (Mud and Water of Spintires: MudRunner), Arm "Optimization advice for graphics content on mobile devices",
+  SIGGRAPH 2013 (Lighting Technology of The Last of Us, hanya ringkasan), 80.lv dan videogameschronicle.com (paten).
 
 ## Rawa terbuka
 
