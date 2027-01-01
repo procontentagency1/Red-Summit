@@ -83,6 +83,18 @@ Nanti, setelah semua di atas:
 - Sumber: gamedeveloper.com (Mud and Water of Spintires: MudRunner), Arm "Optimization advice for graphics content on mobile devices",
   SIGGRAPH 2013 (Lighting Technology of The Last of Us, hanya ringkasan), 80.lv dan videogameschronicle.com (paten).
 
+### Ide dari MudRunner dan RoadCraft (1 Januari 2027, usulan)
+Urutan langkah tidak berubah. Belum diuji.
+- **Langkah 5, amblas tanpa menggali fisika.** Tanah fisika dibiarkan utuh; tiap roda diturunkan sedalam alurnya lewat panjang suspensi per roda.
+  Kalau alur terlalu dalam, perut jeep menyentuh tanah asli dan kandas dengan sendirinya. Risiko: roda menembus tanah, jeep bergetar. Uji ini dulu.
+- **Langkah 5, derek harus ikut.** Ulasan SnowRunner: derek membuat terjebak jadi seru; terjebak tanpa tempat mengait itu menyebalkan. Derek sudah ada di game utama,
+  belum di rawa. Selalu sediakan jangkar, atau pasak darurat.
+- **Langkah 5, ganjal jalan.** Batang atau papan ditaruh di lumpur: kedalaman di petak itu dikurangi dan gambarnya ditambah. Dari RoadCraft: pemain memperbaiki jalan.
+- **Langkah 2, lumpur melekat dan menutup.** Serpihan menempel di roda. Lumpur cair perlahan menutup alur, lumpur tebal tidak. Gumpalan jatuh membuat noda di tanah.
+- **Langkah 7, potongan siap pakai.** MudRunner menyusun peta dari potongan kecil (jalan, danau, desa) yang dipakai berulang. Buat potongan lumpur yang sudah terbukti seru.
+- Di Switch, lumpur, air dan fisika MudRunner tidak dikurangi; yang dikurangi grafisnya. Jadi simulasi lumpur sederhana bukan bagian terberat.
+- Hindari: perjalanan lambat tanpa kejadian, dan kehilangan kemajuan besar karena satu kali terjebak.
+
 ## Rawa terbuka
 
 `lab/swamp.html` dan `lab/swamp.js`. Prinsipnya: **yang diam dihitung sekali, yang bergerak dihitung tiap gambar.**
