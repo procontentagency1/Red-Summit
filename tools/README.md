@@ -134,6 +134,13 @@ Tes rawa terbuka, masing-masing satu sampai dua menit:
     node ui_swamp.js foto.png                      # tombol dan sentuhan di layar seukuran HP
     TEST=1 node ui_swamp.js foto.png               # Speed test sampai selesai
 
+Jalur lumpur (`lab/trail.js`): tes di atas dengan `JS=../../lab/trail.js`, ditambah
+
+    node drive_route.js                            # menyetir rute contoh tiga kali, tidak boleh nyangkut
+    node lost.js folder                            # memori grafis diputus paksa: harus kembali ke tempat dan jejak yang sama
+    node land.js land.json && python3 -I route_map.py land.json route_map.jpg   # peta rute
+    node forest.js ../../lab/s_forest.json         # merekam ulang letak hutan dari swamp.js (hanya kalau memang perlu)
+
 `JS=/path/swamp.js` di empat tes itu menguji versi lain. Paling banyak dua sekaligus, karena tiap tes memakai beberapa inti prosesor. Photo lab: `shoot.js` dan `ui.js`.
 Nilai warnanya dengan `python3 -I tools/test/tone.py foto.png`.
 

@@ -11,7 +11,7 @@ Laporan lama yang rinci: `git show 9e1b36a:IDEAS.md`. Isi terpentingnya diringka
 
 ## Rencana utama: tanah yang mengingat
 **Final, disetujui pemilik 1 Januari 2027. Urutan dikunci.** Ide baru dicatat, urutan hanya berubah kalau hasil tes menunjukkan ada yang salah.
-Belum dikerjakan: tunggu pemilik bilang mulai. Kalau bagian lain berbeda, ikuti yang ini.
+Langkah 0 dikerjakan di `lab/trail.html`, tinggal hasil HP dan kritik peta. Kalau bagian lain berbeda, ikuti yang ini.
 
 Inti: satu ingatan tanah (kedalaman, kebasahan, geseran, jumlah lintasan) dibaca oleh lumpur, air, rumput, roda dan suara. Tanpa NPC dulu.
 
@@ -21,7 +21,7 @@ Inti: satu ingatan tanah (kedalaman, kebasahan, geseran, jumlah lintasan) dibaca
 - Foto sebelum dan sesudah dari tempat yang sama. Setir identik, kecuali langkah 5.
 - Pemilik mencoba di HP dan menjawab "seru" atau "belum". Kalau belum, diperbaiki dulu. Target akhir: 30 fps stabil.
 
-**0. Persiapan dan hemat GPU**
+**0. Persiapan dan hemat GPU** (fondasi, rute contoh dan peta selesai di server; menunggu HP)
 - Speed test versi terbaru dan tipe HP dari pemilik. Salinan halaman.
 - **Fondasi, sebelum rute diubah** ([jebakan](#jebakan-masa-depan-yang-ditemukan-di-kode-1-januari-2027) 1, 3, 4, 5): letak hutan disimpan sebagai data; tinggi air lewat satu fungsi `waterAt`;
   kode baru memakai koordinat petak; pulih rapi saat memori grafis diambil HP.
