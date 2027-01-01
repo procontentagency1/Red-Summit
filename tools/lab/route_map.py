@@ -1,14 +1,15 @@
-# python3 -I route_map.py land.json world.json out.jpg : checks the plan of the swamp (world.json) on the real land (land.json, from land.js) and draws it.
+# python3 -I route_map.py land.json world.json out.jpg [s_world.json] : checks the plan of the swamp (world.json) on the real land (land.json, from land.js) and draws it.
 # Everything that follows from the roads is worked out here: signs, stakes, cloths, light gaps, short against dry way. Exit code 1 when a rule is broken.
+# With a fourth name it also writes what the game reads: only what is marked built, with the marks along built roads. Hills marked built are already in land.json.
 import json,sys,heapq,numpy as np
 from PIL import Image,ImageDraw,ImageFont
 d=json.load(open(sys.argv[1])); W_=json.load(open(sys.argv[2])); n=d['n']; h,m,o=[np.array(d[k],float).reshape(n,n) for k in 'hmo']; h0=h.copy(); TILE=128
 on=lambda k:[q for q in W_[k] if not q.get('off')]; bad=[]
 def need(ok,t):
     if not ok: bad.append(t)
-ids=[q['id'] for k in ('hills','routes','bridges','places','secrets','jobs') for q in W_[k]]; need(len(ids)==len(set(ids)),'an id is used twice')
+ids=[q['id'] for k in ('hills','routes','bridges','signs','places','secrets','jobs') for q in W_[k]]; need(len(ids)==len(set(ids)),'an id is used twice')
 gz,gx=np.mgrid[0:n,0:n]-n/2; wz,wx=np.nonzero(h0[::2,::2]<-.3); wet=np.c_[wx*2-n/2,wz*2-n/2]
-for q in on('hills'): # a hill never lifts water: it fades out 4 to 20 m from the shore
+for q in [q for q in on('hills') if not q.get('built')]: # a hill never lifts water: it fades out 4 to 20 m from the shore
     r=np.hypot(gx-q['at'][0],gz-q['at'][1]); I=np.nonzero(r<q['r']); P=np.c_[gx[I],gz[I]]; near=wet[np.hypot(*(wet-q['at']).T)<q['r']+24]
     f=np.full(len(P),99.) if not len(near) else np.array([np.hypot(*(near-p).T).min() for p in P]); f=np.clip((f-4)/16,0,1); h[I]+=q['up']*(.5+.5*np.cos(np.pi*r[I]/q['r']))*f*f*(3-2*f)
     a,b=int(q['at'][1]+n/2),int(q['at'][0]+n/2); need(h[a,b]-h0[a,b]>q['up']*.8,f"{q['id']} only rises {h[a,b]-h0[a,b]:.1f} m")
@@ -30,9 +31,9 @@ for r in R:
     for p in (r['L'][0],r['L'][-1]):
         g=min(far(p,q['L']).min() for q in R if q is not r); need(g<8,f"{r['id']} ends {g:.0f} m from any road"); c=next((c for c in J if np.hypot(*(c-p))<16),None)
         if c is None: J.append(p)
-sign,stake,cloth,gap=[*J],[],[],[]
+sign,stake,cloth,gap=J+[np.array(q['near'],float) for q in on('signs') if min(np.hypot(*(np.array(q['near'])-j)) for j in J)>12],[],[],[]; built={'stakes':[],'cloths':[]}
 for r in R:
-    L=r['L']; H=np.array([at(h,*p) for p in L]); O=np.array([at(o,*p) for p in L])>.5; M=np.array([at(m,*p) for p in L])>.45; V=np.array([over(r,p) for p in L]); A=(H<0)&~V; M&=~V; H=np.where(V,np.maximum(H,1),H)
+    n_=(len(stake),len(cloth)); L=r['L']; H=np.array([at(h,*p) for p in L]); O=np.array([at(o,*p) for p in L])>.5; M=np.array([at(m,*p) for p in L])>.45; V=np.array([over(r,p) for p in L]); A=(H<0)&~V; M&=~V; H=np.where(V,np.maximum(H,1),H)
     k=4; sl=np.abs(H[k:]-H[:-k])/(2*k); r['steep']=sl.max(); need(r['steep']<.34,f"{r['id']} is {r['steep']*100:.0f}% steep"); need(np.abs(L).max()<218,f"{r['id']} leaves the land")
     r['climb']=np.clip(np.diff(H),0,None).sum(); r['mud']=M.mean(); r['wet']=A.mean(); r['lit']=O.mean(); i=0
     while i<len(L):
@@ -43,6 +44,11 @@ for r in R:
                 for t in range(max(0,i-1),min(len(L)-1,j+1),4): v=L[t+1]-L[t]; v=v/np.hypot(*v); stake+=[L[t]+[v[1]*4,-v[0]*4],L[t]-[v[1]*4,-v[0]*4]]
             i=j
         else: i+=1
+    for t in range(2,len(L)-2): # along a shore the stakes stand on the water's side, so the edge of the road stays clear
+        v=L[t+1]-L[t-1]; v=v/np.hypot(*v)
+        for s in (1,-1):
+            q=L[t]+s*3.1*np.array([v[1],-v[0]]); deep=min(at(h,*(L[t]+s*w*np.array([v[1],-v[0]]))) for w in (4,5,6,7,8,9,10))
+            if not A[t] and deep<-.15 and at(h,*q)>-.4 and min(far(q,x['L']).min() for x in R)>2.5 and all(np.hypot(*(q-c))>5 for c in stake): stake.append(q)
     turn=np.zeros(len(L))
     for t in range(6,len(L)-6): a,b=L[t]-L[t-6],L[t+6]-L[t]; turn[t]=abs(np.degrees(np.arctan2(a[0]*b[1]-a[1]*b[0],a@b)))
     for t in np.argsort(-turn):
@@ -52,6 +58,7 @@ for r in R:
     for t in range(len(L)): # never more than about 70 m of forest without a light to steer by; first at junctions and bends
         dark=0 if O[t] or any(np.hypot(*(L[t]-g))<14 for g in gap) else dark+2
         if not O[t] and not A[t] and all(np.hypot(*(L[t]-g))>34 for g in gap) and (dark>=70 or any(np.hypot(*(L[t]-c))<3 for c in cloth+sign)): gap.append(L[t]); dark=0
+    if r.get('built'): built['stakes']+=stake[n_[0]:]; built['cloths']+=cloth[n_[1]:]
     S=np.c_[O,M,A,np.r_[sl>.07,[False]*k]]; near=[q['at'] for q in on('places')]+sign; last=0; r['dull']=0
     for t in range(1,len(L)):
         if (S[t]!=S[t-1]).any() or min(np.hypot(*(L[t]-p)) for p in near)<14 or any(np.hypot(*(L[t]-g))<3 for g in gap): last=t
@@ -83,6 +90,7 @@ for j in on('jobs'): a,b=pl[j['from']]['at'],pl[j['to']]['at']; j['s'],j['d']=wa
 for r in R: print(r['no'],r['id'],f"{r['len']:.0f} m, climb {r['climb']:.0f} m, steepest {r['steep']*100:.0f}%, mud {r['mud']*100:.0f}%, water {r['wet']*100:.0f}%, light {r['lit']*100:.0f}%, longest dull stretch {r['dull']} m")
 for j in on('jobs'): print(j['id'],'short %.0f m (%.0f m mud/water), dry %.0f m (%.0f m)'%(*j['s'],*j['d']))
 print('height',h.min().round(1),h.max().round(1),'signs',len(sign),'stakes',len(stake),'cloths',len(cloth),'light gaps',len(gap),'total',round(sum(r['len'] for r in R))); print('\n'.join('FAIL '+b for b in bad) or 'all rules hold')
+if len(sys.argv)>4 and not bad: json.dump({'hills':[{k:q[k] for k in ('id','at','r','up')} for q in on('hills') if q.get('built')],'signs':[{k:q[k] for k in ('id','near','from','arms')} for q in on('signs') if q.get('built')],**{k:[[round(float(a),2) for a in p] for p in v] for k,v in built.items()}},open(sys.argv[4],'w'),separators=(',',':'))
 # ---------- the picture
 K=3; c=np.zeros((n,n,3)); c[:]=(158,150,98); c=c*(.48+.52*o[...,None]); c=np.where((m>.45)[...,None],np.array([98,72,47]),c); c=np.where((h<0)[...,None],np.array([72,112,136]),c); c=np.where((h<-.45)[...,None],np.array([42,78,108]),c)
 gy,gx_=np.gradient(h); c*=np.clip(1-(gx_+gy)*1.5,.55,1.5)[...,None]

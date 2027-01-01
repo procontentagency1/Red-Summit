@@ -101,7 +101,8 @@ Nanti, setelah semua di atas:
   SIGGRAPH 2013 (Lighting Technology of The Last of Us, hanya ringkasan), 80.lv dan videogameschronicle.com (paten).
 
 ### Rancangan dunia yang bisa diubah
-`tools/lab/world.json` adalah satu-satunya sumber: bukit, jalan, jembatan, tempat, rahasia dan misi. `route_map.py` memeriksa lalu menggambarnya. Belum dibaca oleh game.
+`tools/lab/world.json` adalah satu-satunya sumber: bukit, jalan, jembatan, tempat, rahasia dan misi. `route_map.py` memeriksa lalu menggambarnya.
+Yang bertanda `built` ditulis ke `lab/s_world.json` dan dibaca jalur lumpur: satu tanjakan, tiga papan, patok dan kain di rute contoh.
 - Papan, patok, kain dan celah cahaya **dihitung dari jalan**. Geser jalannya, penandanya ikut. Jangan menaruhnya dengan tangan.
 - `id` tidak pernah diganti nama atau dipakai ulang; simpanan pemain menunjuk ke `id`. Yang dibuang diberi `"off": true`.
 - Aturan yang diperiksa: semua jalan tersambung, tanjakan di bawah 34%, paling jauh 100 m tanpa hal baru, tempat dekat jalan, rahasia 25-90 m dari jalan,

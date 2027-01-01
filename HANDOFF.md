@@ -32,6 +32,10 @@ Ada empat halaman. Menu untuk memilih: https://procontentagency1.github.io/Red-S
 - Tinggi air hanya lewat `waterAt(x,z)` di JavaScript dan `WATER(p)` di shader. Letak di peta hanya lewat `LU(p)`. Jangan menulis angka 0 atau `SIZE` langsung.
 - Memori grafis diambil HP: posisi dan jejak disimpan di `sessionStorage`, halaman dimuat ulang (`remember`, `resume`).
 - Rute contoh `ROUTE` 169 m dengan empat jenis lumpur (`ZONES`, `KIND_`): basah licin, tebal lengket, genangan keruh, tanah gembur. Baru tampilannya; fisika lumpur belum berbeda (langkah 5).
+- **Tanjakan dan penanda (versi 2):** `lab/s_world.json` berisi bukit, papan, patok dan kain yang sudah dibangun. Jangan diedit tangan: ubah `tools/lab/world.json`, lalu jalankan `route_map.py` dengan nama keempat.
+  Bukit dijumlahkan lewat `hillAt`. Papan mencari tempat kosong di dekat percabangan, arah panahnya dihitung. Semua penanda ada dalam satu jaring (`marks`), rebah saat ditabrak dan tegak lagi, tanpa benda padat.
+  Tepi jalan lebih kering dan terang (`bank` di `paint`), rumput mundur dari jalan. Ini berlaku untuk semua jalan di halaman ini.
+  Terukur di server (versi 1 lawan 2): hutan 560/565 ms, danau 546/547 ms. Rute tiga kali tanpa nyangkut, `marks.js`, `lost.js` dan tombol lolos. `ESC=6,5`: satu titik macet di batu dekat (55, 11), sama seperti versi 1; tombol Put back tersedia.
 - Speed test punya dua kasus baru: Half-size numbers (`halves`) dan Packed photographs (`packed`, membaca foto seperempatnya saja, peniru ASTC).
 - Terukur di server: setir identik dengan versi 6 kalau data hutan tidak dibulatkan; dunia dinaikkan 3,25 m gambarnya tetap; beban 570/533 ms lawan 587/531 (hutan/danau).
 - Peta rawa versi 2: `tools/lab/route_map.jpg`, digambar dari `tools/lab/world.json`. Usulan, menunggu kritik pemilik. Cara mengubahnya: [rancangan dunia](IDEAS.md#rancangan-dunia-yang-bisa-diubah).

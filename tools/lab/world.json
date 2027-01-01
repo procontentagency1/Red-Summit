@@ -2,7 +2,7 @@
  "version": 2,
  "about": "The plan of the swamp: the one source for the map now and for the game later (step 7). Metres, x east, z south, start at 0,8. An id is never renamed or reused; to drop something set \"off\": true. Signs, stakes, cloths and light gaps are worked out from the roads in route_map.py, so they follow when a road moves. built: true means it is already in lab/trail.js and its points come from there.",
  "hills": [
-  {"id":"h-test","name":"Tanjakan uji","at":[106,30],"r":18,"up":2,"note":"first to be built, on the sample route"},
+  {"id":"h-test","name":"Tanjakan uji","at":[106,30],"r":18,"up":2,"built":true},
   {"id":"h-root","name":"Tanjakan Akar","at":[84,86],"r":30,"up":5},
   {"id":"h-tower","name":"Bukit Menara","at":[186,54],"r":44,"up":8},
   {"id":"h-north","name":"Punggung Utara","at":[82,-106],"r":36,"up":5},
@@ -25,6 +25,11 @@
  ],
  "bridges": [
   {"id":"b-logs","name":"Jembatan kayu","route":"r-north","at":[103,-35],"r":32,"note":"dry way over the river, the long way round"}
+ ],
+ "signs": [
+  {"id":"g-fork","near":[32,17],"from":[18,11],"arms":[{"text":"DEEP MUD","to":[50,5]},{"text":"OLD TRAIL","to":[52,25]}],"built":true},
+  {"id":"g-lake","near":[106,7],"from":[88,1],"arms":[{"text":"OLD PIER","to":[97,-14]},{"text":"THE RISE","to":[110,26]}],"built":true},
+  {"id":"g-end","near":[91,35],"from":[103,31],"arms":[{"text":"TRAIL ENDS","to":[84,30]}],"built":true}
  ],
  "places": [
   {"id":"p-camp","name":"Kemah (mulai)","at":[-7,1],"sign":"CAMP","kind":"home"},
