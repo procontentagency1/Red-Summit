@@ -24,7 +24,7 @@ Ada empat halaman. Menu untuk memilih: https://procontentagency1.github.io/Red-S
 |---|---|---|
 | `/` (`index.html`) | Game lengkap, versi **20261231.13** | Dimainkan pemilik di HP. Tidak disentuh oleh pekerjaan lab |
 | `/lab/` (`lab/index.html`) | Photo lab: contoh 20 meter | **Jangan diubah.** Pemilik memakainya sebagai pembanding |
-| `/lab/trail.html` (`lab/trail.js`) | Jalur lumpur: salinan rawa untuk rencana "tanah yang mengingat" | **Dikerjakan di sini.** Versi 3: langkah 0, 1-awal dan 1a selesai di server, belum diuji di HP |
+| `/lab/trail.html` (`lab/trail.js`) | Jalur lumpur: salinan rawa untuk rencana "tanah yang mengingat" | **Dikerjakan di sini.** Versi 6: fps dan rasa responsif didahulukan. Versi 5 di HP: 23,6 fps |
 | `/lab/swamp.html` (`lab/swamp.js`) | Rawa terbuka 512 x 512 m, bebas jelajah | Jangan disentuh sampai hasil jalur lumpur lolos. Versi 2 di HP: 22,5 fps (29 tanpa melukis tanah). Versi 4 di HP: 24,5 fps. Versi 6 di HP: 25,9 fps |
 
 **Langkah 0, jalur lumpur (1 Januari).** Semua di `lab/trail.js`:
@@ -55,10 +55,15 @@ Ada empat halaman. Menu untuk memilih: https://procontentagency1.github.io/Red-S
 **Fps didahulukan (1 Januari).** Pemilik mengeluh di bawah 30 fps. Syaratnya: performa naik, kualitas visual di mata jangan turun. 1b ditahan sampai ini beres.
 - Rawa terbuka versi 6 di HP, 1100 x 442: 25,9 fps (38,7 ms). Tanpa penghalus tepi 25,7 ms, resolusi 70% 25,3, tanpa melukis tanah 33,1, tanah polos 33,1, tanpa jeep 34,0, tanpa tanaman 34,1, tanpa pantulan 37,8. Prosesor 5,9 ms.
   Penghalus tepi adalah beban tunggal terbesar: sekitar 13 ms.
-- Jalur lumpur sejak versi 4: tiga kasus baru di Speed test, **tidak aktif saat bermain**: Two-sample edges, Smart edges (satu contoh, lalu `edgeM`), All the light ones (Half-size, Packed dan Smart edges bersama).
+- Jalur lumpur sejak versi 4: Speed test mengukur penghalus tepi lain. Smart edges: satu contoh, lalu `edgeM`.
   Di server Smart edges 780 ke 602 ms (hutan), 718 ke 548 (danau), kedipan saat kamera bergerak turun 20-40% (diukur sebelum penajaman ditambahkan). Two-sample tidak lebih ringan di server.
-  Smart edges BELUM lolos mata: daun menggumpal, pohon yang harus tembus pandang di depan kamera jadi padat (`alphaToCoverage` tidak bekerja tanpa MSAA).
-- Calon yang seharusnya tidak mengubah gambar: Half-size numbers dan Packed photographs. Keputusan menunggu Speed test jalur lumpur di HP.
+- **Versi 5 di HP:** 23,6 fps (42,3 ms, terburuk 100 ms). Tanpa penghalus tepi 27,8, Smart edges 28,6, resolusi 70% 27,1, tanah polos 30,1, Half-size 34,7, tanpa jeep 35,0, tanpa melukis tanah 36,1, tanpa tanaman 36,9, Packed 37,8, pantulan 38,0, prosesor 7,1.
+- **Versi 6: pemilik merasa slow motion dan tidak responsif. Penyebabnya nyata:** `frame` membuang waktu di atas 50 ms, jadi gambar 100 ms berjalan 0,50 kali waktu nyata. Sekarang sampai 250 ms tetap 1,00 kali.
+  Pegas kamera (`follow`) dihitung dalam langkah kecil; tanpa itu kamera menghadap ke langit saat gambar lambat. Diuji pada 16,7, 42, 100 dan 250 ms.
+  Paling banyak dua gambar menunggu di GPU (`waiting`, `queue`), supaya setir tidak terlambat. Pengaruhnya di HP belum diketahui; kasus Long queue di Speed test mematikannya.
+  Jejak disimpan 3 petak tiap setengah detik (`mud.save(3)`), bukan semuanya tiap 4 detik.
+  Half-size numbers sekarang selalu aktif (`MED`). Smart edges jadi bawaan setelah daun dipotong di tengah (`one_`); tombol **Edges: fast/fine** kembali ke empat contoh dan memuat ulang halaman.
+  `swamp.js` dan `index.html` belum mendapat perbaikan ini. Periksa apakah keduanya juga membuang waktu.
 - 1b baru sebagian: `tools/lab/soil.py` membuat lumpur dan serasah (tanah gembur belum dijalankan). Hasilnya belum dipasang dan belum dinilai. Jumlah dan ukuran gambar sama dengan yang lama.
 - **Jalan utama dilebarkan (versi 5, disetujui pemilik).** Rute contoh sekitar 4 m menjadi 6-7 m. `WIDE` di `trail.js` (1 = lebar lama): sampai 1,5 m dari tengah, tempat roda, tidak berubah; tepinya didorong keluar.
   Pohon, semak dan batu ikut mundur (`onRoute`). Jalur samping tetap sempit. Di peta penuh nanti: jalan utama lebar, jalur rahasia sempit.
@@ -102,7 +107,7 @@ Menurunkan resolusi adalah pilihan terakhir menurut pemilik.
 **Uji foto Blender:** satu foto acuan selesai (`tools/lab/photo/target.jpg`), belum ada yang masuk ke game. Kesimpulan dan usulan penggantinya: nomor 4 dan 6 di `IDEAS.md`, bagian Ide besar.
 
 **Berikutnya:**
-1. Minta hasil **Speed test** jalur lumpur versi 5 dari HP (sekitar 2 menit), tipe HP, dan jawaban "seru" atau "belum" untuk alur lumpur versi 3. Sesudah itu 1b.
+1. Minta hasil **Speed test** jalur lumpur versi 6 dari HP (sekitar 2 menit), tipe HP, dan jawaban "seru" atau "belum" untuk alur lumpur versi 3. Sesudah itu 1b.
 2. Minta pendapat pemilik tentang rumput dan cahaya luar hutan (versi 4: rumput rapat hijau-emas, langit biru, daun menyala melawan matahari).
 3. [Rencana utama, tanah yang mengingat](IDEAS.md#rencana-utama-tanah-yang-mengingat), langkah demi langkah. Langkah 0 dan 1a menunggu hasil HP. Rencananya final dan dikunci pemilik. Sisa [daftar kritik](IDEAS.md#daftar-kritik-dan-urutan-kerja) menyusul.
 4. Memindahkan teknik ini ke `index.html` hanya setelah pemilik setuju.
